@@ -1,0 +1,155 @@
+// Barra original do Windows (esconder e restaurar), inicio automatico e preferencias do sistema.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace BarraLateral
+{
+    public static class Sistema
+    {
+        const string RUN = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(uint a, uint n, StringBuilder s, uint f);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(uint a, uint n, string s, uint f);
+
+        public static readonly string Programa = Assembly.GetExecutingAssembly().Location, Arquivo = System.IO.Path.GetFileName(Programa), Nome = System.IO.Path.GetFileNameWithoutExtension(Programa).Replace(".anterior", "");
+
+        public static void Inicio(bool ligar)
+        {
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RUN))
+                    if (ligar) k.SetValue("BarraLateral", "\"" + Programa + "\" /inicio"); else k.DeleteValue("BarraLateral", false);
+            }
+            catch (Exception e) { Registro.Erro("inicio automatico", e); }
+        }
+        static object Ler(string chave, string nome) { try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(chave)) return k == null ? null : k.GetValue(nome); } catch (Exception) { return null; } }
+        public static string NavegadorPadrao()
+        {
+            string p = Convert.ToString(Ler(@"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice", "ProgId")); foreach (string[] z in new[] { new[] { "MSEdge", "Edge" }, new[] { "Chrome", "Chrome" }, new[] { "Firefox", "Firefox" }, new[] { "Brave", "Brave" }, new[] { "Opera", "Opera" }, new[] { "Vivaldi", "Vivaldi" } }) if (p.StartsWith(z[0], StringComparison.OrdinalIgnoreCase)) return z[1]; return null;
+        }
+        public static bool WindowsClaro() { object o = Ler(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme"); return !(o is int) || (int)o != 0; }
+        public static Color CorDoWindows()
+        {
+            object o = Ler(@"Software\Microsoft\Windows\DWM", "AccentColor"); if (!(o is int)) return Color.FromRgb(0, 120, 215);
+            uint v = unchecked((uint)(int)o); return Color.FromRgb((byte)v, (byte)(v >> 8), (byte)(v >> 16));
+        }
+        public static string PapelDoWindows() { StringBuilder s = new StringBuilder(520); return SystemParametersInfo(0x73, 520, s, 0) ? s.ToString() : ""; }
+        const string MESA = @"Control Panel\Desktop";
+        public static string AjustePapel() { return Convert.ToString(Ler(MESA, "WallpaperStyle")) + "/" + Convert.ToString(Ler(MESA, "TileWallpaper")); }
+        // So muda "centralizar" e "lado a lado", que mostram a imagem no tamanho original
+        public static bool PreencherPapel()
+        {
+            if (Tema.C.FundoTipo != 1 || Convert.ToString(Ler(MESA, "WallpaperStyle")) != "0") return false; string p = PapelDoWindows(); if (string.IsNullOrEmpty(p)) return false;
+            try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(MESA, true)) { if (k == null) return false; k.SetValue("WallpaperStyle", "10"); k.SetValue("TileWallpaper", "0"); } return SystemParametersInfo(0x14, 0, p, 3); } catch (Exception e) { Registro.Erro("ajuste do papel de parede", e); return false; }
+        }
+        public static void RedesenharPapel() { SystemParametersInfo(0x14, 0, (string)null, 0); } // o Windows recarrega o papel de parede do usuario
+        // Muda quando o usuario troca tema, cor ou papel de parede no Windows
+        public static string Marca() { return WindowsClaro() + "|" + CorDoWindows() + "|" + PapelDoWindows(); }
+    }
+
+    // O que so existe no Windows 11
+    public static class Onze
+    {
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
+        public static readonly int Compilacao = Ler(); public static bool Sim { get { return Compilacao >= 22000; } }
+        static int Ler() { try { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion")) { int n; return k != null && int.TryParse(Convert.ToString(k.GetValue("CurrentBuildNumber")), out n) ? n : 0; } } catch (Exception) { return 0; } }
+        // As janelas da barra ja tem os cantos delas; o arredondado do sistema por cima cortaria as curvas
+        public static void Reto(IntPtr h) { if (!Sim) return; int v = 1; try { DwmSetWindowAttribute(h, 33, ref v, 4); } catch (Exception) { } }
+    }
+
+    public static class BarraWindows
+    {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr d, string c, string t);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+        [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint cor, byte alfa, uint f);
+        // Transparente e escondida: se o explorer a trouxer de volta por um instante, nada pisca na tela
+        [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr r, bool redesenhar);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int a, int b, int c, int d);
+        static void Sumir(IntPtr h) { if (Tema.C != null && Tema.C.SemBarra) SetWindowRgn(h, CreateRectRgn(0, 0, 0, 0), false); long ex = Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64(); if ((ex & 0x80000) == 0) Nat.SetWindowLongPtr(h, Nat.EXSTYLE, new IntPtr(ex | 0x80000)); SetLayeredWindowAttributes(h, 0, 0, 2); ShowWindow(h, 0); }
+        static void Voltar(IntPtr h) { SetWindowRgn(h, IntPtr.Zero, true); if ((Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64() & 0x80000) != 0) SetLayeredWindowAttributes(h, 0, 255, 2); ShowWindow(h, 5); }
+        static volatile bool ativa; static long espiarAte; static readonly object trava = new object();
+        public static bool Escondida { get { return ativa; } }
+
+        static List<IntPtr> Todas()
+        {
+            List<IntPtr> l = new List<IntPtr>(); IntPtr h = FindWindow("Shell_TrayWnd", null); if (h != IntPtr.Zero) l.Add(h); h = IntPtr.Zero;
+            while ((h = FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero && l.Count < 16) l.Add(h);
+            return l;
+        }
+        static APPBARDATA Dados() { APPBARDATA d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA)); d.hWnd = FindWindow("Shell_TrayWnd", null); return d; }
+        static int Estado() { APPBARDATA d = Dados(); return (int)Nat.SHAppBarMessage(4, ref d).ToInt64() & 3; }
+        static void Estado(int e) { APPBARDATA d = Dados(); d.lParam = new IntPtr(e); Nat.SHAppBarMessage(10, ref d); }
+
+        public static void Esconder(Config c)
+        {
+            lock (trava)
+            {
+                if (FindWindow("Shell_TrayWnd", null) == IntPtr.Zero) return; // explorer ainda abrindo; tenta de novo depois
+                if (c.EstadoOriginal < 0) { c.EstadoOriginal = Estado(); c.Salvar(); }
+                Estado(1 | (c.EstadoOriginal & 2)); // ocultar automaticamente libera o espaco que ela reservava
+                foreach (IntPtr h in Todas()) Sumir(h);
+                if (!ativa) Guarda(); ativa = true; espiarAte = 0;
+            }
+        }
+        public static void Mostrar(Config c)
+        {
+            lock (trava)
+            {
+                ativa = false; if (c.EstadoOriginal >= 0) Estado(c.EstadoOriginal); else if (Estado() < 0) return;
+                foreach (IntPtr h in Todas()) Voltar(h);
+                if (c.EstadoOriginal >= 0) { c.EstadoOriginal = -1; c.Salvar(); }
+            }
+        }
+        static bool NaBandeja()
+        {
+            StringBuilder s = new StringBuilder(64); Nat.GetClassName(Nat.GetForegroundWindow(), s, 64); string c = s.ToString();
+            return c == "Shell_TrayWnd" || c == "NotifyIconOverflowWindow" || c == "TopLevelWindowForOverflowXamlIsland" || c == "XamlExplorerHostIslandWindow" || c == "#32768" || c == "Windows.UI.Core.CoreWindow";
+        }
+        // O explorer as vezes traz a barra de volta (tecla Win, avisos); aqui ela e escondida de novo.
+        public static void Manter()
+        {
+            if (!ativa) return;
+            if (espiarAte > 0) { if (DateTime.UtcNow.Ticks < espiarAte || NaBandeja()) return; espiarAte = 0; }
+            lock (trava) { if (!ativa) return; foreach (IntPtr h in Todas()) if (Nat.IsWindowVisible(h)) { Medidor.BarraVoltou++; Sumir(h); } }
+        }
+        // Mostra a bandeja original por alguns segundos, para chegar aos icones de outros programas
+        public static void Espiar()
+        {
+            if (!ativa) return; espiarAte = DateTime.UtcNow.AddSeconds(8).Ticks;
+            foreach (IntPtr h in Todas()) Voltar(h);
+            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(120); Nat.Teclas(0x5B, 0x42); });
+        }
+
+        // Um segundo processo minimo: se a barra travar ou for encerrada a forca, ele devolve a do Windows.
+        static void Guarda()
+        {
+            try { ProcessStartInfo i = new ProcessStartInfo(Sistema.Programa, "/guarda " + Process.GetCurrentProcess().Id); i.UseShellExecute = false; using (Process.Start(i)) { } }
+            catch (Exception e) { Registro.Erro("guarda", e); }
+        }
+        // Sem a barra do Windows, se a nossa cair ela abre de novo sozinha. Depois de tres quedas em cinco minutos, volta a do Windows, para voce nunca ficar sem nenhuma.
+        static bool PodeVoltar()
+        {
+            string a = System.IO.Path.Combine(Registro.Diario, "quedas.txt"); try { List<string> l = new List<string>(); if (System.IO.File.Exists(a)) foreach (string s in System.IO.File.ReadAllLines(a)) { long t; if (long.TryParse(s, out t) && (DateTime.UtcNow - new DateTime(t)).TotalMinutes < 5) l.Add(s); } if (l.Count >= 3) { System.IO.File.Delete(a); return false; } l.Add(DateTime.UtcNow.Ticks.ToString()); System.IO.File.WriteAllLines(a, l.ToArray()); return true; } catch (Exception) { return false; }
+        }
+        public static void Guardar(int pid, string unica)
+        {
+            Medidor.Encolher();
+            try { using (Process p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (Exception) { }
+            Thread.Sleep(300);
+            using (Mutex m = new Mutex(false, unica))
+            {
+                bool volta = false, livre; try { livre = m.WaitOne(0); } catch (AbandonedMutexException) { livre = true; }
+                if (!livre) return; // outra barra ja assumiu
+                try { Config c = Config.Ler(); if (c.EstadoOriginal >= 0) { if (c.SemBarra && PodeVoltar()) volta = true; else Mostrar(c); } } finally { m.ReleaseMutex(); }
+                if (volta) try { ProcessStartInfo i = new ProcessStartInfo(Sistema.Programa, "/inicio"); i.UseShellExecute = false; using (Process.Start(i)) { } } catch (Exception) { Mostrar(Config.Ler()); }
+            }
+        }
+    }
+}

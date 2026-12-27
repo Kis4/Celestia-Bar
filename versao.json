@@ -1,0 +1,271 @@
+{
+ "versao": "11.1",
+ "marca": "v11.1",
+ "novidades": "Funciona no Windows 11, tem pesquisa nas configurações e recebe versões novas sozinha.",
+ "arquivos": [
+  {
+   "caminho": "Barra do windows/Esconder barra do Windows.bat",
+   "sha256": "f7095ec4a5a6b40e08ee620c34e5be70306d29c2c4dfdd5e8ab57de0693a869b"
+  },
+  {
+   "caminho": "Barra do windows/Remover barra do Windows de vez.bat",
+   "sha256": "23c41d5900177d70524d555ba85e2ae8e27d94e647f49ddd001114e131a88a60"
+  },
+  {
+   "caminho": "Barra do windows/Restaurar barra do Windows.bat",
+   "sha256": "b130eac37ca1429513f342b43400127dab1a5a10714fb3c69c0005a4151cb644"
+  },
+  {
+   "caminho": "Barra do windows/inicio.ps1",
+   "sha256": "e42e04883e7613b3893e80775ff9ee6329e03f34c8fb0120d05b68cea8649d1f"
+  },
+  {
+   "caminho": "CelestiaBar.exe.config",
+   "sha256": "004ed70a9857f8cce862d9d38e5a25e901fbfdfdf53753ce193eaa3bac2aaae2"
+  },
+  {
+   "caminho": "Compilar e abrir.bat",
+   "sha256": "acf4f8ab2005560830487be64b58ccc6bcb976c27b7ce079d62dc88cf16611af"
+  },
+  {
+   "caminho": "Configuracoes.bat",
+   "sha256": "82d19166f7d862496ae1707cda58640fc8c41d0e98801640f5e77ad8e001e109"
+  },
+  {
+   "caminho": "Fechar barra.bat",
+   "sha256": "748eb6502c6dad8b3561c3d318d2a73313521d6386902954a1bb4181689b6771"
+  },
+  {
+   "caminho": "LICENSE",
+   "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  {
+   "caminho": "Otimizacao/Desfazer otimizacao.bat",
+   "sha256": "f0c4096b1a830d65674b67854777ead6d0cfe5ea9c8e99d01e5390c12b542854"
+  },
+  {
+   "caminho": "Otimizacao/Otimizar o PC.bat",
+   "sha256": "bbf241a6c4f61c1cf7db2b72c6b0af428735e4732326f1c8f010fdbe529b18ee"
+  },
+  {
+   "caminho": "Otimizacao/otimizar.ps1",
+   "sha256": "2bd2fa85b8867b2727126e2150418363c18a5bd4babc12dff8ac0dbde5585c35"
+  },
+  {
+   "caminho": "README.md",
+   "sha256": "125258d80bac60921e4e2a4d8f6c3b9be8a2cade1672a85f5c4a6ecd18f09eef"
+  },
+  {
+   "caminho": "Tela de login/Ligar ao iniciar o PC.bat",
+   "sha256": "bc476c1f1f83df09c65d0d5032ca3895cdccc1efabd5f3449443de2673f3640f"
+  },
+  {
+   "caminho": "Tela de login/Voltar para a tela do Windows.bat",
+   "sha256": "c9a4265dd6ec31209d25829fb2ba5781cccee90f1efd86dc547e639aa1eba568"
+  },
+  {
+   "caminho": "Tela de login/login.ps1",
+   "sha256": "6b31546c73152749698cf061b2fe9b840fed154779e5766734cd06d725b90944"
+  },
+  {
+   "caminho": "codigo/Ajustes.cs",
+   "sha256": "2378e04ff5c9270fe147d9039c18df5ba57c3f6f24a5d3c302741035cdf7068e"
+  },
+  {
+   "caminho": "codigo/Alternar.cs",
+   "sha256": "2a7d0dba97eec1b8c1058a8d501b433e9d89dc2af077543012e164646dac42e1"
+  },
+  {
+   "caminho": "codigo/Arquivos.cs",
+   "sha256": "9cde2fa3348f61d10ad220f45e58c1ad2b53c64a0836ed45614ee6efe80ecbaa"
+  },
+  {
+   "caminho": "codigo/Atualiza.cs",
+   "sha256": "2b27ae9897307fb3d75ef69b26d34a2e0408791fb977cdf8915aeb6f0e18a14a"
+  },
+  {
+   "caminho": "codigo/Barra.cs",
+   "sha256": "e78939bcbe14b59bf47ba94209fc085dd8401cca5c5f58836041d8527f71e288"
+  },
+  {
+   "caminho": "codigo/Boneco.cs",
+   "sha256": "1b8fdda6bfc05f73aa9f73ce6b13b654330668619fc132c5f7c9ae7d018756c4"
+  },
+  {
+   "caminho": "codigo/Busca.cs",
+   "sha256": "a63ddaa51222181c253cd0a58483b31403ce93dca4c7420c4cd6f1ee18dc88e2"
+  },
+  {
+   "caminho": "codigo/CantosApps.cs",
+   "sha256": "29f337306835d0b9f8cfa76c8920e0da68181f72298f423f6e16aed084116af5"
+  },
+  {
+   "caminho": "codigo/Central.cs",
+   "sha256": "806b6bdee8419ae0be3842c2f550b09633555f3cdd1dfb5f3df3f0a144717b14"
+  },
+  {
+   "caminho": "codigo/Central2.cs",
+   "sha256": "09621899fcd5259373b1454cc7ecfeb2693c8699f9d3b44ed123c39972439ea8"
+  },
+  {
+   "caminho": "codigo/Central3.cs",
+   "sha256": "5ab38362a3029428fd6cbbb25634f983583cb7bd953865a776d6dad965b1cab6"
+  },
+  {
+   "caminho": "codigo/Central4.cs",
+   "sha256": "69ab351b94c4bb2abe9a37a95b8ff0c6e7af01d21ee0d853b32849ed8971d01d"
+  },
+  {
+   "caminho": "codigo/Central5.cs",
+   "sha256": "ff2638e2e015f10771f957dfac50753c8f07ec5d0f35737e94ca63b532f7e70d"
+  },
+  {
+   "caminho": "codigo/Compasso.cs",
+   "sha256": "e4cdf0e1ddfddac90f2079ab3cf56025549948eef9a624abfaa48a2f3754bd92"
+  },
+  {
+   "caminho": "codigo/Config.cs",
+   "sha256": "b642537f413ddc7efad1374315d76144124ae59bdd0fe486b4aeade1b470050b"
+  },
+  {
+   "caminho": "codigo/Dados.cs",
+   "sha256": "54d48bce5579c3a1cfcc7825b8bbd20f0c67380ca5f4092f11dc121b8dd55ed3"
+  },
+  {
+   "caminho": "codigo/Entrada.cs",
+   "sha256": "9c82dbc10aa9e02b237078583346909e8fab3aa87ba3cf12d93e2c04036f0dd4"
+  },
+  {
+   "caminho": "codigo/Extras.cs",
+   "sha256": "0368449b62371ffbb853e04c38a27388ae45943cc0f34aaab8fc52d3ecab791c"
+  },
+  {
+   "caminho": "codigo/Fluidez.cs",
+   "sha256": "a96c70ef4e9ca8a37472deed65e9296e1b4afed0b3f2c9fec5962b8434816bc7"
+  },
+  {
+   "caminho": "codigo/Fundo.cs",
+   "sha256": "010b6de2a3745cd8367295deec1e750635c1f741bed29922da522632663e6adb"
+  },
+  {
+   "caminho": "codigo/Janelas.cs",
+   "sha256": "52497f6add8654155c97287a8d1d9c1ed4a0804580e8356a3c743bf648886d8d"
+  },
+  {
+   "caminho": "codigo/Leve.cs",
+   "sha256": "f70fe0559011f98e10491ba2efff3785fe443755377f1cb0857ecb520ab4827a"
+  },
+  {
+   "caminho": "codigo/Login.cs",
+   "sha256": "caadf7d6b3449b37e0620011b828ee52aeb954e123c22748ba062d35120ec97c"
+  },
+  {
+   "caminho": "codigo/MenuDesk.cs",
+   "sha256": "b4f6f263f1f045078946b924d162a9b307735dd0740bc6a282a38f812a5b54dd"
+  },
+  {
+   "caminho": "codigo/Moldura.cs",
+   "sha256": "56855fb969c3d98c1ccfd6afa88d4ea7740c5521c531a5371aa23ca76a9a8acc"
+  },
+  {
+   "caminho": "codigo/Musica.cs",
+   "sha256": "9de5ee90337c3144ceff6eb68fc5a32f5adf012d4030e427cc7224b3f7cb2ee0"
+  },
+  {
+   "caminho": "codigo/Nova.cs",
+   "sha256": "bdab33d9346b8b3e88308717ef96644a6b330e907926e4db293f6147977ebb05"
+  },
+  {
+   "caminho": "codigo/Paineis.cs",
+   "sha256": "67e2d7f7e48a3e6b3ffd0a366020eceea711485a86057c34656219c286cbd93c"
+  },
+  {
+   "caminho": "codigo/Personalizado.cs",
+   "sha256": "dbe29d8854d33c9bca0bea10c59e92d0ec147fb28dfc4847d7502f0b81f410b3"
+  },
+  {
+   "caminho": "codigo/Previa.cs",
+   "sha256": "5b3c4485f84839c2d68de6a8c6b492d6ec6659ff5afa3299bc9f2f7fa11f7589"
+  },
+  {
+   "caminho": "codigo/Quadro.cs",
+   "sha256": "de357cdf7e5bc4fc9eefc62f90729dbe175fa46f71f0e1496687fb1cb12e7b5d"
+  },
+  {
+   "caminho": "codigo/Reconhece.cs",
+   "sha256": "87a2c13860da0d2f9f0738fe474a3af4d12dec2a3eed72590d046acfc81eefc3"
+  },
+  {
+   "caminho": "codigo/Rede.cs",
+   "sha256": "1c22b9304c8384d4a1f6cc7b30c27533de670bafbcd07f7d98ace5ff86289547"
+  },
+  {
+   "caminho": "codigo/Sistema.cs",
+   "sha256": "435759e462eb0e3a7fa4f38661e37acd9cb9fec029ce5c60bdaf7fcc31e3ec32"
+  },
+  {
+   "caminho": "codigo/Topo.cs",
+   "sha256": "c70045373aeffd4f360349765227280bb2f462820f2acb549268c021bd49eafa"
+  },
+  {
+   "caminho": "codigo/Visual.cs",
+   "sha256": "d8a891bbb5a759d1dbd6c7a432adbfffebd6505120b2eae326d8a59a7c0d825a"
+  },
+  {
+   "caminho": "codigo/Widgets.cs",
+   "sha256": "735f6b886dca7a5b1d36bbdc66c07b0531ae29d6f02dafa48efae7be69ab9c41"
+  },
+  {
+   "caminho": "codigo/Windows.cs",
+   "sha256": "1ba9f594d782e4f08c1a38c6ad5e7b4ca1f2eccb2fc154d7e8f2713a6af5fc65"
+  },
+  {
+   "caminho": "fontes/LICENCA-Rubik.txt",
+   "sha256": "472cbe7c25441df63e9c7864b43eb3c0f4b3df950c66a76224e6cfe1eae843fb"
+  },
+  {
+   "caminho": "fontes/Rubik-ExtraBold.ttf",
+   "sha256": "4e1c1d1dea488fdd3954f43c5196650260af95412f42fb11fa2f32e0edf8e58e"
+  },
+  {
+   "caminho": "fontes/Rubik-Medium.ttf",
+   "sha256": "9a30af699aacf797a4c098a0364010de2582025c43c3de1cc05f627ffc320f17"
+  },
+  {
+   "caminho": "fontes/Rubik-Regular.ttf",
+   "sha256": "bec1f6d1ae643e393ce3cd15a557fd8469519d1930bf367ec7ce3a6bf37efb69"
+  },
+  {
+   "caminho": "fontes/Rubik-SemiBold.ttf",
+   "sha256": "e243abdc407e714844b2fc85f0ce1348c8642fe9be99075630a0e51bad2318d3"
+  },
+  {
+   "caminho": "imagens/barra.jpg",
+   "sha256": "ddb06d9bb4c4851c742a9e345bdb3218fdb7a2fe873835e19667e69b5b971104"
+  },
+  {
+   "caminho": "imagens/configuracoes.jpg",
+   "sha256": "0c8106540ad7ad6e0d0590c90c323676b776c691ed91a226ce810610b2956be7"
+  },
+  {
+   "caminho": "imagens/login.jpg",
+   "sha256": "2cf522845eb9e341659f55053c17333de5a5d40365044fad06f2494e64a2f722"
+  },
+  {
+   "caminho": "recursos/icone.ico",
+   "sha256": "6a58192202b57a488c2ad8edf7c57f3ce8aec8779f8d85dcff653f221b41a4ed"
+  },
+  {
+   "caminho": "recursos/paisagem-frente.png",
+   "sha256": "6eaf02403e7f83251e111bd2310295e6188716c674da7c98f73fe4bd2a40aebe"
+  },
+  {
+   "caminho": "recursos/paisagem.jpg",
+   "sha256": "793f4e973c7e401943b254bd2679e73a4740d2ec53bf6d0c387044401e5dcbaa"
+  },
+  {
+   "caminho": "recursos/programa.manifest",
+   "sha256": "773c31847822e7c515cfea7066a8c78eef74e25c6dc9b0f0358b0bc79a801c39"
+  }
+ ]
+}

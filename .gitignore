@@ -1,0 +1,9 @@
+# Nasce no PC de quem usa e nunca vai para o repositorio
+*.exe
+config.json*
+versao.txt
+registros/
+visuais/
+copia.json
+copia-*.json
+*.reg
