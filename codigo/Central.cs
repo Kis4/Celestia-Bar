@@ -24,7 +24,7 @@ namespace BarraLateral
 
         public static void Abrir(Barra b)
         {
-            if (TelaLogin.Fechada) return; if (unica == null) { unica = new Central(b); unica.Show(); Opacar(); }
+            if (TelaLogin.Fechada) return; Nova.Espiar(); if (unica == null) { unica = new Central(b); unica.Show(); Opacar(); }
             if (unica.WindowState == WindowState.Minimized) unica.WindowState = WindowState.Normal; unica.Activate();
         }
         public static void AbrirEm(Barra b, int p) { pagina = p; Abrir(b); if (unica != null) unica.Montar(false); }

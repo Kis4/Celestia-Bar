@@ -16,7 +16,7 @@ using System.Windows.Threading;
 
 [assembly: System.Reflection.AssemblyTitle("Celestia Bar")]
 [assembly: System.Reflection.AssemblyProduct("Celestia Bar")]
-[assembly: System.Reflection.AssemblyVersion("11.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("11.2.0.0")]
 
 namespace BarraLateral
 {
