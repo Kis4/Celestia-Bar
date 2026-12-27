@@ -1,7 +1,7 @@
 {
- "versao": "11.2",
- "marca": "9a7d48848c00e52d53f925c0184bf3d49e46770f",
- "novidades": "Procura atualizações também quando você abre as configurações, para o aviso chegar mais rápido.",
+ "versao": "11.3",
+ "marca": "6a099676694160617fceea7e330068db748730a3",
+ "novidades": "Corrige as cores, as barrinhas e a rolagem das configurações. Traz a setinha dos apps em segundo plano, fixar programas arrastando, e um explorador que extrai arquivos e mostra fotos. Também gasta menos memória.",
  "arquivos": [
   {
    "caminho": "Barra do windows/Esconder barra do Windows.bat",
@@ -53,7 +53,7 @@
   },
   {
    "caminho": "README.md",
-   "sha256": "125258d80bac60921e4e2a4d8f6c3b9be8a2cade1672a85f5c4a6ecd18f09eef"
+   "sha256": "74c5dfbf9f78676be02cb74127ec9f8a7191a21c438dee88d410ee2a0eed6611"
   },
   {
    "caminho": "Tela de login/Ligar ao iniciar o PC.bat",
@@ -69,15 +69,19 @@
   },
   {
    "caminho": "codigo/Ajustes.cs",
-   "sha256": "2378e04ff5c9270fe147d9039c18df5ba57c3f6f24a5d3c302741035cdf7068e"
+   "sha256": "836bea9e34668db3512cb31323bbcb93f803d7b170b219b6d523f1b0ab169566"
   },
   {
    "caminho": "codigo/Alternar.cs",
-   "sha256": "2a7d0dba97eec1b8c1058a8d501b433e9d89dc2af077543012e164646dac42e1"
+   "sha256": "f54d8f5d69ec4a97a7a3d26308ad1e128c531d39ae57d20717b7d98cd2031eca"
   },
   {
    "caminho": "codigo/Arquivos.cs",
-   "sha256": "9cde2fa3348f61d10ad220f45e58c1ad2b53c64a0836ed45614ee6efe80ecbaa"
+   "sha256": "b15f437d927ece7c58eb3bf0a24a0519aa60cc376772a1ce4625489d3fca018a"
+  },
+  {
+   "caminho": "codigo/ArquivosMais.cs",
+   "sha256": "aaa8dbb08d6272f721c69fbda2f910f619a0ab637116086f4b75b0c32de62859"
   },
   {
    "caminho": "codigo/Atualiza.cs",
@@ -85,7 +89,7 @@
   },
   {
    "caminho": "codigo/Barra.cs",
-   "sha256": "1c4e9995c0e8aad9e7fefe3ad2963634f960f6228043a33f50438d28b0acd7a6"
+   "sha256": "fdcf68afdbcfaa6cbc3f16d6d697cc884203287e4894ffdc9f4e6baa36e1a702"
   },
   {
    "caminho": "codigo/Boneco.cs",
@@ -101,11 +105,11 @@
   },
   {
    "caminho": "codigo/Central.cs",
-   "sha256": "753ef3e4162e39d78e1ff3c4ee102677bd22d2f67996d1b0f2f7286aa822dc99"
+   "sha256": "58af1ed780f42fcfa31656f5d75ace393831961c50814d5bf2967261dca1c277"
   },
   {
    "caminho": "codigo/Central2.cs",
-   "sha256": "09621899fcd5259373b1454cc7ecfeb2693c8699f9d3b44ed123c39972439ea8"
+   "sha256": "76c6904b978a893ef605e12800bd9bbe02ccead6f48c2502ab044889455f28b2"
   },
   {
    "caminho": "codigo/Central3.cs",
@@ -125,7 +129,7 @@
   },
   {
    "caminho": "codigo/Config.cs",
-   "sha256": "b642537f413ddc7efad1374315d76144124ae59bdd0fe486b4aeade1b470050b"
+   "sha256": "3ea0655aee35747dc5616b357624a5f7c6abaa4fa73b8ae17082a0dd94f46845"
   },
   {
    "caminho": "codigo/Dados.cs",
@@ -137,7 +141,7 @@
   },
   {
    "caminho": "codigo/Extras.cs",
-   "sha256": "0368449b62371ffbb853e04c38a27388ae45943cc0f34aaab8fc52d3ecab791c"
+   "sha256": "d685a30514f63cbb641fd17110bf595f6cd88e24155d38816a0286e84e287d83"
   },
   {
    "caminho": "codigo/Fluidez.cs",
@@ -145,11 +149,11 @@
   },
   {
    "caminho": "codigo/Fundo.cs",
-   "sha256": "010b6de2a3745cd8367295deec1e750635c1f741bed29922da522632663e6adb"
+   "sha256": "7f9168b579d2c3d973b10049f9b1ec6a3ff307da22aa24c3d147d33b87f801f6"
   },
   {
    "caminho": "codigo/Janelas.cs",
-   "sha256": "52497f6add8654155c97287a8d1d9c1ed4a0804580e8356a3c743bf648886d8d"
+   "sha256": "7dd508eef0cfdf8c6571ccbdcdfb275464cea64ef99b1a6e8e78e204cdb9c4b0"
   },
   {
    "caminho": "codigo/Leve.cs",
@@ -177,7 +181,7 @@
   },
   {
    "caminho": "codigo/Paineis.cs",
-   "sha256": "67e2d7f7e48a3e6b3ffd0a366020eceea711485a86057c34656219c286cbd93c"
+   "sha256": "1546640f9cf9058acc4ab104316cf840571ca6d4744e0ab4f88d1b97ebae2c3d"
   },
   {
    "caminho": "codigo/Personalizado.cs",
@@ -185,11 +189,11 @@
   },
   {
    "caminho": "codigo/Previa.cs",
-   "sha256": "5b3c4485f84839c2d68de6a8c6b492d6ec6659ff5afa3299bc9f2f7fa11f7589"
+   "sha256": "3c541999ace50753456074c3741a0585f52b03a5eec0c15d4e22a58b82219099"
   },
   {
    "caminho": "codigo/Quadro.cs",
-   "sha256": "de357cdf7e5bc4fc9eefc62f90729dbe175fa46f71f0e1496687fb1cb12e7b5d"
+   "sha256": "670e6605951bdb88f5c7c20842c5b26e895443c8c57afe2c9a23119049a8a9f3"
   },
   {
    "caminho": "codigo/Reconhece.cs",
@@ -200,8 +204,12 @@
    "sha256": "1c22b9304c8384d4a1f6cc7b30c27533de670bafbcd07f7d98ace5ff86289547"
   },
   {
+   "caminho": "codigo/Segundo.cs",
+   "sha256": "9ac319f7b33d7c010e0171840ed3cb73f311cb6d1034d54afe2a802f0d36de5e"
+  },
+  {
    "caminho": "codigo/Sistema.cs",
-   "sha256": "435759e462eb0e3a7fa4f38661e37acd9cb9fec029ce5c60bdaf7fcc31e3ec32"
+   "sha256": "632ab7a1e722f4943691669903ca89b5f6376096b6b277067aec744712b1f87e"
   },
   {
    "caminho": "codigo/Topo.cs",
@@ -209,7 +217,7 @@
   },
   {
    "caminho": "codigo/Visual.cs",
-   "sha256": "d8a891bbb5a759d1dbd6c7a432adbfffebd6505120b2eae326d8a59a7c0d825a"
+   "sha256": "e111be4a0edafad58cba8dc0b6156cc48f2a68d2a324b622c087f0f7b25170ff"
   },
   {
    "caminho": "codigo/Widgets.cs",
