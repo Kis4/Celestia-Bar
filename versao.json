@@ -1,7 +1,7 @@
 {
- "versao": "11.1",
- "marca": "3c46061a4a011680badbd788cd89ff775f6766c6",
- "novidades": "Funciona no Windows 11, tem pesquisa nas configurações e recebe versões novas sozinha.",
+ "versao": "11.2",
+ "marca": "9a7d48848c00e52d53f925c0184bf3d49e46770f",
+ "novidades": "Procura atualizações também quando você abre as configurações, para o aviso chegar mais rápido.",
  "arquivos": [
   {
    "caminho": "Barra do windows/Esconder barra do Windows.bat",
@@ -85,7 +85,7 @@
   },
   {
    "caminho": "codigo/Barra.cs",
-   "sha256": "e78939bcbe14b59bf47ba94209fc085dd8401cca5c5f58836041d8527f71e288"
+   "sha256": "1c4e9995c0e8aad9e7fefe3ad2963634f960f6228043a33f50438d28b0acd7a6"
   },
   {
    "caminho": "codigo/Boneco.cs",
@@ -101,7 +101,7 @@
   },
   {
    "caminho": "codigo/Central.cs",
-   "sha256": "806b6bdee8419ae0be3842c2f550b09633555f3cdd1dfb5f3df3f0a144717b14"
+   "sha256": "753ef3e4162e39d78e1ff3c4ee102677bd22d2f67996d1b0f2f7286aa822dc99"
   },
   {
    "caminho": "codigo/Central2.cs",
@@ -173,7 +173,7 @@
   },
   {
    "caminho": "codigo/Nova.cs",
-   "sha256": "bdab33d9346b8b3e88308717ef96644a6b330e907926e4db293f6147977ebb05"
+   "sha256": "c49057ad62c2fae095c2db7187ff251aa6580080c0afca70deeb12fc009d3928"
   },
   {
    "caminho": "codigo/Paineis.cs",
