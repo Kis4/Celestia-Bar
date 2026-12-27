@@ -111,6 +111,7 @@ namespace BarraLateral
         [DataMember] public int RelogioPeso;
         [DataMember] public int RelogioOpac;
         [DataMember] public bool MenuDesk;
+        public bool NoLugar { get { return ArqNovo && ArqPadrao; } } // o explorador novo atende no lugar do original
         [DataMember] public bool ArqPadrao;             // Win+E e o Explorador fixado abrem o explorador novo
         [DataMember] public bool ArqLista;
         [DataMember] public bool ArqOcultos;
@@ -134,6 +135,10 @@ namespace BarraLateral
         [DataMember] public bool DesenhoPlaca;          // sem uso desde a versao 8: cada janela usa sempre o desenho mais rapido para o tipo dela
         [DataMember] public bool TopoArrasto;           // o painel rapido so abre deslizando pela borda ate o centro
         [DataMember] public bool RespeitaBarra;
+        [DataMember] public bool SetaTudo;              // a setinha mostra tambem os icones que o Windows deixa a vista
+        [DataMember] public bool BuscaCheia, BuscaSemBorda; // o atalho da busca vale em tela cheia, e em tela cheia sem borda
+        [DataMember] public bool PapelConvive;          // sai da frente do Wallpaper Engine e parecidos
+        [DataMember] public bool ArqNovo, ArqExtrair, ArqZoom, ArqFotos; // o explorador novo e cada recurso dele
         [DataMember] public bool CurvaJanela, CurvaMax, CurvaCheia;
         [DataMember] public double BuscaX, BuscaY;      // lugar da busca, de 0 a 1 da tela; negativo: o de sempre
         [DataMember] public LoginConf Login;
@@ -147,7 +152,7 @@ namespace BarraLateral
             Login = new LoginConf(); Duracao = 600; Animar = true; Cantos = true; Ocultos = new List<string>(); Fixados = new List<Fixado>();
             Destaque = -1; EstadoOriginal = -1; IniciarComWindows = true; Fundo = true; Relogio = true; RelogioTamanho = 100; RelogioAltura = 10; MosaicoVao = 10; MosaicoAnimar = true; MosaicoFora = new List<string>();
             Blocos = new List<string>(BLOCOS); BandejaOrdem = new List<string>(BANDEJA); Previas = true; TopoLigado = true; TopoPos = 50; TopoEspera = 160; OpacBarra = 100; OpacPaineis = 100; Opacos = new List<Opaco>();
-            Numeros = new List<Num>(); CoresMinhas = new List<CorMinha>(); Botoes = new List<BotaoMeu>(); MinhaCurva = new[] { .2, .9, .2, 1.08 }; Moldura = true; MolduraLinha = MolduraBarra = true; AnimLupa = AnimCascata = AnimPulo = true; RelogioLado = 50; RelogioData = true; RelogioPeso = 800; RelogioOpac = 100; MenuDesk = true; Novidades = true; ArqExtensoes = true; ArqPastaTema = true; ArqFavoritos = new List<string>();
+            Numeros = new List<Num>(); CoresMinhas = new List<CorMinha>(); Botoes = new List<BotaoMeu>(); MinhaCurva = new[] { .2, .9, .2, 1.08 }; Moldura = true; MolduraLinha = MolduraBarra = true; AnimLupa = AnimCascata = AnimPulo = true; RelogioLado = 50; RelogioData = true; RelogioPeso = 800; RelogioOpac = 100; MenuDesk = true; Novidades = true; ArqExtensoes = SetaTudo = PapelConvive = ArqNovo = ArqExtrair = ArqZoom = ArqFotos = true; ArqPastaTema = true; ArqFavoritos = new List<string>();
             BuscaFora = new List<string>(); Protecao = Rapida = true; MusicaWeb = WidgetsLigados = SepAuto = true; Widgets = new List<WidgetConf>(); MinhaCor = "#7aa2ff"; Lado = -1; BarraFundo = BarraRotulo = true; TopoArrasto = RespeitaBarra = CurvaJanela = CurvaMax = true; BuscaX = BuscaY = -1; Usos = new List<Num>(); AltTab = WinTab = CantosApps = true; CantosFora = new List<string>();
         }
         public static readonly string[] BLOCOS = { "menu", "areas", "novo", "espaco", "apps", "hora", "bandeja", "energia", "desktop" }, BANDEJA = { "esp", "mos", "vol", "mic", "ling", "rede", "bt", "bat", "config" };

@@ -33,6 +33,8 @@ namespace BarraLateral
         [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr h, bool alt);
         [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int c);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+        [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
@@ -119,7 +121,7 @@ namespace BarraLateral
         public static bool Explorador(Fixado f) { return f.Id == Opacidade.EXPLORADOR || f.Id.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase); }
         public static bool Combina(Fixado f, Janela j)
         {
-            if (f.Separador) return false; if (Tema.C.ArqPadrao && Explorador(f) && j.AppId == Arquivos.APP) return true;
+            if (f.Separador) return false; if (Tema.C.NoLugar && Explorador(f) && j.AppId == Arquivos.APP) return true;
             if (f.Arquivo) return j.Exe != null && j.Exe.Equals(f.Id, StringComparison.OrdinalIgnoreCase);
             if (j.AppId != null && (j.AppId.Equals(f.Id, StringComparison.OrdinalIgnoreCase) || j.AppId.StartsWith(f.Id + ".", StringComparison.OrdinalIgnoreCase))) return true;
             if (j.Exe == null) return false; string n = Path.GetFileName(j.Exe);
@@ -134,7 +136,14 @@ namespace BarraLateral
             try { StringBuilder s = new StringBuilder(1024); uint n = 1024; return Nat.QueryFullProcessImageName(p, 0, s, ref n) ? Path.GetFileName(s.ToString()).ToLowerInvariant() : null; } finally { Nat.CloseHandle(p); }
         }
 
-        public static void Ativar(IntPtr h) { if (NatJ.IsIconic(h)) NatJ.ShowWindowAsync(h, 9); NatJ.SetForegroundWindow(h); }
+        // Pede na hora e confere depois: ha programas que recusam o primeiro pedido, e ai a janela so piscaria sem abrir
+        public static void Ativar(IntPtr h)
+        {
+            Interlocked.Increment(ref ordemForca); int meu = ordemForca; IntPtr a = Alvo(h); if (NatJ.IsIconic(h)) NatJ.ShowWindowAsync(h, 9); NatJ.SetForegroundWindow(a);
+            ThreadPool.QueueUserWorkItem(delegate { for (int i = 0; i < 15; i++) { if (meu != ordemForca || Nat.GetForegroundWindow() == a && !NatJ.IsIconic(h)) return; Thread.Sleep(10); } Forcar(h); });
+        }
+        // Com uma pergunta aberta (salvar, abrir, aviso), a janela principal nao aceita o foco: quem deve vir e a pergunta
+        static IntPtr Alvo(IntPtr h) { if (NatJ.IsWindowEnabled(h)) return h; IntPtr p = NatJ.GetLastActivePopup(h); return p != IntPtr.Zero && p != h && Nat.IsWindowVisible(p) ? p : h; }
         // Traz para a frente mesmo quando o ultimo clique foi em outro programa
 // Trocar de janela depende do outro programa: fora do fio da tela, e com tempo para ele responder antes de insistir
         static int ordemForca;
@@ -142,9 +151,9 @@ namespace BarraLateral
         {
             int meu = Interlocked.Increment(ref ordemForca); ThreadPool.QueueUserWorkItem(delegate
             {
-                if (NatJ.IsIconic(h)) NatJ.ShowWindowAsync(h, 9); if (Nat.GetForegroundWindow() == h) return; Nat.Teclas(0xE8); NatJ.SetForegroundWindow(h);
-                for (int i = 0; i < 12; i++) { if (meu != ordemForca) return; if (Nat.GetForegroundWindow() == h) { Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013); return; } Thread.Sleep(10); }
-                NatJ.SwitchToThisWindow(h, true); Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013);
+                IntPtr a = Alvo(h); if (NatJ.IsIconic(h)) NatJ.ShowWindowAsync(h, 9); else if (Nat.GetForegroundWindow() == a) return; Nat.Teclas(0xE8); NatJ.SetForegroundWindow(a);
+                for (int i = 0; i < 12; i++) { if (meu != ordemForca) return; if (Nat.GetForegroundWindow() == a && !NatJ.IsIconic(h)) { Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013); return; } Thread.Sleep(10); }
+                NatJ.SwitchToThisWindow(NatJ.IsIconic(h) ? h : a, true); Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013);
             });
         }
         static readonly HashSet<string> CAPTURAS = new HashSet<string> { "explorer.exe", "screenclippinghost.exe", "snippingtool.exe", "screensketch.exe", "sharex.exe", "lightshot.exe", "greenshot.exe", "barralateral.exe", "celestiabar.exe", "searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe", "shellhost.exe", "textinputhost.exe", "applicationframehost.exe" };

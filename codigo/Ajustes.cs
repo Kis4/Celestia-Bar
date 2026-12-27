@@ -69,7 +69,7 @@ namespace BarraLateral
             new Medida1("Login", "login.forma", "Largura dos campos", 384, 260, 560, 2, " px"),
             new Medida1("Login", "login.campo", "Altura dos campos", 42, 32, 64, 1, " px"),
             new Medida1("Login", "login.raio", "Curva dos campos e do botão", 32, 0, 32, 1, " px"),
-            new Medida1("Explorador", "arq.bloco", "Tamanho dos blocos", 112, 84, 230, 2, " px"),
+            new Medida1("Explorador", "arq.bloco", "Tamanho das pastas e arquivos", 112, 84, 280, 2, " px"),
             new Medida1("Explorador", "arq.linha", "Altura das linhas", 34, 24, 60, 1, " px"),
             new Medida1("Explorador", "arq.lateral", "Largura da lateral", 216, 150, 360, 2, " px"),
             new Medida1("Explorador", "arq.raio", "Curva dos blocos", 14, 0, 30, 1, " px"),

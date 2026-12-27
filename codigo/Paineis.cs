@@ -226,8 +226,8 @@ int l = Tema.C.Lado; if (Tema.C.Deitada)
             if (i.Pin != null) f.Add(Ui.Linha(Icones.Traco("x", 19), "Desafixar", delegate { p.Fechar(); c.Fixados.Remove(i.Pin); c.Salvar(); b.Fixados(); Central.Redesenhar(); }));
             else
             {
-                bool lista = Apps.Lista.Exists(delegate(AppInfo a) { return a.Id == i.Modelo.AppId; });
-                if (lista || i.Modelo.Exe != null) f.Add(Ui.Linha(Icones.Traco("up", 19), "Fixar na barra", delegate { p.Fechar(); b.Fixar(i.Nome, lista ? i.Modelo.AppId : i.Modelo.Exe, !lista); Central.Redesenhar(); }));
+                string id; bool arq;
+                if (Barra.ComoFixar(i.Modelo, out id, out arq)) f.Add(Ui.Linha(Icones.Traco("up", 19), "Fixar na barra", delegate { p.Fechar(); b.Fixar(i.Nome, id, arq); Central.Redesenhar(); }));
             }
             if (i.J.Count > 0 && i.J[0].AppId != Arquivos.APP)
             {

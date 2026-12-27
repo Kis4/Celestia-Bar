@@ -30,7 +30,8 @@ Para abrir as **configurações**, clique com o botão direito num espaço vazio
 | Abrir o menu da barra | Tecla `Windows` |
 | Trocar de janela | `Alt` + `Tab` ou `Win` + `Tab` |
 | Ver a prévia de um programa | Passe o mouse no ícone dele |
-| Fixar um programa | Clique no `+` da barra |
+| Fixar um programa | Clique no `+` da barra, ou arraste o ícone de um programa aberto |
+| Ver os apps em segundo plano | Clique na setinha da barra |
 | Mover um ícone | Arraste |
 | Tirar um ícone ou encerrar um programa | Botão direito no ícone |
 | Mostrar a área de trabalho | Clique no ponto do fim da barra |
@@ -52,10 +53,10 @@ Há dois jeitos, e os dois têm volta.
 
 A Celestia Bar traz um explorador de arquivos próprio, nas cores do seu tema. Ele é **adicional**: vem desligado, e o explorador do Windows continua sendo o padrão até você mudar.
 
-1. Abra **Configurações → Explorador**.
+1. Abra **Configurações → Explorador novo**.
 2. Ligue **Abrir no lugar do original**.
 
-Não há nada a baixar ou instalar. Para voltar ao do Windows, desligue a mesma opção.
+Na mesma aba dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Um `.zip` comum abre sem nenhum programa extra; `.rar` e `.7z` precisam do WinRAR ou do 7-Zip. Para voltar ao explorador do Windows, desligue **Abrir no lugar do original**.
 
 ## Tela de login (opcional)
 
@@ -107,7 +108,7 @@ Para atualizar à mão, baixe o ZIP de novo, copie por cima e abra `Compilar e a
 1. Se ligou a tela de login ao iniciar o PC, abra `Tela de login\Voltar para a tela do Windows.bat`.
 2. Se usou a otimização, abra `Otimizacao\Desfazer otimizacao.bat`.
 3. Abra `Barra do windows\Restaurar barra do Windows.bat`.
-4. Em **Configurações → Explorador**, desligue **Abrir no lugar do original**, se estiver ligado.
+4. Em **Configurações → Explorador novo**, desligue **Abrir no lugar do original**, se estiver ligado.
 5. Em **Configurações → Geral**, desligue **Abrir a barra quando o PC ligar**. Depois abra `Fechar barra.bat`.
 6. Apague a pasta do programa e a pasta `%LOCALAPPDATA%\BarraLateral`.
 

@@ -266,6 +266,8 @@ namespace BarraLateral
             fila.Add(delegate { BitmapSource r = IconeAgora(c) ?? (reserva == null ? null : IconeAgora(reserva)); if (r != null) pronto(r); });
         }
 
+        // Acima de 48 o Windows carrega a lista de icones gigantes (256 px) dentro do nosso processo: 32 MB so para isso. Em telas ampliadas vale a pena
+        static int Lado { get { return Icones.Escala <= 1.55 ? 48 : 64; } }
         public static BitmapSource IconeAgora(string caminho)
         {
             BitmapSource b;
@@ -277,7 +279,7 @@ namespace BarraLateral
                 Guid iid = typeof(IShellItemImageFactory).GUID;
                 if (Nat.SHCreateItemFromParsingName(caminho, IntPtr.Zero, ref iid, out f) == 0 && f != null)
                 {
-                    SIZE s; s.cx = 64; s.cy = 64;
+                    SIZE s; s.cx = s.cy = Lado;
                     if (f.GetImage(s, 4, out h) == 0 && h != IntPtr.Zero) b = DeBitmap(h);
                 }
             }

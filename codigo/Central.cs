@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shell;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace BarraLateral
@@ -18,7 +19,7 @@ namespace BarraLateral
         static Central unica; readonly Barra barra; static int pagina; ScrollViewer rolo; StackPanel corpo;
         public static string[] Paginas { get { return NOMES; } }
         static readonly string[] LADOS = { "Esquerda", "Em cima", "Direita", "Embaixo" };
-        static readonly string[] NOMES = { "Geral", "Aparência", "Papel de parede", "Itens da barra", "Painel rápido", "Janelas", "Animações", "Bordas e menu", "Explorador", "Avançado", "Widgets", "Tela de login" };
+        static readonly string[] NOMES = { "Geral", "Aparência", "Papel de parede", "Itens da barra", "Painel rápido", "Janelas", "Animações", "Bordas e menu", "Explorador novo", "Avançado", "Widgets", "Tela de login" };
         static readonly string[] ICONES = { "gear", "moon", "img", "vao", "dash", "mos", "pulso", "quadro", "folder", "pincel", "cal", "lock" };
         static readonly int[] ORDEM = { 0, 1, 2, 11, 3, 4, 10, 5, 6, 7, 8, 9 }; public const int WIDGETS = 10, LOGIN = 11;
 
@@ -33,7 +34,16 @@ namespace BarraLateral
         Border raiz;
         // Uma janela so pode ficar transparente ao nascer: abre outra igual no mesmo lugar
         static void Renascer() { Central v = unica; if (v == null || v.AllowsTransparency || Tema.C.OpacPaineis >= 100) return; double x = v.Left, y = v.Top, w = v.Width, h = v.Height; Barra b = v.barra; double r = v.rolo.VerticalOffset; v.Close(); unica = new Central(b); unica.WindowStartupLocation = WindowStartupLocation.Manual; unica.Left = x; unica.Top = y; unica.Width = w; unica.Height = h; unica.Show(); unica.rolo.ScrollToVerticalOffset(r); }
-        public static void Redesenhar() { if (unica != null) unica.Montar(true); }
+        // Varios avisos seguidos viram um desenho so, e nunca no meio de um arrasto: trocar a pagina com o botao apertado largaria a barrinha ou a cor pela metade
+        static bool pedido; static DispatcherTimer espera;
+        public static void Redesenhar() { if (unica == null || pedido) return; pedido = true; unica.Dispatcher.BeginInvoke(new Action(Refaz), DispatcherPriority.Loaded); }
+        static void Refaz()
+        {
+            if (unica == null) { pedido = false; return; }
+            if (unica.Puxando) { if (espera == null) { espera = new DispatcherTimer(); espera.Interval = TimeSpan.FromMilliseconds(80); espera.Tick += delegate { espera.Stop(); Refaz(); }; } espera.Start(); return; }
+            pedido = false; unica.Montar(true);
+        }
+        bool Puxando { get { Visual m = Mouse.Captured as Visual; return m != null && IsAncestorOf(m); } }
 
         Central(Barra b)
         {
@@ -44,7 +54,7 @@ namespace BarraLateral
 
         void Montar(bool manter)
         {
-            double y = manter && rolo != null ? rolo.VerticalOffset : 0; FontFamily = Tema.Fonte;
+            double y = !manter || rolo == null ? 0 : rolo.IsArrangeValid && rolo.IsLoaded ? rolo.VerticalOffset : altura; FontFamily = Tema.Fonte;
             Grid g = new Grid(); g.Margin = new Thickness(8); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(212) }); g.ColumnDefinitions.Add(new ColumnDefinition());
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(44) }); g.RowDefinitions.Add(new RowDefinition());
             StackPanel marca = Fila(); marca.VerticalAlignment = VerticalAlignment.Center; marca.Margin = new Thickness(10, 0, 0, 0); marca.Children.Add(Icones.Logo(Tema.C.Logo, 26));
@@ -61,8 +71,13 @@ namespace BarraLateral
             if (Atualiza.Pendente && pagina != 0) { StackPanel av = Cartao(null); Acao(av, "baixar", "Atualização pendente. Ver e aplicar.", delegate { pagina = 0; Montar(false); Entrar(); }); }
             base1 = corpo.Children.Count; Desenhos()[pagina]();
             rolo = new ScrollViewer(); rolo.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; rolo.Focusable = false; rolo.Content = corpo; FrameworkElement lugar = rolo; if (pagina == LOGIN) { DockPanel d = new DockPanel(); FrameworkElement alto = TopoLogin(); DockPanel.SetDock(alto, Dock.Top); d.Children.Add(alto); d.Children.Add(rolo); lugar = d; } vaga = new Border(); vaga.Child = normal = lugar; Grid.SetRow(vaga, 1); Grid.SetColumn(vaga, 1); g.Children.Add(vaga);
-            raiz = new Border(); raiz.Child = g; Content = raiz; Vestir(); rolo.ScrollToVerticalOffset(y);
+            raiz = new Border(); raiz.Child = g; Content = raiz; Vestir(); altura = y; if (y <= 0) return;
+            // Sem medir a pagina antes, a altura ainda e zero e a rolagem volta para o topo
+            ScrollViewer novo = rolo; if (IsVisible) UpdateLayout(); novo.ScrollToVerticalOffset(y); if (IsVisible) UpdateLayout();
         }
+        double altura; // onde a pagina estava, para dois desenhos seguidos nao perderem o lugar
+        // Uma cor de destaque feita a mao ganharia da escolhida agora, e o clique pareceria nao funcionar
+        static void SemAc() { Aj.MudarCor("Ac", null); Aj.MudarCor("On", null); }
         Action[] Desenhos() { return new Action[] { Geral, Aparencia, PapelDeParede, Itens, Rapido, Mosaico, Animacoes, Bordas, Explorador, Avancado, PaginaWidgets, PaginaLogin }; }
         void Entrar()
         {
@@ -88,7 +103,7 @@ namespace BarraLateral
             TextBlock t = Ui.Texto("", 15, Tema.Tinta, false); t.Margin = new Thickness(4, 6, 0, 0); double at = v;
             Action diz = delegate { t.Text = nome + ": " + at.ToString("0.##", CultureInfo.GetCultureInfo("pt-BR")) + un; }; diz(); s.Children.Add(t);
             Regua r = new Regua((v - min) / (max - min), delegate(double q) { at = Math.Round((min + q * (max - min)) / passo) * passo; diz(); muda(at); }); r.Margin = new Thickness(4, 0, 4, 0);
-            r.MouseLeftButtonUp += delegate { Tema.C.Salvar(); if (solta != null) solta(); }; s.Children.Add(r);
+            r.Soltou = delegate { Tema.C.Salvar(); if (solta != null) solta(); }; s.Children.Add(r);
         }
         void Acao(Panel s, string icone, string t, Action a) { s.Children.Add(Ui.Linha(Icones.Traco(icone, 19), t, a)); }
         string Arquivo(string titulo) { OpenFileDialog d = new OpenFileDialog(); d.Title = titulo; d.Filter = Paineis.IMG; return d.ShowDialog(this) == true ? d.FileName : null; }
@@ -101,7 +116,7 @@ namespace BarraLateral
             Nota(s, "Ela aparece alguns segundos depois de você entrar na sua conta.");
             s = Cartao("Barra do Windows");
             Chave(s, "Esconder a barra do Windows", c.EsconderBarra, delegate(bool v) { barra.EsconderWindows(v); });
-            Nota(s, "Os ícones que outros programas põem na bandeja ficam na barra original. A seta na bandeja da Celestia Bar mostra essa bandeja por alguns segundos.");
+            Nota(s, "Os ícones dos programas em segundo plano abrem pela setinha da Celestia Bar.");
             Nota(s, "Se a Celestia Bar fechar ou travar, a do Windows volta sozinha. Para tirá-la de vez, use o arquivo Remover barra do Windows de vez, na pasta Barra do windows. O Restaurar desfaz.");
             s = Cartao("Tecla Windows"); Opcoes(s, new[] { "Abre o menu da barra", "Abre o painel rápido", "Abre o Iniciar do Windows" }, c.TeclaWin, delegate(int i) { c.TeclaWin = i; c.Salvar(); barra.Teclas(); Montar(true); });
             Nota(s, "Vale para apertar e soltar só a tecla Windows. Win+D, Win+L e os outros atalhos continuam iguais. O Win+E é escolhido em Explorador.");
@@ -120,11 +135,11 @@ namespace BarraLateral
             if (c.Tema == Tema.MINHAS) { Titulo(s, "Cor de base"); Escolhedor(s, "base", c.MinhaCor, delegate(string v) { c.MinhaCor = v; }); Titulo(s, "Cor de destaque"); if (string.IsNullOrEmpty(c.MinhaCor2)) Acao(s, "plus", "Usar outra cor no destaque", delegate { c.MinhaCor2 = c.MinhaCor; barra.Retemar(); }); else { Escolhedor(s, "destaque", c.MinhaCor2, delegate(string v) { c.MinhaCor2 = v; }); Acao(s, "x", "Usar a mesma cor da base", delegate { c.MinhaCor2 = null; barra.Retemar(); }); } }
             Nota(s, c.Tema == 0 ? "As cores são tiradas do papel de parede e mudam junto com ele." : c.Tema == 1 ? "Acompanha a cor de destaque escolhida no Windows." : c.Tema == Tema.MINHAS ? "O resto das cores é calculado a partir destas, para tudo combinar." : "Todas as cores da barra seguem este tema.");
             s = Cartao("Claro ou escuro"); Opcoes(s, new[] { "Escuro", "Claro", "Igual ao Windows" }, c.Modo, delegate(int i) { c.Modo = i; barra.Retemar(); });
-            s = Cartao("Cor de destaque"); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 0); Botao dt = Ui.Ficha("Do tema", c.Destaque < 0, delegate { c.Destaque = -1; barra.Retemar(); }); dt.Margin = new Thickness(0, 4, 8, 4); w.Children.Add(dt);
+            s = Cartao("Cor de destaque"); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 0); Botao dt = Ui.Ficha("Do tema", c.Destaque < 0, delegate { c.Destaque = -1; SemAc(); barra.Retemar(); }); dt.Margin = new Thickness(0, 4, 8, 4); w.Children.Add(dt);
             for (int i = 0; i < Tema.Cores.Length; i++)
             {
                 int k = i; Border o = new Border(); o.Width = o.Height = 26; o.CornerRadius = new CornerRadius(13); o.Background = Tema.B(Tema.Cor(Tema.Cores[i][0]));
-                Botao q = new Botao(o, Tema.Cores[i][2], delegate { c.Destaque = k; barra.Retemar(); }); q.Width = q.Height = 44; q.CornerRadius = new CornerRadius(22); if (c.Destaque == i) q.Fundo(Tema.Alto); w.Children.Add(q);
+                Botao q = new Botao(o, Tema.Cores[i][2], delegate { c.Destaque = k; SemAc(); barra.Retemar(); }); q.Width = q.Height = 44; q.CornerRadius = new CornerRadius(22); if (c.Destaque == i) q.Fundo(Tema.Alto); w.Children.Add(q);
             }
             s.Children.Add(w);
             s = Cartao("Ícone do menu"); StackPanel h = Fila(); h.Margin = new Thickness(4, 0, 0, 6);
@@ -137,6 +152,7 @@ namespace BarraLateral
         {
             Config c = Tema.C; StackPanel s = Cartao(null);
             Chave(s, "Papel de parede da barra", c.Fundo, delegate(bool v) { c.Fundo = v; barra.Retemar(); });
+            Chave(s, "Dar lugar ao Wallpaper Engine e parecidos", c.PapelConvive, delegate(bool v) { c.PapelConvive = v; barra.Retemar(); }); Nota(s, FundoTela.Cedido ? "Outro programa está cuidando do papel de parede agora, então o da barra saiu da frente." : "Quando outro programa anima o papel de parede, a imagem e o relógio da barra saem da frente. Eles voltam quando esse programa fecha.");
             Nota(s, "Fica por cima do papel de parede do Windows e atrás dos ícones da área de trabalho. Desligando, o seu original volta.");
             if (!c.Fundo) return;
             s = Cartao("Imagem"); Opcoes(s, new[] { "Paisagem", "O mesmo do Windows", "Imagem minha" }, c.FundoTipo, delegate(int i) { if (i == 2) { string a = Arquivo("Papel de parede"); if (a == null) return; c.FundoImagem = a; c.FundoFrente = null; } c.FundoTipo = i; barra.Retemar(); });
@@ -158,7 +174,7 @@ namespace BarraLateral
         }
 
         static readonly Dictionary<string, string[]> BLOCO = new Dictionary<string, string[]> { { "menu", new[] { "Botão do menu", "mos" } }, { "areas", new[] { "Áreas de trabalho", "ponto" } }, { "novo", new[] { "Botão Desktop (nova área)", "desk" } }, { "espaco", new[] { "Espaço flexível", "vao" } }, { "sep", new[] { "Separador", "menos" } }, { "apps", new[] { "Aplicativos", "globe" } }, { "hora", new[] { "Data e hora", "cal" } }, { "bandeja", new[] { "Bandeja", "vol" } }, { "energia", new[] { "Energia", "power" } }, { "desktop", new[] { "Ponto: mostrar a área de trabalho", "ponto" } }, { "painel", new[] { "Botão do painel rápido", "dash" } } };
-        static readonly Dictionary<string, string[]> TRAY = new Dictionary<string, string[]> { { "mos", new[] { "Mosaico", "mos" } }, { "vol", new[] { "Volume", "vol" } }, { "mic", new[] { "Microfone", "mic" } }, { "ling", new[] { "Idioma do teclado", "term" } }, { "rede", new[] { "Rede", "wifi" } }, { "bt", new[] { "Bluetooth", "bt" } }, { "bat", new[] { "Bateria (só em notebook)", "bat" } }, { "esp", new[] { "Seta para a bandeja do Windows", "up" } } };
+        static readonly Dictionary<string, string[]> TRAY = new Dictionary<string, string[]> { { "mos", new[] { "Mosaico", "mos" } }, { "vol", new[] { "Volume", "vol" } }, { "mic", new[] { "Microfone", "mic" } }, { "ling", new[] { "Idioma do teclado", "term" } }, { "rede", new[] { "Rede", "wifi" } }, { "bt", new[] { "Bluetooth", "bt" } }, { "bat", new[] { "Bateria (só em notebook)", "bat" } }, { "esp", new[] { "Setinha dos apps em segundo plano", "up" } } };
 
         // Linha com icone, nome e botoes de mover e remover
         static DockPanel Movel(FrameworkElement ic, string nome, Action sobe, Action desce, Action tira, Botao extra)
@@ -171,7 +187,10 @@ namespace BarraLateral
 
         void Itens()
         {
-            Config c = Tema.C; Action feito = delegate { barra.Mudou(); }; AparenciaBarra(); StackPanel s = Cartao("Ordem na barra"); Nota(s, "Também dá para arrastar qualquer item direto na barra. Soltar longe dela remove o item.");
+            Config c = Tema.C; Action feito = delegate { barra.Mudou(); }; AparenciaBarra(); StackPanel s = Cartao("Aplicativos em segundo plano");
+            Chave(s, "Mostrar a setinha na barra", !c.Ocultos.Contains("esp") && c.Blocos.Contains("bandeja"), delegate(bool v) { c.Ocultos.RemoveAll(delegate(string z) { return z == "esp"; }); if (!v) c.Ocultos.Add("esp"); else { if (!c.BandejaOrdem.Contains("esp")) c.BandejaOrdem.Insert(0, "esp"); if (!c.Blocos.Contains("bandeja")) c.Blocos.Add("bandeja"); } feito(); });
+            Chave(s, "Incluir os ícones que o Windows deixa sempre à vista", c.SetaTudo, delegate(bool v) { c.SetaTudo = v; c.Salvar(); }); Nota(s, "A setinha abre os programas que ficam rodando sem janela, como na barra do Windows. Clique abre o programa e o botão direito mostra o menu dele.");
+            s = Cartao("Ordem na barra"); Nota(s, "Também dá para arrastar qualquer item direto na barra. Soltar longe dela remove o item.");
             for (int i = 0; i < c.Blocos.Count; i++) { int k = i; string[] q; if (!BLOCO.TryGetValue(c.Blocos[i], out q)) continue; s.Children.Add(Movel(Icones.Traco(q[1], 19), q[0], delegate { Trocar(c.Blocos, k, -1); feito(); }, delegate { Trocar(c.Blocos, k, 1); feito(); }, delegate { c.Blocos.RemoveAt(k); feito(); }, null)); }
             WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 8, 0, 0); foreach (string z in BLOCO.Keys) { string id = z; if (id == "espaco" || id == "sep" || !c.Blocos.Contains(id)) w.Children.Add(Ui.Ficha("+ " + BLOCO[id][0], false, delegate { c.Blocos.Add(id); feito(); })); } s.Children.Add(w);
             Acao(s, "redo", "Voltar à ordem original", delegate { c.Blocos = new List<string>(Config.BLOCOS); feito(); });

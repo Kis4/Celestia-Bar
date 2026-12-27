@@ -447,7 +447,7 @@ namespace BarraLateral
     // Controle deslizante de 0 a 1
     public class Regua : Grid
     {
-        readonly Border cheio, bola; double v; readonly Action<double> muda;
+        readonly Border cheio, bola; double v; readonly Action<double> muda; public Action Soltou;
         public Regua(double inicial, Action<double> m)
         {
             muda = m; Height = 36; Background = Brushes.Transparent; Cursor = Cursors.Hand;
@@ -458,6 +458,8 @@ namespace BarraLateral
             MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { CaptureMouse(); Mover(e); };
             MouseMove += delegate(object s, MouseEventArgs e) { if (IsMouseCaptured) Mover(e); };
             MouseLeftButtonUp += delegate { ReleaseMouseCapture(); };
+            // Vale tambem quando o Windows tira o mouse no meio do arrasto: o valor fica salvo do mesmo jeito
+            LostMouseCapture += delegate { if (Soltou != null) Soltou(); };
         }
         // Tambem aceita a roda do mouse (so onde a pagina nao rola)
         public void ComRoda() { MouseWheel += delegate(object s, MouseWheelEventArgs e) { e.Handled = true; Valor = v + Math.Sign(e.Delta) * .04; muda(v); }; }

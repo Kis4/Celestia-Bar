@@ -67,7 +67,7 @@ namespace BarraLateral
         {
             Tirar(); foreach (Janela j in l)
             {
-                Carta c = new Carta(); c.J = j; SIZE s; s.cx = s.cy = 0; if (!NatJ.IsIconic(j.H)) try { if (DwmRegisterThumbnail(hwnd, j.H, out c.Id) != 0) c.Id = IntPtr.Zero; else if (DwmQueryThumbnailSourceSize(c.Id, out s) != 0 || s.cx < 1 || s.cy < 1) { DwmUnregisterThumbnail(c.Id); c.Id = IntPtr.Zero; } } catch (Exception) { c.Id = IntPtr.Zero; }
+                Carta c = new Carta(); c.J = j; SIZE s; s.cx = s.cy = 0; try { if (DwmRegisterThumbnail(hwnd, j.H, out c.Id) != 0) c.Id = IntPtr.Zero; else if (DwmQueryThumbnailSourceSize(c.Id, out s) != 0 || s.cx < 1 || s.cy < 1 || s.cy < 60 && NatJ.IsIconic(j.H)) { DwmUnregisterThumbnail(c.Id); c.Id = IntPtr.Zero; } } catch (Exception) { c.Id = IntPtr.Zero; }
                 c.Asp = c.Id == IntPtr.Zero ? 1.45 : (double)s.cx / s.cy; cartas.Add(c);
             }
         }
@@ -145,7 +145,7 @@ namespace BarraLateral
         {
             Parar(); FontFamily = Tema.Fonte; MONITORINFO mi = Tela_(); double tw = (mi.rcMonitor.Right - mi.rcMonitor.Left) / dpi, th = (mi.rcMonitor.Bottom - mi.rcMonitor.Top) / dpi, mx = mi.rcMonitor.Left / dpi, my = mi.rcMonitor.Top / dpi; Registrar(lista); sel = Math.Min(sel, lista.Count - 1);
             const double TOPO = 118; double alt = AlturaQueCabe(tw * .92, th - TOPO - 30, Math.Min(420, th * .5), 0); Size s = Arrumar(tw * .92, alt, 0); double dx = (tw - s.Width) / 2, dy = TOPO + (th - TOPO - s.Height) / 2; foreach (Carta c in cartas) { c.Alvo.Offset(dx, dy); c.Caixa.Offset(dx, dy); }
-            foreach (Carta c in cartas) { RECT r; if (c.Id != IntPtr.Zero && NatJ.GetWindowRect(c.J.H, out r)) c.Origem = new Rect(r.Left / dpi - mx, r.Top / dpi - my, Math.Max(1, (r.Right - r.Left) / dpi), Math.Max(1, (r.Bottom - r.Top) / dpi)); else c.Origem = c.Alvo; }
+            foreach (Carta c in cartas) { RECT r; if (c.Id != IntPtr.Zero && !NatJ.IsIconic(c.J.H) && NatJ.GetWindowRect(c.J.H, out r)) c.Origem = new Rect(r.Left / dpi - mx, r.Top / dpi - my, Math.Max(1, (r.Right - r.Left) / dpi), Math.Max(1, (r.Bottom - r.Top) / dpi)); else c.Origem = c.Alvo; }
             Cartoes(true); fundo = new Grid(); fundo.Background = Tema.B(Tema.Fundo); BitmapSource p = FundoTela.Copia(42); bool ja = p != null; if (!ja) p = Papel(); if (p != null) { Image i = new Image(); i.Source = p; i.Stretch = Stretch.UniformToFill; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.Linear); fundo.Children.Add(i); } Border escuro = new Border(); escuro.Background = Tema.B(Color.FromArgb(150, 0, 0, 0)); if (!ja) fundo.Children.Add(escuro); fundo.Children.Add(chao); fundo.MouseLeftButtonUp += delegate(object o, MouseButtonEventArgs e) { FecharGeral(IntPtr.Zero); };
             Areas_(); fundo.Children.Add(faixa); if (cartas.Count == 0) { TextBlock t = Ui.Texto("Nenhuma janela aberta nesta área", 18, Colors.White, false); t.HorizontalAlignment = HorizontalAlignment.Center; t.VerticalAlignment = VerticalAlignment.Center; fundo.Children.Add(t); }
             Content = fundo; Lugar(mx, my, tw, th, 0); Marcar(false); visivel = true; if (!entrada) { Pintar(1, 1); return; }

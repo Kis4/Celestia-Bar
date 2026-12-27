@@ -103,12 +103,13 @@ namespace BarraLateral
             g.Background = Brushes.Transparent; g.Cursor = System.Windows.Input.Cursors.Hand; g.MouseEnter += delegate { Anim.Tom(b, Tema.Ac); }; g.MouseLeave += delegate { Anim.Tom(b, Tema.Pilula); };
             g.MouseLeftButtonUp += delegate { Fechar(); Janelas.Ativar(j.H); }; g.MouseUp += delegate(object s, System.Windows.Input.MouseButtonEventArgs e) { if (e.ChangedButton == System.Windows.Input.MouseButton.Middle) Janelas.Fechar(j.H); };
             Mini m = new Mini(); minis.Add(m); double aw = LARG - BORDA * 2 - 8, ah = altCarta - CAB - 4 - BORDA - 8; SIZE q;
-            q.cx = q.cy = 0; int e1 = NatJ.IsIconic(j.H) ? 0 : DwmRegisterThumbnail(hwnd, j.H, out m.Id), e2 = m.Id == IntPtr.Zero ? 0 : DwmQueryThumbnailSourceSize(m.Id, out q); if (e1 != 0 || e2 != 0) Registro.Erro("miniatura", new Exception("codigo " + e1.ToString("x") + " " + e2.ToString("x")));
-            if (m.Id != IntPtr.Zero && q.cx > 0 && q.cy > 0)
+            q.cx = q.cy = 0; int e1 = DwmRegisterThumbnail(hwnd, j.H, out m.Id), e2 = m.Id == IntPtr.Zero ? 0 : DwmQueryThumbnailSourceSize(m.Id, out q); if (e1 != 0 || e2 != 0) Registro.Erro("miniatura", new Exception("codigo " + e1.ToString("x") + " " + e2.ToString("x")));
+            // Minimizada, o Windows guarda o ultimo quadro dela. Se nunca apareceu na tela, so existe a tirinha do titulo
+            if (m.Id != IntPtr.Zero && q.cx > 0 && q.cy > 0 && !(NatJ.IsIconic(j.H) && q.cy < 60))
             {
                 double z = Math.Min(aw / q.cx, ah / q.cy), w = q.cx * z, h = q.cy * z, x0 = BORDA + 4 + (aw - w) / 2, y0 = topo + k * altCarta + CAB + 8 + (ah - h) / 2; m.R.Left = Px(x0); m.R.Top = Px(y0); m.R.Right = Px(x0 + w); m.R.Bottom = Px(y0 + h);
             }
-            else // minimizada: o Windows nao tem imagem atual dela
+            else // o Windows nao tem imagem dela
             {
                 if (m.Id != IntPtr.Zero) DwmUnregisterThumbnail(m.Id); m.Id = IntPtr.Zero; StackPanel s = new StackPanel(); s.VerticalAlignment = VerticalAlignment.Center; s.HorizontalAlignment = HorizontalAlignment.Center;
                 FrameworkElement gr = i.Pin != null ? Icones.App(i.Pin.Nome, i.Pin.Id, i.Pin.Arquivo, null, i.Pin.Icone, 40) : Icones.App(i.Nome, j.AppId, false, j.Exe, null, 40); s.Children.Add(gr); if (ah > 90) { TextBlock n = Ui.Nota(NatJ.IsIconic(j.H) ? "Minimizada" : "Sem prévia"); n.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(n); } fundo.Child = s;

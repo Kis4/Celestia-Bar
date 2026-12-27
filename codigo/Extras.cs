@@ -54,7 +54,10 @@ namespace BarraLateral
             t.IsBackground = true; t.Priority = ThreadPriority.Highest; t.Start(); ok.WaitOne(2000);
         }
         static bool Baixa(int k) { return (NatJ.GetAsyncKeyState(k) & 0x8000) != 0; }
-        static bool PulaBusca() { uint pid; Nat.GetWindowThreadProcessId(Nat.GetForegroundWindow(), out pid); string e = Janelas.NomeExe(pid); return e != null && Tema.C.BuscaFora.Contains(e); }
+        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int e);
+        // Em tela cheia a tecla pode ficar com o jogo. O Windows sabe dizer quando a tela e exclusiva; o resto e janela sem borda
+        static bool SoDoJogo() { if (!Cheia.Agora) return false; bool c = Tema.C.BuscaCheia, s = Tema.C.BuscaSemBorda; if (c == s) return !c; int e; return SHQueryUserNotificationState(out e) == 0 && e == 3 ? !c : !s; }
+        static bool PulaBusca() { if (SoDoJogo()) return true; uint pid; Nat.GetWindowThreadProcessId(Nat.GetForegroundWindow(), out pid); string e = Janelas.NomeExe(pid); return e != null && Tema.C.BuscaFora.Contains(e); }
         static readonly IntPtr UM = new IntPtr(1);
         // true: a tecla e nossa e o Windows nao deve ve-la
         static bool Nossa(uint vk, bool desce, bool alt)
@@ -284,7 +287,7 @@ namespace BarraLateral
     // Segure e arraste um item: os vizinhos abrem espaco. Soltar longe da barra remove.
     public static class Arrasto
     {
-        static int quando; static FrameworkElement cand; static Panel pai; static Point ini; static bool ativo, longe; static List<FrameworkElement> vis; static List<double> topo; static int de, para; static Action<List<FrameworkElement>> soltarA; static Action foraA; static Func<FrameworkElement, bool> filtro;
+        static int quando; static FrameworkElement cand; static Panel pai; static Point ini; static bool ativo, longe; static double andou; static List<FrameworkElement> vis; static List<double> topo; static int de, para; static Action<List<FrameworkElement>> soltarA; static Action foraA; static Func<FrameworkElement, bool> filtro;
         public static bool Ativo { get { return ativo; } }
         // A lista pode estar em pe ou deitada: "ao longo" e o sentido em que os itens se seguem
         static bool deitada; static double Tam(FrameworkElement f) { return deitada ? f.ActualWidth : f.ActualHeight; } static DependencyProperty Eixo { get { return deitada ? TranslateTransform.XProperty : TranslateTransform.YProperty; } }
@@ -314,7 +317,7 @@ namespace BarraLateral
         }
         static void Mover(FrameworkElement e, double dx, double dy)
         {
-            longe = Math.Abs(dx) > 90; e.Opacity = longe && foraA != null ? .35 : .9; TranslateTransform t = (TranslateTransform)e.RenderTransform; double fora = Math.Max(-14, Math.Min(14, dx)); t.X = deitada ? dy : fora; t.Y = deitada ? fora : dy;
+            andou = Math.Abs(dy); longe = Math.Abs(dx) > 90; e.Opacity = longe && foraA != null ? .35 : .9; TranslateTransform t = (TranslateTransform)e.RenderTransform; double fora = Math.Max(-14, Math.Min(14, dx)); t.X = deitada ? dy : fora; t.Y = deitada ? fora : dy;
             double meio = topo[de] + dy + Tam(e) / 2; int novo = 0; for (int i = 0; i < vis.Count; i++) if (i != de && topo[i] + Tam(vis[i]) / 2 < meio) novo++;
             if (novo == para) return; para = novo;
             for (int i = 0; i < vis.Count; i++) { if (i == de) continue; int pos = i < de ? i : i - 1; double alvo = i < de && pos >= para ? Tam(e) : i > de && pos < para ? -Tam(e) : 0; Anim.Para((TranslateTransform)vis[i].RenderTransform, Eixo, alvo, .35, true, null); }
@@ -322,7 +325,7 @@ namespace BarraLateral
         static void Largar(FrameworkElement e)
         {
             int d = de, p = para; bool l = longe; List<FrameworkElement> todos = new List<FrameworkElement>(); foreach (UIElement u in pai.Children) { FrameworkElement f = u as FrameworkElement; if (f != null && filtro(f)) todos.Add(f); }
-            List<FrameworkElement> v = vis; Limpar(); if (l && foraA != null) { foraA(); return; } if (d == p) { Botao b = Botao.Ultimo; if (!l && b != null && unchecked(Environment.TickCount - quando) < 400 && e.IsAncestorOf(b)) b.Clicar(); return; }
+            List<FrameworkElement> v = vis; Limpar(); if (l && foraA != null) { foraA(); return; } if (d == p && !(e.Tag as string == "extra" && andou > 14)) { Botao b = Botao.Ultimo; if (!l && b != null && unchecked(Environment.TickCount - quando) < 400 && e.IsAncestorOf(b)) b.Clicar(); return; }
             v.RemoveAt(d); FrameworkElement antes = p < v.Count ? v[p] : null; todos.Remove(e); if (antes == null) { int k = v.Count > 0 ? todos.IndexOf(v[v.Count - 1]) + 1 : 0; todos.Insert(k, e); } else todos.Insert(todos.IndexOf(antes), e); soltarA(todos);
         }
         static void Limpar() { ativo = false; if (vis == null) return; foreach (FrameworkElement f in vis) { f.RenderTransform = null; f.Opacity = 1; Panel.SetZIndex(f, 0); if (f.IsMouseCaptured) f.ReleaseMouseCapture(); } vis = null; }

@@ -16,7 +16,7 @@ using System.Windows.Threading;
 
 [assembly: System.Reflection.AssemblyTitle("Celestia Bar")]
 [assembly: System.Reflection.AssemblyProduct("Celestia Bar")]
-[assembly: System.Reflection.AssemblyVersion("11.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("11.3.0.0")]
 
 namespace BarraLateral
 {
@@ -130,7 +130,7 @@ namespace BarraLateral
             UseLayoutRounding = true; Focusable = false;
             SourceInitialized += delegate { Prender(); };
             Closing += delegate { Soltar(); };
-            PreviewMouseWheel += Roda; PreviewMouseMove += delegate { if (moldura != null) moldura.Tocar(); };
+            AceitarArquivos(); PreviewMouseWheel += Roda; PreviewMouseMove += delegate { if (moldura != null) moldura.Tocar(); };
             relogio.Tick += delegate { Hora(); Segundo(); if (DateTime.Now > ate && est.Atual != real && real < est.Areas) { est.Atual = real; Pontos(); } Ritmo(); };
         }
 
@@ -165,7 +165,7 @@ namespace BarraLateral
             if (registrada) { APPBARDATA d = Dados(); Nat.SHAppBarMessage(1, ref d); registrada = false; }
         }
         // Tecla Windows
-        public void Teclas() { Action w = null, e = null; if (Tema.C.TeclaWin != 2) w = delegate { Na(AoTeclar); }; if (Tema.C.ArqPadrao) e = delegate { Na(delegate { Arquivos.Abrir(null); }); }; Teclado.Win = w; Teclado.WinE = e;
+        public void Teclas() { Action w = null, e = null; if (Tema.C.TeclaWin != 2) w = delegate { Na(AoTeclar); }; if (Tema.C.NoLugar) e = delegate { Na(delegate { Arquivos.Abrir(null); }); }; Teclado.Win = w; Teclado.WinE = e;
             Teclado.Buscar = Tema.C.BuscaTecla == 2 ? null : (Action)delegate { Na(delegate { if (busca == null) busca = new Busca(this, dpi); busca.Trocar(); }); }; Teclado.ModoBusca = Tema.C.BuscaTecla;
             Teclado.AltTab = Tema.C.AltTab ? (Action<int>)delegate(int p) { Na(delegate { Alt.Passo(p); }); } : null; Teclado.WinTab = Tema.C.WinTab ? (Action)delegate { Na(delegate { Fechar(); Alt.AlternarGeral(); }); } : null;
             Teclado.Soltou = delegate { Na(delegate { Alt.Soltar(); }); }; Teclado.Cancelar = delegate { Na(delegate { Alt.Cancelar(); }); }; Teclado.Andar = delegate(int x, int y) { Na(delegate { Alt.Andar(x, y); }); }; Teclado.Confirmar = delegate { Na(delegate { Alt.Confirmar(); }); }; Teclado.FecharUma = delegate { Na(delegate { Alt.FecharJanela(); }); }; Teclado.Ligar();
@@ -363,7 +363,7 @@ namespace BarraLateral
             bBt = Item("bt", "Bluetooth", delegate { Apps.Uri("ms-settings:bluetooth"); });
             bBat = Item("bat", "Bateria", null); bBat.Clique = delegate { Abrir(bBat, Paineis.Bateria); };
             bMos = Item("mos", "Mosaico", delegate { Tema.C.Mosaico = !Tema.C.Mosaico; Tema.C.Salvar(); Eventos.Acordar(); Status(); Central.Redesenhar(); });
-            bEsp = Item("up", "Bandeja do Windows (mostra por alguns segundos)", BarraWindows.Espiar);
+            bEsp = Item("up", "Aplicativos em segundo plano", null); bEsp.Clique = delegate { if (Onze.Sim && SegundoPlano.Ler() == null) { if (BarraWindows.Escondida) BarraWindows.Espiar(); else Nat.Teclas(0x5B, 0x42); } else Abrir(bEsp, SegundoPlano.Painel); };
             tray = new Dictionary<string, Botao> { { "esp", bEsp }, { "mos", bMos }, { "vol", bVol }, { "mic", bMic }, { "ling", bLing }, { "rede", bRede }, { "bt", bBt }, { "bat", bBat } }; extrasTray.Clear();
             foreach (KeyValuePair<string, string[]> x in BarraLateral.Bandeja.Extras) if (!Tema.C.Ocultos.Contains(x.Key)) { string id = x.Key; Botao q = Item(x.Value[1], x.Value[0], delegate { Fechar(); BarraLateral.Bandeja.Fazer(id, this); }); tray[id] = q; extrasTray.Add(q); if (id == "acordado" && BarraLateral.Bandeja.Acordado) { q.Tom(Tema.Ac); q.ToolTip = "O PC não vai dormir. Clique para desligar."; } }
             foreach (BotaoMeu x in Tema.C.Botoes) if (!Tema.C.Ocultos.Contains("meu:" + x.Id)) { BotaoMeu z = x; Botao q = Item("ponto", x.Nome, delegate { Fechar(); BarraLateral.Bandeja.Rodar(z.Comando); }); q.Child = IconeMeu(z, Aj.N("bar.tray")); tray["meu:" + x.Id] = q; extrasTray.Add(q); }
@@ -426,14 +426,14 @@ namespace BarraLateral
 
         // O aviso de atualizacao fica junto da bandeja, ate ela ser aplicada
         Botao bNova; static UIElement Juntar(Border b, Botao n) { ((Grid)b.Parent).Children.Remove(b); StackPanel s = Pilha(); s.Children.Add(n); s.Children.Add(b); return s; }
-string novaDe;
+string novaDe, contada = "";
         // O aviso tem quatro caras: pendente, trabalhando, aplicada (por alguns segundos) e falhou
         void AvisarNova()
         {
             if (bNova == null) return; string e = Atualiza.Trabalhando ? "indo" : Atualiza.Falha != null ? "falhou" : Atualiza.Chegou ? "pronta" : Atualiza.Pendente ? "nova" : ""; if (e == novaDe) return; bool primeira = novaDe == null; novaDe = e; bNova.Visibility = e == "" ? Visibility.Collapsed : Visibility.Visible; bNova.Ativo = e != "" && e != "falhou"; bNova.Tom(e == "falhou" ? Tema.Perigo : Tema.Tinta);
             bNova.Child = Icones.Traco(e == "indo" ? "redo" : e == "pronta" ? "certo" : e == "falhou" ? "x" : "baixar", 20); bNova.Dica(e == "indo" ? "Atualizando. A barra fecha e volta em alguns segundos" : e == "pronta" ? "Atualizada para a versão " + Atualiza.Versao : e == "falhou" ? "A atualização não deu certo. Clique para ver o motivo" : "Atualização pendente. Clique para atualizar agora");
             if (e == "indo") { RotateTransform g = new RotateTransform(); bNova.Child.RenderTransformOrigin = new Point(.5, .5); bNova.Child.RenderTransform = g; System.Windows.Media.Animation.DoubleAnimation v = new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.1)); v.RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever; g.BeginAnimation(RotateTransform.AngleProperty, v); } else if (e != "" && !primeira) Anim.Pular(bNova);
-            if (e == "pronta") Depois(9000, delegate { Atualiza.Chegou = false; AvisarNova(); }); Central.Redesenhar();
+            if (e == "pronta") Depois(9000, delegate { Atualiza.Chegou = false; AvisarNova(); }); if (e != contada) { contada = e; Central.Redesenhar(); }
         }
         public void Atualizar() { Atualiza.Aplicar(delegate { Dispatcher.BeginInvoke(new Action(Close)); }); }
         // Medidas mudaram: confere o espaco reservado, os cantos e as bordas
@@ -454,10 +454,39 @@ string novaDe;
                 Tema.C.Iniciada = true; Tema.C.Salvar();
             }
         }
-        public void Fixar(string nome, string id, bool arquivo)
+        public void Fixar(string nome, string id, bool arquivo) { Fixar(nome, id, arquivo, -1); }
+        public void Fixar(string nome, string id, bool arquivo, int lugar)
         {
-            foreach (Fixado f in Tema.C.Fixados) if (f.Id == id) return;
-            Fixado n = new Fixado(); n.Nome = nome; n.Id = id; n.Arquivo = arquivo; Tema.C.Fixados.Add(n); Tema.C.Salvar(); Fixados(); if (Dt) rolo.ScrollToRightEnd(); else rolo.ScrollToEnd();
+            foreach (Fixado f in Tema.C.Fixados) if (string.Equals(f.Id, id, StringComparison.OrdinalIgnoreCase)) return; bool fim = lugar < 0 || lugar >= Tema.C.Fixados.Count;
+            Fixado n = new Fixado(); n.Nome = nome; n.Id = id; n.Arquivo = arquivo; Tema.C.Fixados.Insert(fim ? Tema.C.Fixados.Count : lugar, n); Tema.C.Salvar(); Fixados(); if (!fim) return; if (Dt) rolo.ScrollToRightEnd(); else rolo.ScrollToEnd();
+        }
+        // Como "Fixar na barra" do menu: pela lista de aplicativos quando ele esta la, senao pelo arquivo do programa
+        public static bool ComoFixar(Janela j, out string id, out bool arquivo) { bool lista = Apps.Lista.Exists(delegate(AppInfo a) { return a.Id == j.AppId; }); id = lista ? j.AppId : j.Exe; arquivo = !lista; return id != null; }
+        // Um aplicativo aberto foi arrastado: fica fixado onde caiu
+        void FixarSolto(ItemApp k, List<FrameworkElement> l)
+        {
+            string id; bool arq; if (k.Modelo == null || !ComoFixar(k.Modelo, out id, out arq)) return; int n = 0; foreach (FrameworkElement f in l) { if (f == k.Raiz) break; if (f.Tag as string == "pin") n++; }
+            Dispatcher.BeginInvoke(new Action(delegate { Fixar(k.Nome, id, arq, n); Central.Redesenhar(); }));
+        }
+        // Programas e atalhos arrastados da area de trabalho ou do explorador tambem ficam fixados
+        static string[] Soltavel(DragEventArgs e) { try { string[] l = e.Data.GetDataPresent(DataFormats.FileDrop) ? e.Data.GetData(DataFormats.FileDrop) as string[] : null; return l == null ? null : Array.FindAll(l, delegate(string a) { string x = System.IO.Path.GetExtension(a).ToLowerInvariant(); return x == ".exe" || x == ".lnk" || x == ".url" || x == ".bat"; }); } catch (Exception) { return null; } }
+        void AceitarArquivos()
+        {
+            AllowDrop = true; DragEventHandler passa = delegate(object s, DragEventArgs e) { string[] l = Soltavel(e); e.Effects = l != null && l.Length > 0 ? DragDropEffects.Link & e.AllowedEffects : DragDropEffects.None; if (e.Effects == DragDropEffects.None && l != null && l.Length > 0) e.Effects = DragDropEffects.Copy & e.AllowedEffects; e.Handled = true; };
+            DragEnter += passa; DragOver += passa; Drop += delegate(object s, DragEventArgs e)
+            {
+                string[] l = Soltavel(e); e.Handled = true; if (l == null || l.Length == 0) return; Point p = e.GetPosition(fixados); double onde = Dt ? p.X : p.Y; int n = 0;
+                foreach (FrameworkElement f in fixados.Children) if (f.Tag as string == "pin") { Point o = f.TranslatePoint(new Point(0, 0), fixados); if ((Dt ? o.X + f.ActualWidth / 2 : o.Y + f.ActualHeight / 2) < onde) n++; }
+                Dispatcher.BeginInvoke(new Action(delegate { foreach (string a in l) { string nome = System.IO.Path.GetFileNameWithoutExtension(a), alvo = Atalho(a); AppInfo app = Apps.Lista.Find(delegate(AppInfo x) { return string.Equals(x.Nome, nome, StringComparison.CurrentCultureIgnoreCase); }); if (app != null) Fixar(app.Nome, app.Id, app.Arquivo, n++); else Fixar(nome, alvo, true, n++); } Central.Redesenhar(); }));
+            };
+        }
+        // O programa de um atalho, para a janela dele ser reconhecida. Atalhos com argumentos continuam sendo o proprio atalho
+        static string Atalho(string a)
+        {
+            if (!a.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return a; object w = null, k = null;
+            try { Type t = Type.GetTypeFromProgID("WScript.Shell"); w = Activator.CreateInstance(t); k = t.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, w, new object[] { a }); Func<string, string> le = delegate(string q) { return k.GetType().InvokeMember(q, System.Reflection.BindingFlags.GetProperty, null, k, null) as string; }; string alvo = le("TargetPath"); return !string.IsNullOrEmpty(alvo) && string.IsNullOrEmpty(le("Arguments")) && alvo.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(alvo) ? alvo : a; }
+            catch (Exception e) { Registro.Erro("atalho", e); return a; }
+            finally { if (k != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(k); if (w != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(w); }
         }
         readonly Dictionary<string, ItemApp> itens = new Dictionary<string, ItemApp>(); readonly List<string> extras = new List<string>(); string ordem;
 
@@ -483,7 +512,7 @@ string novaDe;
             i.B.Direito = delegate { Abrir(k.B, delegate(Painel p) { Paineis.Aplicativo(p, k); }); };
             i.Marca = NovaMarca(); if (Tema.C.BarraMarca == 7) Panel.SetZIndex(i.B, 1);
             i.B.MouseEnter += delegate { if (previa != null && (painel == null || !painel.Aberto)) previa.Entrou(k); Lupa(k); }; i.B.MouseLeave += delegate { if (previa != null) previa.Saiu(); Lupa(null); };
-            i.Raiz = new Grid(); i.Raiz.Tag = pin != null ? "pin" : "extra"; if (pin != null) Arrasto.Ligar(i.Raiz, delegate(FrameworkElement f) { return f.Tag as string == "pin"; }, delegate(List<FrameworkElement> l) { ReordenarPins(l); }, delegate { Tema.C.Fixados.Remove(k.Pin); Tema.C.Salvar(); Dispatcher.BeginInvoke(new Action(delegate { Fixados(); Central.Redesenhar(); })); });
+            i.Raiz = new Grid(); i.Raiz.Tag = pin != null ? "pin" : "extra"; if (pin == null) Arrasto.Ligar(i.Raiz, delegate(FrameworkElement f) { return f.Tag as string == "pin" || f.Tag as string == "extra"; }, delegate(List<FrameworkElement> l) { FixarSolto(k, l); }, delegate { }); else Arrasto.Ligar(i.Raiz, delegate(FrameworkElement f) { return f.Tag as string == "pin"; }, delegate(List<FrameworkElement> l) { ReordenarPins(l); }, delegate { Tema.C.Fixados.Remove(k.Pin); Tema.C.Salvar(); Dispatcher.BeginInvoke(new Action(delegate { Fixados(); Central.Redesenhar(); })); });
             Caixa(i.Raiz, LARG - 10, double.NaN); i.Raiz.Children.Add(i.B); i.Raiz.Children.Add(i.Marca); itens[chave] = i; return i;
         }
         // O icone sob o mouse cresce e puxa os vizinhos junto
@@ -549,7 +578,7 @@ string novaDe;
         }
         public void Nova(ItemApp i)
         {
-            Fechar(); Anim.Pular(i.B); if (i.Pin != null && Tema.C.ArqPadrao && Janelas.Explorador(i.Pin)) { Arquivos.Abrir(null); return; } if (i.Modelo != null && i.Modelo.AppId == Arquivos.APP) { Arquivos.Abrir(null); return; } if (i.Pin != null) { Apps.Abrir(i.Pin.Id, i.Pin.Arquivo); return; }
+            Fechar(); Anim.Pular(i.B); if (i.Pin != null && Tema.C.NoLugar && Janelas.Explorador(i.Pin)) { Arquivos.Abrir(null); return; } if (i.Modelo != null && i.Modelo.AppId == Arquivos.APP) { Arquivos.Abrir(null); return; } if (i.Pin != null) { Apps.Abrir(i.Pin.Id, i.Pin.Arquivo); return; }
             foreach (AppInfo a in Apps.Lista) if (a.Id == i.Modelo.AppId) { Apps.Abrir(a.Id, false); return; }
             if (i.Modelo.Exe != null) Apps.Abrir(i.Modelo.Exe, true);
         }
@@ -632,7 +661,7 @@ string novaDe;
             bMic.Tom(est.MicMudo ? Tema.Apagada : Tema.Tinta); bMic.ToolTip = est.MicMudo ? "Microfone mudo" : "Microfone ligado";
             TextBlock t = bLing.Child as TextBlock; if (t == null) { t = Ui.Rotulo("", 14); t.HorizontalAlignment = HorizontalAlignment.Center; bLing.Child = t; } t.Text = est.Idioma;
             bRede.Tom(est.Rede ? Tema.Tinta : Tema.Apagada); bRede.ToolTip = est.Rede ? "Rede conectada" : "Sem rede"; bBat.ToolTip = "Bateria: " + est.Bateria + "%";
-            Ver(bVol, "vol", est.TemSom); Ver(bMic, "mic", est.TemMic); Ver(bLing, "ling", est.Idioma != ""); Ver(bRede, "rede", true); Ver(bBt, "bt", true); Ver(bBat, "bat", est.TemBateria); Ver(bMos, "mos", true); Ver(bEsp, "esp", BarraWindows.Escondida); bMos.Tom(Tema.C.Mosaico ? Tema.Ac : Tema.Fraca); bMos.ToolTip = Tema.C.Mosaico ? "Mosaico ligado" : "Mosaico desligado";
+            Ver(bVol, "vol", est.TemSom); Ver(bMic, "mic", est.TemMic); Ver(bLing, "ling", est.Idioma != ""); Ver(bRede, "rede", true); Ver(bBt, "bt", true); Ver(bBat, "bat", est.TemBateria); Ver(bMos, "mos", true); Ver(bEsp, "esp", true); bMos.Tom(Tema.C.Mosaico ? Tema.Ac : Tema.Fraca); bMos.ToolTip = Tema.C.Mosaico ? "Mosaico ligado" : "Mosaico desligado";
             bool algum = extrasTray.Count > 0; foreach (Botao b in new[] { bEsp, bMos, bVol, bMic, bLing, bRede, bBt, bBat }) if (b.Visibility == Visibility.Visible) algum = true;
             pStat.Visibility = algum ? Visibility.Visible : Visibility.Collapsed;
         }

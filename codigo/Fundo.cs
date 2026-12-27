@@ -1,6 +1,7 @@
 // Papel de parede com relogio. A imagem e montada uma vez e so a faixa do relogio e refeita, a cada minuto.
 // Vive em uma thread propria: a janela fica ligada a do explorer e nao pode segurar a barra, nem o contrario.
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -158,12 +159,29 @@ namespace BarraLateral
 
         void Refazer()
         {
-            falhas = 0; visto = null; Medidor.Papel++; Montar(); Marcar();
+            falhas = 0; visto = null; Medidor.Papel++; if (Tema.C.Fundo && Ceder()) return; Montar(); Marcar();
         }
-        void Marcar() { DateTime n = DateTime.Now; relogio.Interval = hwnd == IntPtr.Zero ? TimeSpan.FromSeconds(2) : TimeSpan.FromMilliseconds(Math.Min((n - nasceu).TotalMinutes < 3 ? 1500 : 10000, (60 - n.Second) * 1000 - n.Millisecond + 40)); relogio.Start(); }
+        // Wallpaper Engine, Lively e parecidos desenham na mesma camada que nos. Quando um deles esta la, a imagem da barra sai da frente, e volta quando ele fecha
+        bool cedido; public static bool Cedido { get { FundoTela v = viva; return v != null && v.cedido; } }
+        bool Ceder()
+        {
+            bool ha = Tema.C.PapelConvive && Outro(); if (!ha) { if (cedido) { cedido = false; falhas = 0; Registro.Nota("papel.txt", "o outro papel de parede saiu; o da barra voltou"); } return false; }
+            if (!cedido) { cedido = true; Registro.Nota("papel.txt", "outro programa cuida do papel de parede; o da barra saiu da frente"); if (hwnd != IntPtr.Zero && NatJ.IsWindow(hwnd)) DestroyWindow(hwnd); hwnd = pai = IntPtr.Zero; faixaTras = faixaFrente = null; lock (trava) { Tela velha = tela; tela = null; if (velha != null) velha.Dispose(); } Avisar(); Fluidez.Recolher(); }
+            relogio.Interval = TimeSpan.FromSeconds(3); relogio.Start(); return true;
+        }
+        // Uma janela de outro programa, visivel e cobrindo quase toda a tela principal, dentro da camada do papel de parede
+        static string Classe(IntPtr h) { StringBuilder s = new StringBuilder(64); Nat.GetClassName(h, s, 64); return s.ToString(); }
+        public static bool Outro()
+        {
+            IntPtr prog = FindWindow("Progman", null); if (prog == IntPtr.Zero) return false; uint dono, eu = (uint)System.Diagnostics.Process.GetCurrentProcess().Id; Nat.GetWindowThreadProcessId(prog, out dono); MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); if (!Nat.GetMonitorInfo(Nat.MonitorFromWindow(IntPtr.Zero, 1), ref mi)) return false; RECT m = mi.rcMonitor; double area = (double)(m.Right - m.Left) * (m.Bottom - m.Top);
+            List<IntPtr> pais = new List<IntPtr>(); pais.Add(prog); IntPtr w = IntPtr.Zero; while ((w = FindWindowEx(prog, w, "WorkerW", null)) != IntPtr.Zero) pais.Add(w); w = IntPtr.Zero; while ((w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero && pais.Count < 60) { uint q; Nat.GetWindowThreadProcessId(w, out q); if (q == dono && Nat.IsWindowVisible(w)) pais.Add(w); }
+            foreach (IntPtr p in pais) { IntPtr f = IntPtr.Zero; while ((f = FindWindowEx(p, f, null, null)) != IntPtr.Zero) { uint q; RECT r; Nat.GetWindowThreadProcessId(f, out q); if (q == dono || q == eu || Classe(f) == "BarraLateralFundo" || !Nat.IsWindowVisible(f) || !NatJ.GetWindowRect(f, out r)) continue; double x = Math.Min(r.Right, m.Right) - Math.Max(r.Left, m.Left), y = Math.Min(r.Bottom, m.Bottom) - Math.Max(r.Top, m.Top); if (x > 0 && y > 0 && x * y > area * .8) return true; } } return false;
+        }
+        void Marcar() { DateTime n = DateTime.Now; relogio.Interval = hwnd == IntPtr.Zero ? TimeSpan.FromSeconds(2) : TimeSpan.FromMilliseconds(Math.Min((n - nasceu).TotalMinutes < 3 ? 1500 : 5000, (60 - n.Second) * 1000 - n.Millisecond + 40)); relogio.Start(); }
         void Tique()
         {
             if (!Tema.C.Fundo) { if (hwnd != IntPtr.Zero) Soltar(); relogio.Stop(); return; }
+            if (Ceder()) return;
             if (hwnd == IntPtr.Zero || !NatJ.IsWindow(hwnd)) { hwnd = IntPtr.Zero; if (falhas++ < 60) Montar(); } // explorer ainda abrindo, ou reiniciado
             else { string t = Torto(); if (t == null) tentado = null; if (t != null && t != tentado) { tentado = t; Registro.Nota("papel.txt", "refeito: " + t); Montar(); } else if (Tema.C.Relogio) Hora(); }
             Marcar();

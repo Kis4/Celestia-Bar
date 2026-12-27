@@ -70,6 +70,7 @@ namespace BarraLateral
         {
             Config c = Tema.C; StackPanel s = Cartao("Busca no meio da tela"); Opcoes(s, new[] { "Ctrl+Espaço", "Alt+Espaço", "Desligada" }, c.BuscaTecla, delegate(int i) { c.BuscaTecla = i; c.Salvar(); barra.Teclas(); Montar(true); });
             Nota(s, "Encontra aplicativos, janelas abertas, arquivos das suas pastas e configurações. Também faz contas e pesquisa na web."); Acao(s, "lupa", "Abrir a busca", barra.AbrirBusca); Nota(s, "Arraste a barra de busca para qualquer lugar: ela abre sempre ali, mesmo depois de reiniciar."); if (c.BuscaX >= 0) Acao(s, "redo", "Voltar a busca para o meio", delegate { c.BuscaX = c.BuscaY = -1; c.Salvar(); Montar(true); });
+            if (c.BuscaTecla != 2) { Chave(s, "Atalho funciona em tela cheia", c.BuscaCheia, delegate(bool v) { c.BuscaCheia = v; c.Salvar(); }); Chave(s, "Atalho funciona em tela cheia sem borda", c.BuscaSemBorda, delegate(bool v) { c.BuscaSemBorda = v; c.Salvar(); }); Nota(s, "Desligado, o jogo ou o vídeo recebe a tecla normalmente e a busca não abre por cima."); }
             if (c.BuscaTecla != 2) Fora(s, "Programas que ficam com o atalho para eles:", c.BuscaFora, delegate(List<string> l) { c.BuscaFora = l; });
         }
         void Trocas()
@@ -105,13 +106,21 @@ namespace BarraLateral
         // ---------- Explorador ----------
         void Explorador()
         {
-            Config c = Tema.C; StackPanel s = Cartao("Explorador novo"); Chave(s, "Abrir no lugar do original", c.ArqPadrao, delegate(bool v) { c.ArqPadrao = v; c.Salvar(); barra.Teclas(); barra.Fixados(); });
+            Config c = Tema.C; StackPanel s = Cartao("Explorador novo"); Chave(s, "Usar o explorador novo", c.ArqNovo, delegate(bool v) { c.ArqNovo = v; c.Salvar(); barra.Teclas(); barra.Fixados(); Montar(true); });
+            if (!c.ArqNovo) { Nota(s, "Desligado. Tudo na barra abre o Explorador original do Windows."); return; }
+            Chave(s, "Abrir no lugar do original", c.ArqPadrao, delegate(bool v) { c.ArqPadrao = v; c.Salvar(); barra.Teclas(); barra.Fixados(); });
             Nota(s, "Vale para Win+E e para o Explorador fixado na barra. O original continua no PC: outros programas ainda o abrem, e o botão direito numa pasta também.");
-            Acao(s, "folder", "Abrir o explorador novo", delegate { Arquivos.Abrir(null); }); s = Cartao("Aparência");
+            Acao(s, "folder", "Abrir o explorador novo", delegate { Arquivos.Abrir(null); });
+            s = Cartao("Recursos dentro do explorador"); Chave(s, "Extrair .rar, .zip, .7z e outros", c.ArqExtrair, delegate(bool v) { c.ArqExtrair = v; c.Salvar(); }); Nota(s, "Botão direito no arquivo: extrair aqui ou em uma pasta nova. Usa o WinRAR ou o 7-Zip do PC, sem abrir a janela deles. Um .zip comum funciona sem nenhum dos dois.");
+            Chave(s, "Aumentar e diminuir pastas e arquivos", c.ArqZoom, delegate(bool v) { c.ArqZoom = v; c.Salvar(); Arquivos.Retemar(); }); Nota(s, "Segure Ctrl e gire a roda do mouse, ou use os botões no canto de baixo.");
+            Chave(s, "Ver fotos dentro do explorador", c.ArqFotos, delegate(bool v) { c.ArqFotos = v; c.Salvar(); }); Nota(s, "Dois cliques abrem a foto ali mesmo. As setas passam para a próxima, a roda aproxima e Esc fecha."); s = Cartao("Aparência");
             Opcoes(s, new[] { "Blocos", "Lista" }, c.ArqLista ? 1 : 0, delegate(int i) { c.ArqLista = i == 1; c.Salvar(); Arquivos.Retemar(); Montar(true); });
             Chave(s, "Pastas na cor do tema", c.ArqPastaTema, delegate(bool v) { c.ArqPastaTema = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar extensões", c.ArqExtensoes, delegate(bool v) { c.ArqExtensoes = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar itens ocultos", c.ArqOcultos, delegate(bool v) { c.ArqOcultos = v; c.Salvar(); Arquivos.Retemar(); });
             Ajustes(s, "Explorador"); Opaca(s, "Opacidade", Arquivos.APP); Padroes(s, "Explorador");
-            s = Cartao("Explorador original do Windows"); foreach (object[] z in Original.Opcoes) { object[] o = z; Chave(s, (string)o[0], Original.Ligada(o), delegate(bool v) { Original.Mudar(o, v); }); }
+        }
+        void CartaoOriginal()
+        {
+            StackPanel s = Cartao("Explorador original do Windows"); foreach (object[] z in Original.Opcoes) { object[] o = z; Chave(s, (string)o[0], Original.Ligada(o), delegate(bool v) { Original.Mudar(o, v); }); }
             Nota(s, "São opções do próprio Windows, da sua conta. Cada uma só muda quando você toca nela. Janelas já abertas podem precisar ser reabertas.");
         }
 
@@ -133,6 +142,7 @@ namespace BarraLateral
             s = Cartao("Código-fonte"); Nota(s, "Todo o programa está em texto, na pasta codigo. O arquivo Personalizado.cs é seu: tem exemplos prontos e as próximas versões não vão substituí-lo.");
             Acao(s, "term", "Editar o Personalizado.cs", delegate { Bandeja.Rodar("notepad.exe \"" + System.IO.Path.Combine(Registro.Pasta, "codigo", "Personalizado.cs") + "\""); }); Acao(s, "folder", "Abrir a pasta do código", delegate { Arquivos.Abrir(System.IO.Path.Combine(Registro.Pasta, "codigo")); });
             Acao(s, "redo", "Recompilar e abrir de novo", delegate { try { ProcessStartInfo p = new ProcessStartInfo(System.IO.Path.Combine(Registro.Pasta, "Compilar e abrir.bat")); p.WorkingDirectory = Registro.Pasta; p.UseShellExecute = true; using (Process.Start(p)) { } } catch (Exception e) { Registro.Erro("recompilar", e); } }); Nota(s, "Se houver um erro no código, a janela preta mostra a linha e a versão anterior continua valendo.");
+            CartaoOriginal();
         }
         void CartaoCores()
         {
