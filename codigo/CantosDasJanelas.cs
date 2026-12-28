@@ -23,7 +23,7 @@ namespace BarraLateral
         [DllImport("user32.dll")] static extern IntPtr DispatchMessage(ref MSG m);
         [DllImport("user32.dll")] static extern uint MsgWaitForMultipleObjects(uint n, IntPtr[] hs, bool todos, uint ms, uint quais);
 
-        class Quatro { public readonly IntPtr[] H = new IntPtr[4]; public RECT R; public bool Ver, Max, Suja, Vivo; public int Mudou, Teima; }
+        class Quatro { public readonly IntPtr[] H = new IntPtr[4]; public RECT R; public bool Ver, Max, Suja, Vivo; public int Mudou, Teima; public bool Papel; public int Feito; }
         class Outra { public IntPtr H; public RECT R; public bool Max, Camada, Sem; }
         const int CALMA = 90, POUSO = 420; // espera a janela parar; e confere de novo quando a animacao de abrir do Windows termina
         static readonly AutoResetEvent ev = new AutoResetEvent(false); static Thread fio; static volatile bool sair, refazer, reler; static double dpi = 1;
@@ -96,6 +96,7 @@ namespace BarraLateral
                 if (o.H == arrasta) { Sumir(q); q.Mudou = agora; q.Suja = true; pouso.Add(q); calmo = false; continue; }
                 int parada = unchecked(agora - q.Mudou); if (parada < CALMA) { calmo = false; continue; }
                 bool pousou = pouso.Contains(q) && parada >= POUSO; if (pousou) pouso.Remove(q); else if (pouso.Contains(q)) calmo = false;
+                if (q.Papel && !q.Suja && unchecked(agora - q.Feito) > 600 && FundoTela.Animado) q.Suja = true;
                 if (q.Suja || tudo || pousou) { q.Suja = false; Fazer(o, q, r); } else if (q.Ver && q.Teima < 4 && !NoLugar(o.H, q)) { q.Teima++; Ordenar(o.H, q); }
             }
             return calmo && !reler;
@@ -111,7 +112,7 @@ namespace BarraLateral
             bool cheia = w.Left <= t.Left && w.Top <= t.Top && w.Right >= t.Right && w.Bottom >= t.Bottom, max = q.Max || w.Left <= a.Left && w.Top <= a.Top && w.Right >= a.Right && w.Bottom >= a.Bottom; if (raio < 2 || !(cheia ? Tema.C.CurvaCheia : max ? Tema.C.CurvaMax : Tema.C.CurvaJanela)) { Sumir(q); return; }
             if (cheia) { w = t; a = t; } else if (q.Max) { w.Left = Math.Max(w.Left, a.Left); w.Top = Math.Max(w.Top, a.Top); w.Right = Math.Min(w.Right, a.Right); w.Bottom = Math.Min(w.Bottom, a.Bottom); }
             bool principal = t.Left == tela.Left && t.Top == tela.Top; int curva = Tema.C.Cantos ? (int)Math.Ceiling(Aj.N("cantos.raio") * dpi) + 1 : 0; if (w.Right - w.Left < raio * 2 + 8 || w.Bottom - w.Top < raio * 2 + 8) { Sumir(q); return; }
-            int eu = pilha.IndexOf(o); bool[] mostra = new bool[4]; q.Vivo = false;
+            int eu = pilha.IndexOf(o); bool[] mostra = new bool[4]; q.Vivo = q.Papel = false;
             for (int i = 0; i < 4; i++)
             {
                 bool esq = i % 2 == 0, cima = i < 2; int cx = esq ? w.Left : w.Right - 1, cy = cima ? w.Top : w.Bottom - 1; if (!Cobre(t, cx, cy)) continue;
@@ -121,7 +122,7 @@ namespace BarraLateral
                 if (q.H[i] == IntPtr.Zero) { q.H[i] = CreateWindowEx(0x80000 | 0x20 | 0x80 | 0x08000000, "Static", "", unchecked((int)0x80000000), 0, 0, r, r, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); }
                 using (Tela b = new Tela(r, r)) { Marshal.Copy(px, 0, b.Bits, px.Length); POINT pos, z = new POINT(); pos.X = esq ? w.Left : w.Right - r; pos.Y = cima ? w.Top : w.Bottom - r; SIZE s; s.cx = r; s.cy = r; BLEND f; f.op = 0; f.flags = 0; f.alfa = 255; f.fmt = 1; UpdateLayeredWindow(q.H[i], IntPtr.Zero, ref pos, ref s, b.Dc, ref z, 0, ref f, 2); }
             }
-            q.Ver = true; Medidor.Cantos++; Ordenar(o.H, q, mostra);
+            q.Ver = true; q.Feito = Environment.TickCount; Medidor.Cantos++; Ordenar(o.H, q, mostra);
         }
         static void Ordenar(IntPtr dona, Quatro q) { bool[] m = new bool[4]; for (int i = 0; i < 4; i++) m[i] = q.H[i] != IntPtr.Zero && Nat.IsWindowVisible(q.H[i]); Ordenar(dona, q, m); }
         static void Ordenar(IntPtr dona, Quatro q, bool[] mostra)
@@ -149,7 +150,7 @@ namespace BarraLateral
             bool ladoLivre = bx + sx * r >= a.Left && bx + sx * r < a.Right, topoLivre = by + sy * r >= a.Top && by + sy * r < a.Bottom; Outra atras = null; // a borda da tela e a barra nao servem de amostra
             for (int k = eu + 1; k < pilha.Count && atras == null; k++) if (Cobre(pilha[k].R, bx + sx * 2, by + sy * 2)) atras = pilha[k];
             bool papel = false; if (principal && (atras == null || !ladoLivre && !topoLivre)) papel = FundoTela.Recorte(x0 - tela.Left, y0 - tela.Top, r, r, cor); if (!papel && !ladoLivre && !topoLivre) return null;
-            dono.Vivo |= !papel && atras != null && !atras.Camada; if (ladoLivre || topoLivre) using (Tela f = new Tela(r * 2, r * 2))
+            dono.Vivo |= !papel && atras != null && !atras.Camada; dono.Papel |= !papel && atras == null; if (ladoLivre || topoLivre) using (Tela f = new Tela(r * 2, r * 2))
                 {
                     int fx = esq ? w.Left - r : w.Right - r, fy = cima ? w.Top - r : w.Bottom - r; IntPtr dc = Nat.GetDC(IntPtr.Zero); BitBlt(f.Dc, 0, 0, r * 2, r * 2, dc, fx, fy, atras != null && atras.Camada ? 0x40CC0020u : 0x00CC0020u); Nat.ReleaseDC(IntPtr.Zero, dc); Medidor.Fotos++; int[] ft = new int[r * r * 4]; Marshal.Copy(f.Bits, ft, 0, ft.Length);
                     if (papel) Sombrear(cor, ft, r, fx, fy, w, esq, cima, ladoLivre, topoLivre);

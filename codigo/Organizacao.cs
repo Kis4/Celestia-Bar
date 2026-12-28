@@ -1,0 +1,66 @@
+// Arrumacao da pasta do programa: leva as ferramentas para uma pasta so, com nomes curtos, em quem ja usava uma versao antiga.
+// As configuracoes nao entram aqui: config.json, visuais, registros e Personalizado.cs ficam onde sempre estiveram.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+
+namespace BarraLateral
+{
+    public static class Organizacao
+    {
+        public const string PASTA = "ferramentas", BARRA = "Barra do Windows", LOGIN = "Tela de login", OTIMIZA = "Otimizacao do PC";
+        static readonly string[][] PASTAS = { new[] { "Barra do windows", BARRA }, new[] { "Tela de login", LOGIN }, new[] { "Otimizacao", OTIMIZA } };
+        static readonly string[][] NOMES =
+        {
+            new[] { "Esconder barra do Windows.bat", "Esconder.bat" }, new[] { "Remover barra do Windows de vez.bat", "Remover.bat" }, new[] { "Restaurar barra do Windows.bat", "Restaurar.bat" },
+            new[] { "Ligar ao iniciar o PC.bat", "Ativar ao ligar o PC.bat" }, new[] { "Voltar para a tela do Windows.bat", "Desativar.bat" },
+            new[] { "Otimizar o PC.bat", "Otimizar.bat" }, new[] { "Desfazer otimizacao.bat", "Desfazer.bat" }
+        };
+        static readonly string[][] RAIZ = { new[] { "Compilar e abrir.bat", "Instalar.bat" }, new[] { "Fechar barra.bat", "Encerrar.bat" } };
+
+        // O arquivo no lugar novo ou, se a arrumacao ainda nao aconteceu, no antigo. Nulo se nao estiver em nenhum
+        public static string Ferramenta(string pasta, string nome)
+        {
+            string a = Path.Combine(Registro.Pasta, PASTA, pasta, nome); if (File.Exists(a)) return a;
+            foreach (string[] p in PASTAS) if (p[1] == pasta) foreach (string[] n in NOMES) if (n[1] == nome) { a = Path.Combine(Registro.Pasta, p[0], n[0]); if (File.Exists(a)) return a; } return null;
+        }
+        public static string Instalador { get { foreach (string n in RAIZ[0]) { string a = Path.Combine(Registro.Pasta, n); if (File.Exists(a) && n != RAIZ[0][0]) return a; } return Path.Combine(Registro.Pasta, File.Exists(Path.Combine(Registro.Pasta, RAIZ[0][1])) ? RAIZ[0][1] : RAIZ[0][0]); } }
+
+        // So depois de a barra estar no ar: se a versao nova nao abrisse, a antiga ainda acharia tudo no lugar dela
+        public static void Arrumar() { Thread t = new Thread(delegate() { Thread.Sleep(8000); try { Agora(Registro.Pasta, Registro.Diario); } catch (Exception e) { Registro.Erro("arrumar a pasta", e); } }); t.IsBackground = true; t.Priority = ThreadPriority.Lowest; t.Start(); }
+
+        public static int Agora(string raiz, string diario)
+        {
+            int n = 0; string guarda = Path.Combine(diario, "antes-da-organizacao"); foreach (string[] p in PASTAS)
+            {
+                string de = Path.Combine(raiz, p[0]), para = Path.Combine(raiz, PASTA, p[1]); if (!Directory.Exists(de)) continue;
+                foreach (string f in Directory.GetFiles(de)) { string nome = Path.GetFileName(f); if (Levar(f, Path.Combine(para, Novo(NOMES, nome)), Path.Combine(guarda, p[0], nome), true)) n++; }
+                if (Directory.GetFileSystemEntries(de).Length == 0) try { Directory.Delete(de); } catch (IOException) { } // aberta em algum programa: sai na proxima vez
+            }
+            foreach (string[] r in RAIZ) { string f = Path.Combine(raiz, r[0]); if (File.Exists(f) && Levar(f, Path.Combine(raiz, r[1]), Path.Combine(guarda, r[0]), false)) n++; }
+            if (n > 0) Registro.Nota("organizacao.txt", n + " arquivos no lugar novo; os originais estao em registros\\antes-da-organizacao"); return n;
+        }
+        static string Novo(string[][] l, string nome) { foreach (string[] x in l) if (string.Equals(x[0], nome, StringComparison.OrdinalIgnoreCase)) return x[1]; return nome; }
+
+        // Guarda uma copia, escreve no lugar novo e so entao tira do antigo
+        static bool Levar(string de, string para, string copia, bool funda)
+        {
+            try
+            {
+                bool roteiro = de.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || de.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase); if (File.Exists(para) && !roteiro) return false; // os dados para desfazer nunca sao trocados
+                Directory.CreateDirectory(Path.GetDirectoryName(copia)); File.Copy(de, copia, true); Directory.CreateDirectory(Path.GetDirectoryName(para));
+                if (!File.Exists(para)) File.WriteAllBytes(para, roteiro ? Ajeitar(File.ReadAllBytes(de), funda) : File.ReadAllBytes(de)); File.Delete(de); return true;
+            }
+            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
+        }
+        // Os roteiros acham o programa pela pasta de cima, que agora esta um nivel mais longe
+        static byte[] Ajeitar(byte[] b, bool funda)
+        {
+            Encoding e = Encoding.GetEncoding(28591); string t = e.GetString(b); if (funda) { t = Regex.Replace(t, @"(?m)\bcd \.\.(?=\s*$)", @"cd ..\.."); t = t.Replace("\"%~dp0..\"", "\"%~dp0..\\..\""); }
+            t = t.Replace("Desfazer otimizacao\"", "Desfazer\""); foreach (string[][] l in new[] { RAIZ, NOMES }) foreach (string[] x in l) t = t.Replace(x[0], x[1]); return e.GetBytes(t);
+        }
+    }
+}

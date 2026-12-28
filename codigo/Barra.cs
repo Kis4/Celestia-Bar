@@ -16,7 +16,7 @@ using System.Windows.Threading;
 
 [assembly: System.Reflection.AssemblyTitle("Celestia Bar")]
 [assembly: System.Reflection.AssemblyProduct("Celestia Bar")]
-[assembly: System.Reflection.AssemblyVersion("11.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("11.4.0.0")]
 
 namespace BarraLateral
 {
@@ -147,7 +147,7 @@ namespace BarraLateral
             Cheia.Ligar(delegate { Dispatcher.BeginInvoke(new Action(delegate { TelaCheia(Cheia.Agora); }), DispatcherPriority.Send); }); vigia = new Vigia(delegate(Estado e) { Dispatcher.BeginInvoke(new Action(delegate { Medidor.Obra("atualizar a barra", delegate { Receber(e); }); })); });
             Apps.Carregar(delegate { Dispatcher.BeginInvoke(new Action(PrimeiraVez)); });
             topo = new Topo(this, dpi); previa = new Previa(this, dpi); Teclas(); Vidrar();
-            Depois(700, delegate { NovaMoldura(); Gatilho.Moveu = delegate { if (moldura != null) moldura.Tocar(); }; Arredondar(); MenuDesk.Ligar(this); CantosApps.Ligar(dpi); Widgets.Ligar(this, dpi); Atualiza.Ligar(delegate { Dispatcher.BeginInvoke(new Action(delegate { AvisarNova(); })); }); Depois(1800, Atualiza.Avisar); });
+            Depois(700, delegate { NovaMoldura(); Gatilho.Moveu = delegate { if (moldura != null) moldura.Tocar(); }; Arredondar(); MenuDesk.Ligar(this); CantosApps.Ligar(dpi); Widgets.Ligar(this, dpi); Atualiza.Ligar(delegate { Dispatcher.BeginInvoke(new Action(delegate { AvisarNova(); })); }); Depois(1800, delegate { Atualiza.Avisar(); Organizacao.Arrumar(); }); });
             Fluidez.Soltos = delegate { if (painel != null) painel.Esvaziar(); if (topo != null) topo.Esvaziar(); };
             Fluidez.Janela(hwnd); Fluidez.Preparar(); Fluidez.Proteger(); Depois(2600, delegate { Fluidez.Aquecer(Dispatcher, delegate { if (painel == null) painel = new Painel(this, dpi); painel.Aquecer(); }, delegate { topo.Aquecer(); }, delegate { MenuModerno.Aquecer(); }, delegate { if (busca == null) busca = new Busca(this, dpi); busca.Aquecer(); }, delegate { Alternar a = Alt; }, delegate { Depois(9000, delegate { ThreadPool.QueueUserWorkItem(delegate { Fluidez.Reservar(); }); }); }); });
         }

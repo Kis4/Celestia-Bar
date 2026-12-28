@@ -42,8 +42,8 @@ namespace BarraLateral
             if (l.Ligada)
             {
                 bool pula = TelaLogin.WindowsPula; Titulo(s, "Ao ligar o PC"); Nota(s, l.AoLigar && pula ? "Ligado: o Windows entra sozinho e quem pede a senha é esta tela." : "Hoje quem pede a senha é a tela do Windows. O botão abaixo abre um script que explica o que muda antes de fazer qualquer coisa.");
-                if (!(l.AoLigar && pula)) Acao(s, "lock", "Pôr esta tela no lugar da do Windows", delegate { Roteiro("Ligar ao iniciar o PC.bat"); }); if (pula) Acao(s, "redo", "Voltar para a tela do Windows", delegate { Roteiro("Voltar para a tela do Windows.bat"); });
-                if (l.AoLigar && pula) { int bv = Entrada.BemVindo(); if (bv == 1) Acao(s, "power", "Tirar a tela Bem-vindo do Windows", delegate { Roteiro("Ligar ao iniciar o PC.bat"); }); else if (bv == 0) Nota(s, "A tela Bem-vindo, com a foto do perfil, ainda aparece por um instante: a Microsoft só deixa tirar nas edições Enterprise, Education e IoT."); }
+                if (!(l.AoLigar && pula)) Acao(s, "lock", "Pôr esta tela no lugar da do Windows", delegate { Roteiro("Ativar ao ligar o PC.bat"); }); if (pula) Acao(s, "redo", "Voltar para a tela do Windows", delegate { Roteiro("Desativar.bat"); });
+                if (l.AoLigar && pula) { int bv = Entrada.BemVindo(); if (bv == 1) Acao(s, "power", "Tirar a tela Bem-vindo do Windows", delegate { Roteiro("Ativar ao ligar o PC.bat"); }); else if (bv == 0) Nota(s, "A tela Bem-vindo, com a foto do perfil, ainda aparece por um instante: a Microsoft só deixa tirar nas edições Enterprise, Education e IoT."); }
                 if (l.AoLigar && pula && l.Confere == 3) Nota(s, "Atenção: com Sem senha, qualquer pessoa que ligar o PC entra na sua conta.");
                 Chave(s, "Também cobrir depois da entrada do Windows", l.AoLigar, delegate(bool v) { l.AoLigar = v; MudouLogin(true); });
                 Titulo(s, "Bloquear sozinha sem uso"); int[] ms = { 0, 1, 3, 5, 10, 15, 30 }; string[] ns = { "Nunca", "1 min", "3 min", "5 min", "10 min", "15 min", "30 min" }; Opcoes(s, ns, Array.IndexOf(ms, l.Ociosa), delegate(int i) { l.Ociosa = ms[i]; TelaLogin.Ocio(); MudouLogin(true); }); Nota(s, "Vídeo tocando e jogo em tela cheia contam como uso.");
@@ -55,8 +55,8 @@ namespace BarraLateral
 
             s = Cartao("Modelo"); Opcoes(s, new[] { "Painel lateral", "Cartão", "Tela desfocada" }, l.Modelo, delegate(int i) { l.Modelo = i; MudouLogin(true); }); Opcoes(s, new[] { "Esquerda", "Meio", "Direita" }, l.Lado, delegate(int i) { l.Lado = i; MudouLogin(true); });
             if (l.Modelo == 0) ReguaLogin(s, "login.largura"); if (l.Modelo == 1) ReguaLogin(s, "login.cartao"); ReguaLogin(s, "login.borrao", "login.escuro", "login.vao");
-            s = Cartao("Imagem"); Opcoes(s, new[] { "Papel de parede", "Minha imagem", "Cores do tema" }, l.ImagemTipo, delegate(int i) { if (i == 1 && (string.IsNullOrEmpty(l.Imagem) || !File.Exists(l.Imagem))) { string a = Arquivo("Imagem da tela de login"); if (a == null) return; l.Imagem = a; } l.ImagemTipo = i; MudouLogin(true); });
-            if (l.ImagemTipo == 1) Acao(s, "img", "Trocar a imagem: " + Path.GetFileName(l.Imagem ?? ""), delegate { string a = Arquivo("Imagem da tela de login"); if (a != null) { l.Imagem = a; MudouLogin(true); } }); ReguaLogin(s, "login.brilho");
+            s = Cartao("Imagem"); Opcoes(s, new[] { "Papel de parede", "Minha imagem", "Cores do tema", "Wallpaper Engine" }, l.ImagemTipo, delegate(int i) { if (i == 1 && (string.IsNullOrEmpty(l.Imagem) || !File.Exists(l.Imagem))) { string a = Arquivo("Imagem da tela de login"); if (a == null) return; l.Imagem = a; } l.ImagemTipo = i; MudouLogin(true); });
+            if (l.ImagemTipo == 1) Acao(s, "img", "Trocar a imagem: " + Path.GetFileName(l.Imagem ?? ""), delegate { string a = Arquivo("Imagem da tela de login"); if (a != null) { l.Imagem = a; MudouLogin(true); } }); if (l.ImagemTipo == 3) Nota(s, FundoTela.JanelaDoOutro() != IntPtr.Zero ? "O papel animado que está na área de trabalho aparece aqui, em movimento. Também vale para outros programas que animam o papel de parede. A prévia pequena mostra só um quadro." : "O Wallpaper Engine não está com um papel de parede aberto agora. Até ele abrir, aparece o papel de parede do Windows."); if (l.ImagemTipo == 3) Nota(s, "Se a imagem ficar parada, é o próprio Wallpaper Engine que pausou. Nele, em Configurações, Reprodução, mude Outro aplicativo em tela cheia e Outro aplicativo maximizado para continuar rodando."); ReguaLogin(s, "login.brilho");
 
             s = Cartao("Saudação e relógio"); Opcoes(s, NOMES_SAUDACAO, Array.IndexOf(SAUDACOES, l.Saudacao ?? ""), delegate(int i) { l.Saudacao = SAUDACOES[i]; MudouLogin(true); }); Escrever(s, "Ou escreva a sua. {nome} vira o seu nome", l.Saudacao, 60, delegate(string v) { l.Saudacao = v; }); if (!string.IsNullOrEmpty(l.Saudacao)) ReguaLogin(s, "login.saudacao"); ReguaLogin(s, "login.relogio");
             Chave(s, "Formato de 12 horas (AM e PM)", l.Hora12, delegate(bool v) { l.Hora12 = v; MudouLogin(false); }); Chave(s, "Segundos", l.Segundos, delegate(bool v) { l.Segundos = v; MudouLogin(false); }); Chave(s, "Data", l.Data, delegate(bool v) { l.Data = v; MudouLogin(false); });
@@ -73,7 +73,7 @@ namespace BarraLateral
 
         void Roteiro(string arq)
         {
-            string a = Path.Combine(Registro.Pasta, "Tela de login", arq); if (!File.Exists(a)) { estadoBloqueio = "Não encontrei o arquivo " + arq + " na pasta Tela de login."; Montar(true); return; }
+            string a = Organizacao.Ferramenta(Organizacao.LOGIN, arq); if (a == null) { estadoBloqueio = "Não encontrei o arquivo " + arq + " na pasta ferramentas, em Tela de login."; Montar(true); return; }
             try { System.Diagnostics.ProcessStartInfo i = new System.Diagnostics.ProcessStartInfo(a); i.UseShellExecute = true; i.WorkingDirectory = Path.GetDirectoryName(a); System.Diagnostics.Process.Start(i); } catch (Exception e) { Registro.Erro("roteiro do login", e); }
         }
         void Pin(Panel s)

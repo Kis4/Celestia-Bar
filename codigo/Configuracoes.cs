@@ -19,9 +19,12 @@ namespace BarraLateral
         static Central unica; readonly Barra barra; static int pagina; ScrollViewer rolo; StackPanel corpo;
         public static string[] Paginas { get { return NOMES; } }
         static readonly string[] LADOS = { "Esquerda", "Em cima", "Direita", "Embaixo" };
-        static readonly string[] NOMES = { "Geral", "Aparência", "Papel de parede", "Itens da barra", "Painel rápido", "Janelas", "Animações", "Bordas e menu", "Explorador novo", "Avançado", "Widgets", "Tela de login" };
-        static readonly string[] ICONES = { "gear", "moon", "img", "vao", "dash", "mos", "pulso", "quadro", "folder", "pincel", "cal", "lock" };
-        static readonly int[] ORDEM = { 0, 1, 2, 11, 3, 4, 10, 5, 6, 7, 8, 9 }; public const int WIDGETS = 10, LOGIN = 11;
+        // O numero de cada pagina nao muda, porque a barra, a busca e os widgets abrem a pagina por ele. A ordem na tela vem de GRUPOS
+        static readonly string[] NOMES = { "Geral", "Cores e tema", "Papel de parede", "Aparência da barra", "Painel rápido", "Janelas", "Animações", "Bordas e menu", "Explorador", "Avançado", "Widgets", "Tela de login", "Itens da barra", "Busca e teclas", "Mosaico", "Desempenho" };
+        static readonly string[] ICONES = { "gear", "moon", "img", "pincel", "dash", "janela", "pulso", "quadro", "folder", "term", "cal", "lock", "vao", "lupa", "mos", "cpu" };
+        static readonly string[] SOBRE = { "Versão, novidades e como a barra abre.", "As cores, a letra e a transparência de tudo.", "A imagem de fundo e o relógio gigante.", "Onde a barra fica, o formato e as marcas dela.", "Música, clima, notícias e desempenho na borda da tela.", "Prévias, troca de janelas, tela cheia e cantos.", "Como os painéis e os ícones se mexem.", "A moldura da tela e o botão direito na área de trabalho.", "O explorador da barra e o original do Windows.", "Medidas finas e o código do programa.", "Relógio, música, clima e outros na área de trabalho.", "A tela que pede a senha.", "O que aparece na barra e em que ordem.", "A busca no meio da tela e a tecla Windows.", "Janelas lado a lado, organizadas sozinhas.", "Rapidez e uso de memória." };
+        static readonly string[] GRUPOS = { "", "Visual", "Barra", "Área de trabalho", "Programas", "Sistema" };
+        static readonly int[][] ORDEM = { new[] { 0 }, new[] { 1, 2, 6 }, new[] { 3, 12, 4 }, new[] { 10, 7 }, new[] { 5, 14, 8 }, new[] { 13, 11, 15, 9 } }; public const int PAINEL = 4, WIDGETS = 10, LOGIN = 11;
 
         public static void Abrir(Barra b)
         {
@@ -47,7 +50,7 @@ namespace BarraLateral
 
         Central(Barra b)
         {
-            barra = b; Title = "Configurações da Celestia Bar"; Width = 900; Height = 660; MinWidth = 640; MinHeight = 440; WindowStartupLocation = WindowStartupLocation.CenterScreen; WindowStyle = WindowStyle.None; AllowsTransparency = Tema.C.OpacPaineis < 100; FontFamily = Tema.Fonte; UseLayoutRounding = true;
+            barra = b; Title = "Configurações da Celestia Bar"; Width = 940; Height = Math.Max(480, Math.Min(790, SystemParameters.WorkArea.Height - 40)); MinWidth = 640; MinHeight = 440; WindowStartupLocation = WindowStartupLocation.CenterScreen; WindowStyle = WindowStyle.None; AllowsTransparency = Tema.C.OpacPaineis < 100; FontFamily = Tema.Fonte; UseLayoutRounding = true;
             WindowChrome w = new WindowChrome(); w.CaptionHeight = 52; w.ResizeBorderThickness = new Thickness(6); w.GlassFrameThickness = new Thickness(0, 0, 0, AllowsTransparency ? 0 : 1); w.CornerRadius = new CornerRadius(0); w.UseAeroCaptionButtons = false; WindowChrome.SetWindowChrome(this, w);
             Closed += delegate { if (unica == this) unica = null; FundoLogin.Esquecer(); System.Threading.ThreadPool.QueueUserWorkItem(delegate { System.Threading.Thread.Sleep(1000); Medidor.Aliviar(); }); }; StateChanged += delegate { if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal; }; Fluidez.Janela(new WindowInteropHelper(this).EnsureHandle()); Montar(false);
         }
@@ -64,10 +67,15 @@ namespace BarraLateral
             foreach (Botao b in new[] { mi, fe }) { b.Width = 38; b.Height = 34; WindowChrome.SetIsHitTestVisibleInChrome(b, true); jan.Children.Add(b); } g.Children.Add(jan);
 
             DockPanel lateral = new DockPanel(); Grid.SetRow(lateral, 1); FrameworkElement campo = CampoProcura(); DockPanel.SetDock(campo, Dock.Top); lateral.Children.Add(campo); StackPanel nav = new StackPanel(); nav.Margin = new Thickness(4, 4, 12, 0);
-            foreach (int i in ORDEM) { int k = i; Botao b = Ui.Linha(Icones.Traco(ICONES[i], 18), NOMES[i], delegate { pagina = k; Montar(false); Entrar(); }); b.Margin = new Thickness(0, 0, 0, 4); b.Ativo = i == pagina; nav.Children.Add(b); } ScrollViewer rn = new ScrollViewer(); rn.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; rn.Focusable = false; rn.Content = nav; lateral.Children.Add(rn); g.Children.Add(lateral);
+Botao aqui = null; for (int n = 0; n < GRUPOS.Length; n++)
+            {
+                if (GRUPOS[n] != "") { TextBlock tg = Ui.Texto(GRUPOS[n], 12.5, Tema.Fraca, true); tg.Margin = new Thickness(12, 9, 0, 4); nav.Children.Add(tg); }
+                foreach (int i in ORDEM[n]) { int k = i; Botao b = Ui.Linha(Icones.Traco(ICONES[i], 17), NOMES[i], delegate { pagina = k; Montar(false); Entrar(); }); b.Height = 32; b.Margin = new Thickness(0, 0, 0, 1); b.Ativo = i == pagina; if (b.Ativo) aqui = b; nav.Children.Add(b); }
+            }
+            ScrollViewer rn = new ScrollViewer(); rn.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; rn.Focusable = false; rn.Content = nav; double ny = menuY; rn.Loaded += delegate { rn.ScrollToVerticalOffset(ny); if (aqui != null) aqui.BringIntoView(); }; rn.ScrollChanged += delegate { if (rn.IsLoaded) menuY = rn.VerticalOffset; }; lateral.Children.Add(rn); g.Children.Add(lateral);
 
             corpo = new StackPanel(); corpo.Margin = new Thickness(8, 6, 16, 24); corpo.MaxWidth = 640; corpo.HorizontalAlignment = HorizontalAlignment.Stretch;
-            TextBlock t = Ui.Texto(NOMES[pagina], 28, Tema.Tinta, true); t.Margin = new Thickness(4, 0, 0, 14); vistaLogin = null; if (pagina != LOGIN) { corpo.Children.Add(t); FundoLogin.Esquecer(); }
+            TextBlock t = Ui.Texto(NOMES[pagina], 28, Tema.Tinta, true); t.Margin = new Thickness(4, 0, 0, 0); vistaLogin = null; if (pagina != LOGIN) { corpo.Children.Add(t); TextBlock so = Ui.Nota(SOBRE[pagina]); so.Margin = new Thickness(4, 2, 0, 14); corpo.Children.Add(so); FundoLogin.Esquecer(); }
             if (Atualiza.Pendente && pagina != 0) { StackPanel av = Cartao(null); Acao(av, "baixar", "Atualização pendente. Ver e aplicar.", delegate { pagina = 0; Montar(false); Entrar(); }); }
             base1 = corpo.Children.Count; Desenhos()[pagina]();
             rolo = new ScrollViewer(); rolo.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; rolo.Focusable = false; rolo.Content = corpo; FrameworkElement lugar = rolo; if (pagina == LOGIN) { DockPanel d = new DockPanel(); FrameworkElement alto = TopoLogin(); DockPanel.SetDock(alto, Dock.Top); d.Children.Add(alto); d.Children.Add(rolo); lugar = d; } vaga = new Border(); vaga.Child = normal = lugar; Grid.SetRow(vaga, 1); Grid.SetColumn(vaga, 1); g.Children.Add(vaga);
@@ -75,10 +83,10 @@ namespace BarraLateral
             // Sem medir a pagina antes, a altura ainda e zero e a rolagem volta para o topo
             ScrollViewer novo = rolo; if (IsVisible) UpdateLayout(); novo.ScrollToVerticalOffset(y); if (IsVisible) UpdateLayout();
         }
-        double altura; // onde a pagina estava, para dois desenhos seguidos nao perderem o lugar
+        double menuY, altura; // onde a pagina estava, para dois desenhos seguidos nao perderem o lugar
         // Uma cor de destaque feita a mao ganharia da escolhida agora, e o clique pareceria nao funcionar
         static void SemAc() { Aj.MudarCor("Ac", null); Aj.MudarCor("On", null); }
-        Action[] Desenhos() { return new Action[] { Geral, Aparencia, PapelDeParede, Itens, Rapido, Mosaico, Animacoes, Bordas, Explorador, Avancado, PaginaWidgets, PaginaLogin }; }
+        Action[] Desenhos() { return new Action[] { Geral, Aparencia, PapelDeParede, AparenciaBarra, Rapido, PaginaJanelas, Animacoes, Bordas, Explorador, Avancado, PaginaWidgets, PaginaLogin, Itens, BuscaTeclas, Mosaico, Desempenho }; }
         void Entrar()
         {
             TranslateTransform x = new TranslateTransform(0, 26); corpo.RenderTransform = x; corpo.Opacity = 0;
@@ -111,23 +119,24 @@ namespace BarraLateral
         // ---------- Paginas ----------
         void Geral()
         {
-            CartaoVersao(); Config c = Tema.C; StackPanel s = Cartao("Início");
+            CartaoVersao(); CartaoNotas(); Config c = Tema.C; StackPanel s = Cartao("Início");
             Chave(s, "Abrir a barra quando o PC ligar", c.IniciarComWindows, delegate(bool v) { c.IniciarComWindows = v; c.Salvar(); Sistema.Inicio(v); });
             Nota(s, "Ela aparece alguns segundos depois de você entrar na sua conta.");
             s = Cartao("Barra do Windows");
             Chave(s, "Esconder a barra do Windows", c.EsconderBarra, delegate(bool v) { barra.EsconderWindows(v); });
             Nota(s, "Os ícones dos programas em segundo plano abrem pela setinha da Celestia Bar.");
-            Nota(s, "Se a Celestia Bar fechar ou travar, a do Windows volta sozinha. Para tirá-la de vez, use o arquivo Remover barra do Windows de vez, na pasta Barra do windows. O Restaurar desfaz.");
-            s = Cartao("Tecla Windows"); Opcoes(s, new[] { "Abre o menu da barra", "Abre o painel rápido", "Abre o Iniciar do Windows" }, c.TeclaWin, delegate(int i) { c.TeclaWin = i; c.Salvar(); barra.Teclas(); Montar(true); });
-            Nota(s, "Vale para apertar e soltar só a tecla Windows. Win+D, Win+L e os outros atalhos continuam iguais. O Win+E é escolhido em Explorador.");
-            CartaoFluidez(); CartaoBusca();
-            s = Cartao("Posição");
-            Opcoes(s, LADOS, c.Lado, delegate(int i) { barra.Mover(i); Montar(true); }); Nota(s, "O menu, os painéis, as prévias e as bordas acompanham. A aparência da barra fica em Itens da barra.");
-            Chave(s, "Cantos da tela arredondados", c.Cantos, delegate(bool v) { c.Cantos = v; barra.Refazer(false); });
-            s = Cartao(null);
+            Nota(s, "Se a Celestia Bar fechar ou travar, a do Windows volta sozinha. Para tirá-la de vez, use o arquivo Remover, na pasta ferramentas, em Barra do Windows. O Restaurar desfaz.");
+            s = Cartao("Programa");
             Acao(s, "folder", "Abrir a pasta do programa", delegate { Apps.Uri(Registro.Pasta); });
             Acao(s, "x", "Fechar a barra", delegate { barra.Close(); });
         }
+
+        void BuscaTeclas()
+        {
+            CartaoBusca(); Config c = Tema.C; StackPanel s = Cartao("Tecla Windows"); Opcoes(s, new[] { "Abre o menu da barra", "Abre o painel rápido", "Abre o Iniciar do Windows" }, c.TeclaWin, delegate(int i) { c.TeclaWin = i; c.Salvar(); barra.Teclas(); Montar(true); });
+            Nota(s, "Vale para apertar e soltar só a tecla Windows. Win+D, Win+L e os outros atalhos continuam iguais. O Win+E é escolhido em Explorador, e o Alt+Tab em Janelas.");
+        }
+        void Desempenho() { CartaoFluidez(); }
 
         void Aparencia()
         {
@@ -142,10 +151,17 @@ namespace BarraLateral
                 Botao q = new Botao(o, Tema.Cores[i][2], delegate { c.Destaque = k; SemAc(); barra.Retemar(); }); q.Width = q.Height = 44; q.CornerRadius = new CornerRadius(22); if (c.Destaque == i) q.Fundo(Tema.Alto); w.Children.Add(q);
             }
             s.Children.Add(w);
-            s = Cartao("Ícone do menu"); StackPanel h = Fila(); h.Margin = new Thickness(4, 0, 0, 6);
+            CartaoFonte(); s = Cartao("Transparência");
+            Medida(s, "Barra", 30, 100, 1, c.OpacBarra, "%", delegate(double v) { c.OpacBarra = (int)v; barra.Opacar(); }, null);
+            Medida(s, "Painéis da barra", 30, 100, 1, c.OpacPaineis, "%", delegate(double v) { c.OpacPaineis = (int)v; barra.Opacar(); }, delegate { Dispatcher.BeginInvoke(new Action(Renascer)); }); Chave(s, "Desfoque atrás da barra", c.Vidro, delegate(bool v) { c.Vidro = v; c.Salvar(); barra.Vidrar(); }); Nota(s, "O desfoque aparece quando a opacidade da barra está abaixo de 100%. Os ícones ficam sempre sólidos. A opacidade dos programas fica em Janelas.");
+            CartaoCores(); CartaoVisuais();
+        }
+
+        void IconeDoMenu()
+        {
+            Config c = Tema.C; StackPanel s; s = Cartao("Ícone do menu"); StackPanel h = Fila(); h.Margin = new Thickness(4, 0, 0, 6);
             for (int i = 0; i < 3; i++) { int k = i; Botao q = new Botao(Icones.Logo(i, 42), new[] { "Vidro", "Cubo", "Janela" }[i], delegate { c.Logo = k; c.IconeMenu = null; barra.Refazer(false); Montar(true); }); q.Width = q.Height = 60; q.CornerRadius = new CornerRadius(16); q.Margin = new Thickness(0, 0, 8, 0); if (c.Logo == i && string.IsNullOrEmpty(c.IconeMenu)) q.Fundo(Tema.Alto); h.Children.Add(q); }
             s.Children.Add(h); Acao(s, "img", string.IsNullOrEmpty(c.IconeMenu) ? "Usar uma imagem minha (.ico ou .png)" : "Trocar a minha imagem", delegate { string a = Arquivo("Ícone do menu"); if (a != null && Icones.Arquivo(a) != null) { c.IconeMenu = a; barra.Refazer(false); Montar(true); } });
-            CartaoCores();
         }
 
         void PapelDeParede()
@@ -169,7 +185,7 @@ namespace BarraLateral
                 Medida(s, "Distância do topo", 0, 70, 1, c.RelogioAltura, "%", delegate(double v) { c.RelogioAltura = (int)v; }, barra.Papel);
                 Medida(s, "Posição", 0, 100, 1, c.RelogioLado, "%", delegate(double v) { c.RelogioLado = (int)v; }, barra.Papel); Nota(s, "0% encosta na esquerda, 50% centraliza e 100% encosta na direita.");
                 Medida(s, "Peso das letras", 100, 900, 100, c.RelogioPeso, "", delegate(double v) { c.RelogioPeso = (int)v; }, barra.Papel); Medida(s, "Opacidade do relógio", 10, 100, 1, c.RelogioOpac, "%", delegate(double v) { c.RelogioOpac = (int)v; }, barra.Papel);
-                Chave(s, "Mostrar a data", c.RelogioData, delegate(bool v) { c.RelogioData = v; c.Salvar(); barra.Papel(); }); Chave(s, "Formato de 12 horas", c.Relogio12, delegate(bool v) { c.Relogio12 = v; c.Salvar(); barra.Papel(); }); Nota(s, "A cor do relógio e a fonte ficam em Avançado.");
+                Chave(s, "Mostrar a data", c.RelogioData, delegate(bool v) { c.RelogioData = v; c.Salvar(); barra.Papel(); }); Chave(s, "Formato de 12 horas", c.Relogio12, delegate(bool v) { c.Relogio12 = v; c.Salvar(); barra.Papel(); }); Nota(s, "A cor do relógio e a letra ficam em Cores e tema.");
             }
         }
 
@@ -187,7 +203,7 @@ namespace BarraLateral
 
         void Itens()
         {
-            Config c = Tema.C; Action feito = delegate { barra.Mudou(); }; AparenciaBarra(); StackPanel s = Cartao("Aplicativos em segundo plano");
+            Config c = Tema.C; Action feito = delegate { barra.Mudou(); }; StackPanel s = Cartao("Aplicativos em segundo plano");
             Chave(s, "Mostrar a setinha na barra", !c.Ocultos.Contains("esp") && c.Blocos.Contains("bandeja"), delegate(bool v) { c.Ocultos.RemoveAll(delegate(string z) { return z == "esp"; }); if (!v) c.Ocultos.Add("esp"); else { if (!c.BandejaOrdem.Contains("esp")) c.BandejaOrdem.Insert(0, "esp"); if (!c.Blocos.Contains("bandeja")) c.Blocos.Add("bandeja"); } feito(); });
             Chave(s, "Incluir os ícones que o Windows deixa sempre à vista", c.SetaTudo, delegate(bool v) { c.SetaTudo = v; c.Salvar(); }); Nota(s, "A setinha abre os programas que ficam rodando sem janela, como na barra do Windows. Clique abre o programa e o botão direito mostra o menu dele.");
             s = Cartao("Ordem na barra"); Nota(s, "Também dá para arrastar qualquer item direto na barra. Soltar longe dela remove o item.");
@@ -238,18 +254,19 @@ namespace BarraLateral
             Medida(s, nome, 30, 100, 1, Opacidade.De(chave), "%", delegate(double v) { Opacidade.Mudar(chave, nome, (int)v); if (chave == Arquivos.APP && v >= 100) { List<Opaco> l = new List<Opaco>(Tema.C.Opacos); l.Add(new Opaco { Chave = chave, Nome = nome, Valor = 100 }); Tema.C.Opacos = l; } if (chave == Arquivos.APP || chave == Opacidade.EXPLORADOR) Arquivos.Opacar(); }, null);
         }
 
-        void Mosaico()
+        void PaginaJanelas()
         {
-            Config c = Tema.C; StackPanel s = Cartao("Opacidade");
-            Medida(s, "Barra", 30, 100, 1, c.OpacBarra, "%", delegate(double v) { c.OpacBarra = (int)v; barra.Opacar(); }, null);
-            Medida(s, "Painéis da barra", 30, 100, 1, c.OpacPaineis, "%", delegate(double v) { c.OpacPaineis = (int)v; barra.Opacar(); }, delegate { Dispatcher.BeginInvoke(new Action(Renascer)); }); Chave(s, "Desfoque atrás da barra", c.Vidro, delegate(bool v) { c.Vidro = v; c.Salvar(); barra.Vidrar(); }); Nota(s, "O desfoque aparece quando a opacidade da barra está abaixo de 100%. Os ícones ficam sempre sólidos.");
+            Config c = Tema.C; StackPanel s = Cartao("Prévias"); Chave(s, "Mostrar prévia ao passar o mouse no ícone", c.Previas, delegate(bool v) { c.Previas = v; c.Salvar(); barra.Fixados(); Montar(true); });
+            if (c.Previas) { Titulo(s, "Contador de janelas (+1) na prévia"); Opcoes(s, new[] { "Em cima", "Embaixo" }, c.PreviaMais, delegate(int i) { c.PreviaMais = i; c.Salvar(); Montar(true); }); Nota(s, "Aparece quando o programa tem mais de uma janela aberta. Passe o mouse nele para ver todas."); }
+            Trocas(); s = Cartao("Opacidade dos programas");
             Opaca(s, "Explorador de Arquivos", Opacidade.EXPLORADOR); Opaca(s, "Explorador novo", Arquivos.APP); Opaca(s, "Configurações do Windows", Opacidade.CONFIG);
             foreach (Opaco o in new List<Opaco>(c.Opacos)) if (o.Chave != Arquivos.APP && !string.Equals(o.Chave, Opacidade.EXPLORADOR, StringComparison.OrdinalIgnoreCase) && !string.Equals(o.Chave, Opacidade.CONFIG, StringComparison.OrdinalIgnoreCase)) Opaca(s, o.Nome, o.Chave);
             Nota(s, "Para outro programa, clique nele com o botão direito na barra e ajuste a opacidade.");
-            s = Cartao("Prévias"); Chave(s, "Mostrar prévia ao passar o mouse no ícone", c.Previas, delegate(bool v) { c.Previas = v; c.Salvar(); barra.Fixados(); Montar(true); });
-            if (c.Previas) { Titulo(s, "Contador de janelas (+1) na prévia"); Opcoes(s, new[] { "Em cima", "Embaixo" }, c.PreviaMais, delegate(int i) { c.PreviaMais = i; c.Salvar(); Montar(true); }); Nota(s, "Aparece quando o programa tem mais de uma janela aberta. Passe o mouse nele para ver todas."); }
-            Trocas();
-            s = Cartao("Mosaico");
+        }
+
+        void Mosaico()
+        {
+            Config c = Tema.C; StackPanel s = Cartao("Mosaico");
             Chave(s, "Organizar janelas em mosaico", c.Mosaico, delegate(bool v) { c.Mosaico = v; barra.Bandeja(); });
             Nota(s, "Cada janela nova divide o espaço com as outras, no monitor principal. Arraste uma janela sobre outra para trocar as duas de lugar. Maximizar deixa a janela por cima.");
             Nota(s, "Ao desligar, as janelas voltam para onde estavam.");

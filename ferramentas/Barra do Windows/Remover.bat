@@ -2,15 +2,15 @@
 title Remover a barra do Windows
 cd /d "%~dp0"
 set "COPIA=%~dp0copia-da-barra.reg"
-if not exist CelestiaBar.exe cd ..
+if not exist CelestiaBar.exe cd ..\..
 if not exist CelestiaBar.exe (
-  echo Nao encontrei o CelestiaBar.exe. Abra antes o "Compilar e abrir.bat".
+  echo Nao encontrei o CelestiaBar.exe. Abra antes o "Instalar.bat".
   pause
   exit /b 1
 )
 echo A barra do Windows vai sair da tela de vez, em todos os monitores.
 echo Ela nao e apagada do disco: a mesma peca desenha a area de trabalho.
-echo Para ter ela de volta, abra "Restaurar barra do Windows.bat" nesta pasta.
+echo Para ter ela de volta, abra "Restaurar.bat" nesta pasta.
 echo.
 if not exist "%COPIA%" reg export "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3" "%COPIA%" /y >nul 2>&1
 start "" CelestiaBar.exe /remover

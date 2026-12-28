@@ -12,7 +12,7 @@ Você precisa do Windows 10 ou 11 de 64 bits. O .NET Framework 4.8 já vem com a
 
 1. Nesta página, clique em **Code → Download ZIP**.
 2. Extraia numa pasta que não vai mudar de lugar, como `Documentos\Celestia Bar`. Não use uma pasta que precise de administrador, como `Arquivos de Programas`.
-3. Abra **`Compilar e abrir.bat`**. A barra aparece em alguns segundos.
+3. Abra **`Instalar.bat`**. A barra aparece em alguns segundos.
 
 Se o Windows avisar que o arquivo veio da internet, clique em **Mais informações → Executar assim mesmo**. Todo o código está na pasta `codigo`, para quem quiser ler antes.
 
@@ -45,18 +45,18 @@ Há dois jeitos, e os dois têm volta.
 
 **Esconder.** Em **Configurações → Geral → Barra do Windows**, ligue **Esconder a barra do Windows**. Se a Celestia Bar fechar, a barra original volta sozinha. É o jeito recomendado para começar.
 
-**Tirar de vez.** Abra `Barra do windows\Remover barra do Windows de vez.bat`. A barra original não volta nem se a Celestia Bar fechar. O script também pede permissão de administrador para a Celestia Bar abrir junto com o Windows, sem espera. Você pode recusar essa parte.
+**Tirar de vez.** Abra `ferramentas\Barra do Windows\Remover.bat`. A barra original não volta nem se a Celestia Bar fechar. O script também pede permissão de administrador para a Celestia Bar abrir junto com o Windows, sem espera. Você pode recusar essa parte.
 
-**Trazer de volta.** Abra `Barra do windows\Restaurar barra do Windows.bat` e siga o que aparecer na tela.
+**Trazer de volta.** Abra `ferramentas\Barra do Windows\Restaurar.bat` e siga o que aparecer na tela.
 
 ## Explorador novo (adicional)
 
 A Celestia Bar traz um explorador de arquivos próprio, nas cores do seu tema. Ele é **adicional**: vem desligado, e o explorador do Windows continua sendo o padrão até você mudar.
 
-1. Abra **Configurações → Explorador novo**.
+1. Abra **Configurações → Explorador**.
 2. Ligue **Abrir no lugar do original**.
 
-Na mesma aba dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Um `.zip` comum abre sem nenhum programa extra; `.rar` e `.7z` precisam do WinRAR ou do 7-Zip. Para voltar ao explorador do Windows, desligue **Abrir no lugar do original**.
+Na mesma página dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Um `.zip` comum abre sem nenhum programa extra; `.rar` e `.7z` precisam do WinRAR ou do 7-Zip. Para voltar ao explorador do Windows, desligue **Abrir no lugar do original**.
 
 ## Tela de login (opcional)
 
@@ -72,7 +72,7 @@ Na mesma aba dá para ligar ou desligar a extração de arquivos, o zoom das pas
    - **PIN da barra:** um PIN só desta tela, criado ali mesmo.
    - **Pelo Windows:** abre a tela do Windows, que aceita PIN, digital e rosto. É a mais protegida.
    - **Sem senha:** só visual. Qualquer pessoa entra.
-3. Escolha modelo, imagem e cores, e teste em **Ver em tela cheia** antes de continuar.
+3. Escolha modelo, imagem e cores, e teste em **Ver em tela cheia** antes de continuar. O fundo também pode ser o papel animado do Wallpaper Engine, se ele estiver aberto.
 
 O `Win` + `L` continua abrindo a tela do Windows.
 
@@ -80,7 +80,7 @@ O `Win` + `L` continua abrindo a tela do Windows.
 
 Faça a parte 1 primeiro e confirme que você consegue entrar.
 
-1. Abra `Tela de login\Ligar ao iniciar o PC.bat` e aceite o pedido de administrador.
+1. Abra `ferramentas\Tela de login\Ativar ao ligar o PC.bat` e aceite o pedido de administrador.
 2. O script explica o que vai mudar e pergunta se quer continuar. Digite `S` e aperte `Enter`.
 3. Uma janela do Windows, **Contas de Usuário**, se abre. Clique na sua conta e **desmarque** "Os usuários devem digitar um nome de usuário e uma senha para usar este computador". Clique em **OK**.
 4. O Windows pede a senha da conta duas vezes. É a **senha**, não o PIN. Em conta Microsoft, é a senha dessa conta.
@@ -90,35 +90,36 @@ Você só digita a senha na janela do Windows. A Celestia Bar não a vê.
 
 ### Voltar para a tela do Windows
 
-Abra `Tela de login\Voltar para a tela do Windows.bat`. Se você ficar preso na tela de login, clique em **Entrar pelo Windows**.
+Abra `ferramentas\Tela de login\Desativar.bat`. Se você ficar preso na tela de login, clique em **Entrar pelo Windows**.
 
 ## Atualizar
 
 A barra confere esta página de tempos em tempos. Quando sai uma versão nova, aparece um botão de atualização na barra e em **Configurações → Geral**. Um clique baixa, confere e troca os arquivos.
 
+- As notas de cada versão, com data e hora, ficam em **Configurações → Geral**.
 - Suas configurações e o arquivo `codigo\Personalizado.cs` são mantidos.
 - Se algo der errado, a versão que você tem continua funcionando.
 - Mudanças que você fez em outros arquivos de `codigo` são trocadas. Uma cópia da versão anterior fica em `registros\antes-da-atualizacao`.
 - Para não procurar versões novas, desligue **Avisar quando sair uma versão nova**.
 
-Para atualizar à mão, baixe o ZIP de novo, copie por cima e abra `Compilar e abrir.bat`.
+Para atualizar à mão, baixe o ZIP de novo, copie por cima e abra `Instalar.bat`.
 
 ## Remover
 
-1. Se ligou a tela de login ao iniciar o PC, abra `Tela de login\Voltar para a tela do Windows.bat`.
-2. Se usou a otimização, abra `Otimizacao\Desfazer otimizacao.bat`.
-3. Abra `Barra do windows\Restaurar barra do Windows.bat`.
-4. Em **Configurações → Explorador novo**, desligue **Abrir no lugar do original**, se estiver ligado.
-5. Em **Configurações → Geral**, desligue **Abrir a barra quando o PC ligar**. Depois abra `Fechar barra.bat`.
+1. Se ligou a tela de login ao iniciar o PC, abra `ferramentas\Tela de login\Desativar.bat`.
+2. Se usou a otimização, abra `ferramentas\Otimizacao do PC\Desfazer.bat`.
+3. Abra `ferramentas\Barra do Windows\Restaurar.bat`.
+4. Em **Configurações → Explorador**, desligue **Abrir no lugar do original**, se estiver ligado.
+5. Em **Configurações → Geral**, desligue **Abrir a barra quando o PC ligar**. Depois abra `Encerrar.bat`.
 6. Apague a pasta do programa e a pasta `%LOCALAPPDATA%\BarraLateral`.
 
 ## Problemas comuns
 
-**A barra não abre.** Abra `Compilar e abrir.bat` de novo e leia a mensagem. O detalhe fica em `registros\compilacao.txt`.
+**A barra não abre.** Abra `Instalar.bat` de novo e leia a mensagem. O detalhe fica em `registros\compilacao.txt`.
 
 **O antivírus reclamou.** O programa é montado no seu PC e não tem assinatura digital paga, o que alguns antivírus estranham. O código está todo aqui para conferir.
 
-**A barra do Windows sumiu e quero de volta.** Abra `Barra do windows\Restaurar barra do Windows.bat`.
+**A barra do Windows sumiu e quero de volta.** Abra `ferramentas\Barra do Windows\Restaurar.bat`.
 
 **Achei um erro.** Abra uma **Issue** nesta página e conte o que aconteceu. O arquivo `registros\erros.txt` ajuda; confira antes se não há nada seu nele, como nomes de pastas.
 
@@ -132,9 +133,11 @@ O programa é o mesmo nos dois. No Windows 11, os cantos arredondados das janela
 |---|---|
 | `codigo` | O programa, em C#. Suas mudanças vão em `Personalizado.cs` |
 | `recursos`, `fontes` | Ícone, imagens e a fonte Rubik |
-| `Barra do windows` | Esconder, tirar ou restaurar a barra original |
-| `Tela de login` | Ligar ou desligar a tela de login ao iniciar o PC |
-| `Otimizacao` | Ajustes opcionais de desempenho, com como desfazer |
+| `ferramentas\Barra do Windows` | Esconder, tirar ou restaurar a barra original |
+| `ferramentas\Tela de login` | Ligar ou desligar a tela de login ao iniciar o PC |
+| `ferramentas\Otimizacao do PC` | Ajustes opcionais de desempenho, com como desfazer |
+
+Quem vem de uma versão antiga não precisa mover nada: a barra leva os arquivos para as pastas novas sozinha e guarda os originais em `registros\antes-da-organizacao`.
 
 Ao usar, o programa cria `config.json` (suas configurações), `registros` (erros e desempenho) e `visuais` (visuais salvos). Eles ficam só no seu PC.
 

@@ -1,6 +1,6 @@
 @echo off
 title Voltar para a tela do Windows
-cd /d "%~dp0.."
+cd /d "%~dp0..\.."
 echo O Windows vai pedir permissao de administrador.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0login.ps1" -Tirar -Usuario "%USERDOMAIN%\%USERNAME%"
 if "%errorlevel%"=="3" (

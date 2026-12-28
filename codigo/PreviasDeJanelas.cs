@@ -30,16 +30,16 @@ namespace BarraLateral
             barra = b; dpi = d; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; UseLayoutRounding = true; Title = "Prévia"; Width = LARG; Height = 200; Left = -4000; Top = 0;
             hwnd = new WindowInteropHelper(this).EnsureHandle(); Nat.Estilo(hwnd, Nat.TOOLWINDOW | Nat.NOACTIVATE); HwndSource.FromHwnd(hwnd).AddHook(Msg); mov = new Movedor("previa", hwnd);
             abre.Tick += delegate { abre.Stop(); if (quer != null && !Arrasto.Ativo) Mostrar(quer); }; fecha.Interval = TimeSpan.FromMilliseconds(280); fecha.Tick += delegate { fecha.Stop(); if (!IsMouseOver) Fechar(); };
-            MouseEnter += delegate { fecha.Stop(); }; MouseLeave += delegate { fecha.Start(); };
+            Fecho.Mudou = delegate { Dispatcher.BeginInvoke(new Action(Conferir)); }; MouseEnter += delegate { fecha.Stop(); }; MouseLeave += delegate { fecha.Start(); };
         }
         IntPtr Msg(IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok) { if (m == 0x21) { ok = true; return new IntPtr(3); } return IntPtr.Zero; }
 
         public void Entrou(ItemApp i) { if (!Tema.C.Previas || i.J.Count == 0) { quer = null; if (aberta) fecha.Start(); return; } fecha.Stop(); quer = i; if (aberta && item == i) return; abre.Interval = TimeSpan.FromMilliseconds(aberta ? 90 : Aj.N("previa.espera")); abre.Stop(); abre.Start(); }
         public void Saiu() { abre.Stop(); quer = null; if (aberta) { fecha.Stop(); fecha.Start(); } }
 
-        static string Marca(ItemApp i) { string s = i.Chave; foreach (Janela j in i.J) s += "|" + j.H; return s; }
+        static string Marca(ItemApp i) { string s = i.Chave; foreach (Janela j in i.J) s += "|" + j.H + ":" + Fecho.Estado(j.H); return s; }
         // Uma janela foi fechada ou aberta enquanto a previa estava na tela
-        public void Conferir() { if (!aberta || item == null) return; if (item.J.Count == 0) Fechar(); else if (Marca(item) != mostrando) { bool e = expandida; Mostrar(item); if (e && item.J.Count > 1) Expandir(); } }
+        public void Conferir() { if (!aberta || item == null) return; if (item.J.Count == 0 || PresentationSource.FromVisual(item.B) == null) Fechar(); else if (Marca(item) != mostrando) { bool e = expandida; Mostrar(item); if (e && item.J.Count > 1) Expandir(); } }
 
         void Mostrar(ItemApp i)
         {
@@ -98,10 +98,12 @@ namespace BarraLateral
             Grid g = new Grid(); g.Width = LARG; g.Height = altCarta; Canvas.SetTop(g, topo + k * altCarta);
             DockPanel cab = new DockPanel(); cab.VerticalAlignment = VerticalAlignment.Top; cab.Height = CAB; cab.Margin = new Thickness(BORDA + 4, 4, BORDA - 4, 0);
             FrameworkElement ic = i.Pin != null ? Icones.App(i.Pin.Nome, i.Pin.Id, i.Pin.Arquivo, null, i.Pin.Icone, 18) : Icones.App(i.Nome, j.AppId, false, j.Exe, null, 18); ic.Margin = new Thickness(0, 0, 9, 0); DockPanel.SetDock(ic, Dock.Left); cab.Children.Add(ic);
-            Botao x = Ui.Mini("x", null, delegate { Janelas.Fechar(j.H); }); x.Width = x.Height = 30; DockPanel.SetDock(x, Dock.Right); cab.Children.Add(x); TextBlock t = Ui.Rotulo(j.Titulo, 14); t.Foreground = Tema.B(Tema.Tinta); cab.Children.Add(t);
+            int fe = Fecho.Estado(j.H); Botao x; if (fe == 2) { TextBlock tf = Ui.Rotulo("Forçar", 13); tf.Margin = new Thickness(10, 0, 10, 0); x = new Botao(tf, "O programa não respondeu. Forçar encerra o programa inteiro na hora, sem salvar.", null); x.Tom(Tema.Fundo); x.Fundo(Tema.Perigo); x.Height = 28; } else { x = Ui.Mini("x", null, null); x.Width = x.Height = 30; if (fe == 1) x.Opacity = .35; }
+            // vale desde o aperto: com o PC ocupado, a previa podia se refazer antes de o botao do mouse subir, e o clique se perdia
+            bool foi = false; Action fechaEsta = delegate { if (foi) return; foi = true; Fecho.Pedir(j.H, true); }; if (fe == 2) x.Clique = fechaEsta; else x.PreviewMouseLeftButtonDown += delegate(object s, System.Windows.Input.MouseButtonEventArgs e) { e.Handled = true; fechaEsta(); }; if (fe != 2) x.MouseLeftButtonUp += delegate(object s, System.Windows.Input.MouseButtonEventArgs e) { e.Handled = true; }; DockPanel.SetDock(x, Dock.Right); cab.Children.Add(x); TextBlock t = Ui.Rotulo(fe == 1 ? "Fechando..." : fe == 2 ? "Não respondeu" : j.Titulo, 14); t.Foreground = Tema.B(Tema.Tinta); cab.Children.Add(t);
             Border fundo = new Border(); fundo.CornerRadius = new CornerRadius(10); fundo.Background = Tema.B(Tema.Pilula); fundo.Margin = new Thickness(BORDA, CAB + 4, BORDA, BORDA); fundo.BorderThickness = new Thickness(2); SolidColorBrush b = Tema.B(Tema.Pilula); fundo.BorderBrush = b;
             g.Background = Brushes.Transparent; g.Cursor = System.Windows.Input.Cursors.Hand; g.MouseEnter += delegate { Anim.Tom(b, Tema.Ac); }; g.MouseLeave += delegate { Anim.Tom(b, Tema.Pilula); };
-            g.MouseLeftButtonUp += delegate { Fechar(); Janelas.Ativar(j.H); }; g.MouseUp += delegate(object s, System.Windows.Input.MouseButtonEventArgs e) { if (e.ChangedButton == System.Windows.Input.MouseButton.Middle) Janelas.Fechar(j.H); };
+            g.MouseLeftButtonUp += delegate { Fechar(); Janelas.Ativar(j.H); }; g.MouseUp += delegate(object s, System.Windows.Input.MouseButtonEventArgs e) { if (e.ChangedButton == System.Windows.Input.MouseButton.Middle) Fecho.Pedir(j.H, false); };
             Mini m = new Mini(); minis.Add(m); double aw = LARG - BORDA * 2 - 8, ah = altCarta - CAB - 4 - BORDA - 8; SIZE q;
             q.cx = q.cy = 0; int e1 = DwmRegisterThumbnail(hwnd, j.H, out m.Id), e2 = m.Id == IntPtr.Zero ? 0 : DwmQueryThumbnailSourceSize(m.Id, out q); if (e1 != 0 || e2 != 0) Registro.Erro("miniatura", new Exception("codigo " + e1.ToString("x") + " " + e2.ToString("x")));
             // Minimizada, o Windows guarda o ultimo quadro dela. Se nunca apareceu na tela, so existe a tirinha do titulo

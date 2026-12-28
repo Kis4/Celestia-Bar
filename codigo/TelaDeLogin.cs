@@ -33,7 +33,7 @@ namespace BarraLateral
         [DataMember] public int Confere;        // 0 senha do Windows, 1 PIN da barra, 2 pelo proprio Windows, 3 sem senha
         [DataMember] public int Modelo;         // 0 painel lateral, 1 cartao, 2 tela toda desfocada
         [DataMember] public int Lado;           // 0 esquerda, 1 meio, 2 direita
-        [DataMember] public int ImagemTipo;     // 0 papel de parede, 1 minha imagem, 2 cores do tema
+        [DataMember] public int ImagemTipo;     // 0 papel de parede, 1 minha imagem, 2 cores do tema, 3 papel animado de outro programa
         [DataMember] public string Imagem;
         [DataMember] public string Saudacao;    // {nome} vira o nome mostrado
         [DataMember] public string Nome;        // vazio: o nome da conta
@@ -95,11 +95,17 @@ namespace BarraLateral
                 sr += (e >> 16 & 255) - (s >> 16 & 255); sg += (e >> 8 & 255) - (s >> 8 & 255); sb += (e & 255) - (s & 255);
             }
         }
+        // Versao curta, para muitos quadros por segundo: le um ponto sim, um nao
+        public static void Desfocar(int[] p, int w, int h, int f, double raio, int[] a, int[] z)
+        {
+            int bw = w / f, bh = h / f; for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) { int r = 0, g = 0, b = 0, n = 0; for (int j = 0; j < f; j += 2) for (int i = 0; i < f; i += 2) { int c = p[(y * f + j) * w + x * f + i]; r += c >> 16 & 255; g += c >> 8 & 255; b += c & 255; n++; } a[y * bw + x] = (r / n) << 16 | (g / n) << 8 | b / n; }
+            int k = (int)Math.Round(raio / f); if (k < 1) return; for (int v = 0; v < 3; v++) { for (int y = 0; y < bh; y++) Linha(a, z, y * bw, 1, bw, k); for (int x = 0; x < bw; x++) Linha(z, a, x, bw, bh, k); }
+        }
         // Pode rodar em outro fio: as cores do tema chegam prontas
         public static void Preparar(int w, int h, bool guardar, Color fundo, Color ac, out BitmapSource nitida, out BitmapSource borrada)
         {
-            string arq = Caminho(), que = null; if (guardar) { try { que = arq == null ? "tema" + fundo + ac : arq + File.GetLastWriteTimeUtc(arq).Ticks; } catch (Exception) { que = arq; } }
-            int[] p; if (guardar && cru != null && deQue == que && cw == w && ch == h) p = cru; else { p = arq == null ? null : Ler(arq, w, h); if (p == null) p = DoTema(w, h, fundo, ac); if (guardar) { cru = p; deQue = que; cw = w; ch = h; } }
+            string arq = Caminho(), que = null; if (guardar) { try { if (Tema.C.Login.ImagemTipo == 3) que = "vivo" + Environment.TickCount / 30000; else que = arq == null ? "tema" + fundo + ac : arq + File.GetLastWriteTimeUtc(arq).Ticks; } catch (Exception) { que = arq; } }
+            int[] p; if (guardar && cru != null && deQue == que && cw == w && ch == h) p = cru; else { p = Tema.C.Login.ImagemTipo == 3 ? PapelVivo.Quadro(w, h) : null; if (p == null && arq != null) p = Ler(arq, w, h); if (p == null) p = DoTema(w, h, fundo, ac); if (guardar) { cru = p; deQue = que; cw = w; ch = h; } }
             int luz = (int)((100 - Aj.N("login.brilho")) * 2.56); if (luz < 256) { int[] q = guardar ? new int[p.Length] : p; for (int i = 0; i < p.Length; i++) { uint c = (uint)p[i]; q[i] = (int)(((c & 0xFF00FF) * (uint)luz >> 8 & 0xFF00FF) | ((c & 0xFF00) * (uint)luz >> 8 & 0xFF00)); } p = q; }
             nitida = Virar(p, w, h); double raio = Aj.N("login.borrao") * h / 1080; if (raio < 1) { borrada = nitida; return; }
             int f = Math.Max(1, Math.Min(8, (int)(raio / 3))), bw = Math.Max(1, w / f), bh = Math.Max(1, h / f); int[] a = new int[bw * bh], z = new int[bw * bh];
@@ -169,6 +175,11 @@ namespace BarraLateral
         Brush Vidro(BitmapSource b) { ImageBrush br = new ImageBrush(b); br.Viewbox = onde; br.Stretch = Stretch.Fill; RenderOptions.SetBitmapScalingMode(br, BitmapScalingMode.Linear); br.Freeze(); return br; }
         // A imagem que chegou atrasada entra sem mexer no que ja foi digitado
         public void Imagem(BitmapSource nitida, BitmapSource borrada) { im.Source = nitida; if (painel != null) painel.Background = Vidro(borrada); }
+        // Quadros que mudam sozinhos: a imagem e a mesma, so os pontos dela mudam
+        public void AoVivo(BitmapSource nitida, BitmapSource borrada)
+        {
+            im.Stretch = Stretch.UniformToFill; im.Source = nitida; if (painel == null) return; bool sem = Aj.N("login.borrao") < 8; ImageBrush br = new ImageBrush(sem ? nitida : borrada); br.Viewbox = onde; br.Stretch = Stretch.Fill; RenderOptions.SetBitmapScalingMode(br, BitmapScalingMode.Linear); painel.Background = br;
+        }
         FrameworkElement Marcador()
         {
             StackPanel f = new StackPanel(); f.Orientation = Orientation.Horizontal; f.Margin = new Thickness(4, 0, 8, 0); Border q = new Border(); q.Width = q.Height = 13; q.CornerRadius = new CornerRadius(3); q.BorderThickness = new Thickness(1.4); q.BorderBrush = Tema.B(A(cor, 235)); q.Background = Brushes.Transparent; q.VerticalAlignment = VerticalAlignment.Center; f.Children.Add(q);
@@ -323,7 +334,7 @@ namespace BarraLateral
             List<RECT> m = Monitores(); if (m.Count == 0) { abrindo = false; Preto.Fechar(); Avisar(); if (deVerdade) Nat.LockWorkStation(); return; } RECT p = m[0]; if (!deVerdade) m.RemoveRange(1, m.Count - 1);
             bool foi = false; Action<BitmapSource, BitmapSource> abre = delegate(BitmapSource a, BitmapSource b)
             {
-                if (foi) { TelaLogin v = viva; if (a != null && v != null && v.deVerdade == deVerdade && !v.liberada && !v.ajustando && v.semImagem) { v.semImagem = false; foreach (CenaLogin c in v.cenas) c.Imagem(a, b); } return; } foi = true; abrindo = false;
+                if (foi) { TelaLogin v = viva; if (a != null && v != null && v.deVerdade == deVerdade && !v.liberada && !v.ajustando && v.semImagem && (v.vivo == null || v.vivo.Quadros == 0)) { v.semImagem = false; foreach (CenaLogin c in v.cenas) c.Imagem(a, b); } return; } foi = true; abrindo = false;
                 try { TelaLogin n = new TelaLogin(deVerdade, m, a, b); n.semImagem = a == null; n.Mostrar(); } catch (Exception e) { Registro.Erro("tela de login", e); viva = null; Teclado.Prender(false); Preto.Fechar(); Avisar(); if (deVerdade) Nat.LockWorkStation(); } // sem a tela bonita, vale a do Windows
             };
             ThreadPool.QueueUserWorkItem(delegate { BitmapSource a = null, b = null; try { FundoLogin.Preparar(p.Right - p.Left, p.Bottom - p.Top, false, f, ac, out a, out b); } catch (Exception e) { Registro.Erro("fundo do login", e); } d.BeginInvoke(new Action(delegate { abre(a, b); })); });
@@ -345,7 +356,7 @@ namespace BarraLateral
         void Vestir(int i, BitmapSource nitida, BitmapSource borrada, bool nova)
         {
             Window j = todas[i]; IntPtr q = new WindowInteropHelper(j).EnsureHandle(); HwndSource f = HwndSource.FromHwnd(q); f.CompositionTarget.RenderMode = RenderMode.SoftwareOnly; Onze.Reto(q); double k = f.CompositionTarget.TransformToDevice.M11; RECT r = onde[i]; double w = (r.Right - r.Left) / k, a = (r.Bottom - r.Top) / k; j.Left = r.Left / k; j.Top = r.Top / k; j.Width = w; j.Height = a;
-            CenaLogin c = new CenaLogin(w, a, nitida, borrada, i > 0, false); j.Content = c.Raiz; while (cenas.Count <= i) cenas.Add(c); cenas[i] = c; if (i == 0) { cena = c; c.Entrar = Tentar; c.PeloWindows = delegate { Windows("botao"); }; c.Energia = Energia; }
+            CenaLogin c = new CenaLogin(w, a, nitida, borrada, i > 0, false); j.Content = c.Raiz; while (cenas.Count <= i) cenas.Add(c); cenas[i] = c; if (vivo != null) vivo.Repetir(); if (i == 0) { cena = c; c.Entrar = Tentar; c.PeloWindows = delegate { Windows("botao"); }; c.Energia = Energia; }
             if (nova) { f.AddHook(Camada); Nat.Estilo(q, 0x80000 | Nat.TOOLWINDOW); camada = (Nat.GetWindowLongPtr(q, Nat.EXSTYLE).ToInt64() & 0x80000) != 0; SetLayeredWindowAttributes(q, 0, 0, 2); } Nat.SetWindowPos(q, FRENTE, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, 0x10);
         }
         // Ao ligar o PC a resolucao pode mudar com a tela ja aberta, e um monitor pode ser ligado ou desligado: ela se ajusta sem abrir
@@ -365,7 +376,7 @@ namespace BarraLateral
         }
         // O WPF tira a opacidade das janelas comuns sempre que o estilo muda; aqui ela e mantida
         IntPtr Camada(IntPtr q, int m, IntPtr w, IntPtr l, ref bool ok) { if (m == 0x7C && unchecked((int)w.ToInt64()) == Nat.EXSTYLE) { Marshal.WriteInt32(l, 4, Marshal.ReadInt32(l, 4) | 0x80000); ok = true; } return IntPtr.Zero; }
-        bool camada, naMesa; DateTime nasceu;
+        bool camada, naMesa; DateTime nasceu; PapelVivo vivo;
         void Aviso()
         {
             Border b = new Border(); b.CornerRadius = new CornerRadius(14); b.Background = Tema.B(Tema.Fundo); b.Padding = new Thickness(16, 9, 16, 10); b.HorizontalAlignment = HorizontalAlignment.Center; b.VerticalAlignment = VerticalAlignment.Top; b.Margin = new Thickness(0, 22, 0, 0); b.Child = Ui.Texto("Prévia: o PC não está bloqueado. Esc para sair.", 15, Tema.Tinta, false); b.IsHitTestVisible = false; cena.Raiz.Children.Add(b);
@@ -377,6 +388,7 @@ namespace BarraLateral
                 Entrada.NaTela(); Sentinela(true); Teclado.Prender(true); if (aberto == null) aberto = new EventWaitHandle(false, EventResetMode.ManualReset, ABERTO); aberto.Reset(); if (modo != 3) { int eu = Process.GetCurrentProcess().Id; ThreadPool.QueueUserWorkItem(delegate { try { ProcessStartInfo i = new ProcessStartInfo(Sistema.Programa, "/vigialogin " + eu); i.UseShellExecute = false; i.CreateNoWindow = true; using (Process.Start(i)) { } } catch (Exception e) { Registro.Erro("guarda do login", e); } }); }
                 try { avisado = WTSRegisterSessionNotification(h, 0); } catch (Exception) { } HwndSource.FromHwnd(h).AddHook(Ouvir); guarda = new DispatcherTimer(DispatcherPriority.Input); guarda.Interval = TimeSpan.FromMilliseconds(250); guarda.Tick += delegate { Vigiar(); }; guarda.Start(); Anotar("aberta, modo " + modo + (camada ? "" : ", sem esmaecer") + ", " + (Entrada.TemMesa ? "" : "antes da area de trabalho, ") + (int)(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds + " ms depois de a barra iniciar");
             }
+            if (Tema.C.Login.ImagemTipo == 3) vivo = new PapelVivo(Dispatcher, delegate(BitmapSource a, BitmapSource b) { foreach (CenaLogin c in cenas) c.AoVivo(a, b); });
             segundo = new DispatcherTimer(); segundo.Interval = TimeSpan.FromMilliseconds(500); segundo.Tick += delegate { cena.Hora(); Contar(); }; segundo.Start();
             for (int i = todas.Count - 1; i >= 0; i--) todas[i].Show(); Activate(); Frente.Trazer(h); cena.Focar(); nasceu = DateTime.Now; Mover(true, delegate { Preto.Fechar(); Camuflar(); });
         }
@@ -467,7 +479,7 @@ namespace BarraLateral
         void Sair()
         {
             saindo = true; if (deVerdade) { Teclado.Prender(false); Sentinela(false); Descobrir(); if (Saiu != null) Saiu(); Subir(); } foreach (Window w in todas) Nat.Estilo(new WindowInteropHelper(w).Handle, Nat.TRANSPARENT); bool ja = false; // ja nao recebe cliques enquanto some
-            Mover(false, delegate { if (ja) return; ja = true; foreach (Window w in todas) { w.Content = null; w.Close(); } if (viva == this) viva = null; if (deVerdade) FundoTela.Repintar(); Medidor.Aliviar(); });
+            Mover(false, delegate { if (ja) return; ja = true; if (vivo != null) { vivo.Parar(); vivo = null; } foreach (Window w in todas) { w.Content = null; w.Close(); } if (viva == this) viva = null; if (deVerdade) FundoTela.Repintar(); Medidor.Aliviar(); });
         }
         public static void Anotar(string t) { try { string a = Path.Combine(Registro.Diario, "login.txt"); FileInfo f = new FileInfo(a); if (f.Exists && f.Length > 20000) f.Delete(); File.AppendAllText(a, DateTime.Now.ToString("dd/MM HH:mm:ss") + "  " + t + "\r\n"); } catch (Exception) { } }
 

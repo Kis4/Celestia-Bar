@@ -38,7 +38,9 @@ namespace BarraLateral
         public static readonly Maquina Pc = new Maquina();
         public static string[] Tipo(string t) { foreach (string[] x in Tipos) if (x[0] == t) return x; return null; }
 
-        public static void Ligar(Barra b, double d) { barra = b; dpi = d; relogio.Tick -= Tique; relogio.Tick += Tique; Refazer(); }
+        public static void Ligar(Barra b, double d) { barra = b; dpi = d; if (olho == null) olho = new System.Threading.Timer(delegate { Espiar(); }, null, 1000, 200); relogio.Tick -= Tique; relogio.Tick += Tique; Refazer(); }
+        // O aviso de "area de trabalho na frente" chega ate dois segundos depois quando ela e aberta por Win+D. Perguntar quem esta na frente nao custa nada
+        static System.Threading.Timer olho; static IntPtr ultima; static void Espiar() { if (hs.Length == 0 || cheia) return; IntPtr f = Nat.GetForegroundWindow(); if (f == ultima || f == IntPtr.Zero) return; ultima = f; Frente(f); }
         // Recria tudo: mudou o tema, a lista ou a tela
         public static void Refazer()
         {
@@ -49,7 +51,7 @@ namespace BarraLateral
         public static void Refazer(WidgetConf c) { int i = abertos.FindIndex(delegate(Widget w) { return w.C == c; }); if (i < 0) { Refazer(); return; } abertos[i].Montar(); Tique(null, null); }
         static void Junta() { List<IntPtr> l = new List<IntPtr>(); foreach (Widget w in abertos) l.Add(w.H); hs = l.ToArray(); Assentar(); }
         public static void Fechar() { relogio.Stop(); foreach (Widget w in abertos) w.Encerrar(); abertos.Clear(); hs = new IntPtr[0]; }
-        public static void Cheia(bool sim) { if (cheia == sim) return; cheia = sim; foreach (Widget w in abertos) w.Visibility = sim ? Visibility.Hidden : Visibility.Visible; if (!sim) { Assentar(); Tique(null, null); } }
+        public static void Cheia(bool sim) { if (cheia == sim) return; cheia = sim; foreach (Widget w in abertos) w.Visibility = sim ? Visibility.Hidden : Visibility.Visible; if (!sim) { foreach (Widget w in abertos) w.Acordar(); Teimar(); Tique(null, null); } }
         public static void Refrescar() { Tique(null, null); }
         public static void Reposicionar() { foreach (Widget w in abertos) w.Lugar(); }
 
@@ -61,22 +63,38 @@ namespace BarraLateral
         public static void Tirar(WidgetConf c) { List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Remove(c); Tema.C.Widgets = l; Tema.C.Salvar(); Refazer(); }
 
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr d, string c, string t);
+        static int giros;
         static void Tique(object s, EventArgs e)
         {
             relogio.Stop(); if (abertos.Count == 0 || cheia) return; IntPtr f = Nat.GetForegroundWindow(); bool coberto = f != IntPtr.Zero && IsZoomed(f); double espera = 60; bool leu = false;
             foreach (Widget w in abertos) { double t = w.Intervalo; if (t <= 0) continue; if (!coberto) { if (w.C.Tipo == "pc" && !leu) { leu = true; Pc.Ler(); } w.Passar(); } espera = Math.Min(espera, coberto ? Math.Max(2, t) : t); }
-            DateTime n = DateTime.Now; if (espera >= 60) espera = 60.05 - n.Second - n.Millisecond / 1000.0; relogio.Interval = TimeSpan.FromSeconds(Math.Max(.2, espera)); relogio.Start();
+            DateTime n = DateTime.Now; if (++giros % 5 == 0) Assentar(); if (espera >= 60) espera = 60.05 - n.Second - n.Millisecond / 1000.0; relogio.Interval = TimeSpan.FromSeconds(Math.Max(.2, espera)); relogio.Start();
         }
         static string Classe(IntPtr h) { StringBuilder b = new StringBuilder(32); Nat.GetClassName(h, b, 32); return b.ToString(); }
         // Chamado pelo fio de avisos: "mostrar a area de trabalho" traz a area para cima de tudo, e os widgets vao junto
-        public static void Frente(IntPtr h) { if (hs.Length == 0) return; string c = Classe(h); if (c == "WorkerW" || c == "Progman") Assentar(); }
-        // Logo acima da area de trabalho, abaixo de qualquer programa
+        public static void Frente(IntPtr h) { if (hs.Length == 0) return; string c = Classe(h); Barra b = barra; if (b != null && (segura || c == "WorkerW" || c == "Progman")) b.Dispatcher.BeginInvoke(new Action(Teimar), DispatcherPriority.Send); }
+        // O Windows avisa antes de terminar de subir a area de trabalho, e as janelas ainda trocam de ordem depois disso: confere algumas vezes ate tudo parar
+        static readonly int[] PASSOS = { 30, 90, 180, 400, 800, 1500, 3000 }; static int passo; static readonly DispatcherTimer confere = new DispatcherTimer(DispatcherPriority.Send);
+        static void Teimar() { passo = 0; Assentar(); confere.Tick -= DeNovo; confere.Tick += DeNovo; confere.Stop(); confere.Interval = TimeSpan.FromMilliseconds(PASSOS[0]); confere.Start(); }
+        static void DeNovo(object s, EventArgs e) { confere.Stop(); Assentar(); if (++passo < PASSOS.Length && abertos.Count > 0) { confere.Interval = TimeSpan.FromMilliseconds(PASSOS[passo] - PASSOS[passo - 1]); confere.Start(); } }
+        // Logo acima da area de trabalho, abaixo de qualquer programa. So mexe se algum widget estiver fora do lugar
         public static void Assentar()
         {
-            IntPtr[] l = hs; if (l.Length == 0) return; IntPtr mesa = IntPtr.Zero; Nat.EnumWindows(delegate(IntPtr h, IntPtr p) { if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero) return true; mesa = h; return false; }, IntPtr.Zero);
-            IntPtr acima = mesa == IntPtr.Zero ? new IntPtr(1) : GetWindow(mesa, 3); for (int i = 0; i < 40 && Array.IndexOf(l, acima) >= 0; i++) acima = GetWindow(acima, 3); // sem nada acima, zero quer dizer o topo
-            foreach (IntPtr h in l) Nat.SetWindowPos(h, acima, 0, 0, 0, 0, 0x4013);
+            IntPtr[] l = hs; if (l.Length == 0) return; IntPtr mesa = IntPtr.Zero, comum = IntPtr.Zero, alta = IntPtr.Zero; HashSet<IntPtr> certos = new HashSet<IntPtr>();
+            Nat.EnumWindows(delegate(IntPtr h, IntPtr p)
+            {
+                bool cima = (Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64() & 8) != 0; if (Array.IndexOf(l, h) >= 0) { certos.Add(h); return true; } if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) { mesa = h; return false; }
+                int fora; if (!Nat.IsWindowVisible(h) || NatJ.IsIconic(h) || Nat.DwmGetWindowAttribute(h, 14, out fora, 4) == 0 && fora != 0) return true; if (cima) alta = h; else { comum = h; certos.Clear(); } return true; // um programa a vista embaixo do widget: o widget esta alto demais
+            }, IntPtr.Zero); if (mesa == IntPtr.Zero) return; bool alguma = false;
+            foreach (IntPtr h in l)
+            {
+                if (!certos.Contains(h)) { if (comum != IntPtr.Zero) Nat.SetWindowPos(h, comum, 0, 0, 0, 0, 0x213); else { Nat.SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x213); if (alta != IntPtr.Zero) Nat.SetWindowPos(h, alta, 0, 0, 0, 0, 0x213); } }
+                alguma |= (Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64() & 8) != 0;
+            }
+            segura = alguma;
         }
+        // Com a area de trabalho na frente de tudo, o Windows poe atras dela qualquer janela comum de um programa em segundo plano. So nessa hora o widget fica "sempre visivel", e volta ao normal assim que um programa aparece
+        static bool segura;
     }
 
     public class Widget : Window
@@ -95,6 +113,8 @@ namespace BarraLateral
             Montar(); Show(); Lugar();
         }
         IntPtr Msg(IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok) { if (m == 0x21 && C.Tipo != "nota") { ok = true; return new IntPtr(3); } return IntPtr.Zero; }
+        // Volta a ser vista por inteiro: desfaz uma minimizacao, confere o lugar e desenha de novo
+        public void Acordar() { if (fim) return; Fluidez.Erguer(H); Lugar(); casca.InvalidateVisual(); }
         public void Encerrar() { if (fim) return; fim = true; Midia.Parar(this); Close(); }
 
         RECT Area() { RECT a, m; Janelas.Livre(H, out a, out m); return a; }

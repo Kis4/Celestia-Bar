@@ -2,7 +2,7 @@
 title Restaurar a barra do Windows
 cd /d "%~dp0"
 set "COPIA=%~dp0copia-da-barra.reg"
-if not exist CelestiaBar.exe cd ..
+if not exist CelestiaBar.exe cd ..\..
 echo Devolvendo a barra do Windows...
 if exist CelestiaBar.exe start "" /wait CelestiaBar.exe /restaurar
 schtasks /query /tn BarraLateral >nul 2>&1

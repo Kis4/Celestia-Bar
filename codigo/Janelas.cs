@@ -169,7 +169,7 @@ namespace BarraLateral
         static string Exe1(uint pid) { if (pid != pidVisto || exeVisto == null) { exeVisto = NomeExe(pid) ?? ""; pidVisto = pid; } return exeVisto; }
         public static bool TelaCheia()
         {
-            MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); IntPtr mon = Nat.MonitorFromWindow(IntPtr.Zero, 1); if (!Nat.GetMonitorInfo(mon, ref mi)) return false; RECT t = mi.rcMonitor, r; IntPtr f = Nat.GetForegroundWindow(); uint pid;
+            MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); IntPtr mon = Nat.MonitorFromWindow(IntPtr.Zero, 1); if (!Nat.GetMonitorInfo(mon, ref mi)) return false; RECT t = mi.rcMonitor; IntPtr f = Nat.GetForegroundWindow(); uint pid;
             if (f != IntPtr.Zero && Nat.MonitorFromWindow(f, 2) == mon)
             {
                 string c = Classe(f); if (c == "Progman" || c == "WorkerW") return false; Nat.GetWindowThreadProcessId(f, out pid);
@@ -255,7 +255,54 @@ namespace BarraLateral
         }
         // Processos filhos so entram se forem do mesmo lugar do programa: um navegador aberto por ele nao fecha junto
         static bool Ajudante(PROC p, HashSet<string> exes) { string c = CaminhoExe(p.pid); if (c == null) return false; foreach (string e in exes) { string d = Path.GetDirectoryName(e); if (d.Length > 3 && c.StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase) && !d.EndsWith("\\system32", StringComparison.OrdinalIgnoreCase) && !d.EndsWith("\\Windows", StringComparison.OrdinalIgnoreCase)) return true; } return false; }
-        public static void Fechar(IntPtr h) { NatJ.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); }
+        public static void Fechar(IntPtr h) { Fecho.Pedir(h, false); }
+        // So o processo dono desta janela, para um programa que nao responde mais ao pedido de fechar
+        public static void MatarUma(IntPtr h)
+        {
+            Thread t = new Thread(delegate()
+            {
+                try
+                {
+                    uint pid, eu = (uint)Process.GetCurrentProcess().Id; Nat.GetWindowThreadProcessId(h, out pid); string n = NomeExe(pid) ?? ""; if (n == "applicationframehost.exe") { IntPtr c = FindWindowEx(h, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null); if (c == IntPtr.Zero) return; Nat.GetWindowThreadProcessId(c, out pid); n = NomeExe(pid) ?? ""; }
+                    if (pid <= 4 || pid == eu || n == "explorer.exe" || n == "dwm.exe") { NatJ.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); return; } if (!Acabar(pid)) Admin("/F /PID " + pid); Medidor.Mortos++; Thread.Sleep(150); Eventos.Acordar();
+                }
+                catch (Exception e) { Registro.Erro("forcar fechamento", e); }
+            }); t.IsBackground = true; t.Start();
+        }
+        // Programa aberto como administrador: so outro administrador pode falar com ele. O Windows pergunta antes
+        public static void Admin(string a) { try { ProcessStartInfo s = new ProcessStartInfo("taskkill.exe", a); s.Verb = "runas"; s.UseShellExecute = true; s.WindowStyle = ProcessWindowStyle.Hidden; using (Process p = Process.Start(s)) if (p != null) p.WaitForExit(5000); } catch (System.ComponentModel.Win32Exception) { } }
+    }
+
+    // Fechar uma janela e acompanhar ate ela sair. Programa pesado demora, pergunta se quer salvar atras de tudo, ou trava: em cada caso a pessoa precisa ver o que houve
+    public static class Fecho
+    {
+        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern IntPtr HungWindowFromGhostWindow(IntPtr h);
+        class Pedido { public DateTime Quando; public bool Preso; }
+        static readonly Dictionary<IntPtr, Pedido> pedidos = new Dictionary<IntPtr, Pedido>(); public static Action Mudou; // chega de outro fio
+        const int ESPERA = 4000;
+        static Pedido De(IntPtr h) { lock (pedidos) { Pedido p; return pedidos.TryGetValue(h, out p) && (DateTime.Now - p.Quando).TotalSeconds < 90 ? p : null; } }
+        public static int Estado(IntPtr h) { Pedido p = De(h); return p == null ? 0 : p.Preso ? 2 : 1; } // 0 normal, 1 fechando, 2 nao respondeu
+        static void Tirar(IntPtr h) { lock (pedidos) pedidos.Remove(h); Avisar(); }
+        static void Avisar() { Action a = Mudou; if (a != null) a(); }
+        // O Windows troca uma janela travada por uma copia dele; o programa de verdade esta atras dela
+        static IntPtr Real(IntPtr h) { try { IntPtr r = HungWindowFromGhostWindow(h); return r == IntPtr.Zero ? h : r; } catch (EntryPointNotFoundException) { return h; } }
+        public static void Pedir(IntPtr h, bool podeForcar)
+        {
+            int e = Estado(h); if (e == 1) return; if (e == 2 && podeForcar) { Tirar(h); Janelas.MatarUma(Real(h)); return; }
+            lock (pedidos) pedidos[h] = new Pedido { Quando = DateTime.Now }; Avisar(); ThreadPool.QueueUserWorkItem(delegate { try { Seguir(h, Real(h)); } catch (Exception x) { Registro.Erro("fechar janela", x); Tirar(h); } });
+        }
+        static void Seguir(IntPtr h, IntPtr r)
+        {
+            if (!PostMessage(r, 0x10, IntPtr.Zero, IntPtr.Zero) && Marshal.GetLastWin32Error() == 5) { uint pid; Nat.GetWindowThreadProcessId(r, out pid); Janelas.Admin("/PID " + pid); }
+            for (int t = 0; t < ESPERA; t += 100)
+            {
+                Thread.Sleep(100); if (!NatJ.IsWindow(r) || !Nat.IsWindowVisible(r)) { Tirar(h); Eventos.Acordar(); return; }
+                // abriu uma pergunta, como "salvar antes de sair": traz para a frente, porque o programa so fecha depois da resposta
+                IntPtr p = NatJ.GetLastActivePopup(r); if (t >= 300 && (p != IntPtr.Zero && p != r && Nat.IsWindowVisible(p) || !NatJ.IsWindowEnabled(r))) { Tirar(h); Janelas.Ativar(r); return; }
+            }
+            lock (pedidos) { Pedido q; if (pedidos.TryGetValue(h, out q)) { q.Preso = true; q.Quando = DateTime.Now; } } Avisar();
+        }
     }
 
     // Organiza as janelas da area atual, no monitor principal, dividindo sempre o lado maior.

@@ -162,22 +162,37 @@ namespace BarraLateral
             falhas = 0; visto = null; Medidor.Papel++; if (Tema.C.Fundo && Ceder()) return; Montar(); Marcar();
         }
         // Wallpaper Engine, Lively e parecidos desenham na mesma camada que nos. Quando um deles esta la, a imagem da barra sai da frente, e volta quando ele fecha
-        bool cedido; public static bool Cedido { get { FundoTela v = viva; return v != null && v.cedido; } }
+        bool cedido; public static bool Cedido { get { FundoTela v = viva; return v != null && v.cedido || Animado; } }
         bool Ceder()
         {
-            bool ha = Tema.C.PapelConvive && Outro(); if (!ha) { if (cedido) { cedido = false; falhas = 0; Registro.Nota("papel.txt", "o outro papel de parede saiu; o da barra voltou"); } return false; }
+            uint dele = 0; bool ha = Tema.C.PapelConvive && Outro(out dele); if (ha) { dono = dele; sumiu = DateTime.MinValue; } else if (Tema.C.PapelConvive) ha = Volta(); if (!ha) { if (cedido) { cedido = false; falhas = 0; Registro.Nota("papel.txt", "o outro papel de parede saiu; o da barra voltou"); } return false; }
             if (!cedido) { cedido = true; Registro.Nota("papel.txt", "outro programa cuida do papel de parede; o da barra saiu da frente"); if (hwnd != IntPtr.Zero && NatJ.IsWindow(hwnd)) DestroyWindow(hwnd); hwnd = pai = IntPtr.Zero; faixaTras = faixaFrente = null; lock (trava) { Tela velha = tela; tela = null; if (velha != null) velha.Dispose(); } Avisar(); Fluidez.Recolher(); }
-            relogio.Interval = TimeSpan.FromSeconds(3); relogio.Start(); return true;
+            relogio.Interval = TimeSpan.FromSeconds(2); relogio.Start(); return true;
         }
+        // A janela do outro programa some por alguns segundos quando ele troca de papel, reinicia ou descansa durante um jogo. Voltar com a nossa imagem nessa hora a deixaria por cima da animacao
+        uint dono; DateTime sumiu = DateTime.MinValue; static readonly string[] ANIMAM = { "wallpaper32", "wallpaper64", "Lively", "livelywpf" };
+        bool Volta()
+        {
+            if (!cedido && hwnd != IntPtr.Zero) return false; bool roda = false; if (dono != 0) try { using (System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById((int)dono)) roda = !p.HasExited; } catch (Exception) { }
+            foreach (string n in ANIMAM) { if (roda) break; foreach (System.Diagnostics.Process p in System.Diagnostics.Process.GetProcessesByName(n)) using (p) roda = true; }
+            if (!cedido && !roda) return false; if (sumiu == DateTime.MinValue || Cheia.Agora) sumiu = DateTime.Now; return (DateTime.Now - sumiu).TotalSeconds < (roda ? 25 : 4);
+        }
+        // Resposta guardada por dois segundos, para quem pergunta a toda hora
+        static bool animado; static int perguntou = Environment.TickCount - 60000;
+        public static bool Animado { get { int t = Environment.TickCount; if (unchecked(t - perguntou) > 2000) { perguntou = t; try { animado = Outro(); } catch (Exception) { animado = false; } } return animado; } }
         // Uma janela de outro programa, visivel e cobrindo quase toda a tela principal, dentro da camada do papel de parede
         static string Classe(IntPtr h) { StringBuilder s = new StringBuilder(64); Nat.GetClassName(h, s, 64); return s.ToString(); }
-        public static bool Outro()
+        public static bool Outro() { uint q; return Outro(out q); }
+        public static IntPtr JanelaDoOutro() { uint q; IntPtr h; return Outro(out q, out h) ? h : IntPtr.Zero; }
+        static bool Outro(out uint quem) { IntPtr h; return Outro(out quem, out h); }
+        static bool Outro(out uint quem, out IntPtr qual)
         {
+            quem = 0; qual = IntPtr.Zero;
             IntPtr prog = FindWindow("Progman", null); if (prog == IntPtr.Zero) return false; uint dono, eu = (uint)System.Diagnostics.Process.GetCurrentProcess().Id; Nat.GetWindowThreadProcessId(prog, out dono); MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); if (!Nat.GetMonitorInfo(Nat.MonitorFromWindow(IntPtr.Zero, 1), ref mi)) return false; RECT m = mi.rcMonitor; double area = (double)(m.Right - m.Left) * (m.Bottom - m.Top);
             List<IntPtr> pais = new List<IntPtr>(); pais.Add(prog); IntPtr w = IntPtr.Zero; while ((w = FindWindowEx(prog, w, "WorkerW", null)) != IntPtr.Zero) pais.Add(w); w = IntPtr.Zero; while ((w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero && pais.Count < 60) { uint q; Nat.GetWindowThreadProcessId(w, out q); if (q == dono && Nat.IsWindowVisible(w)) pais.Add(w); }
-            foreach (IntPtr p in pais) { IntPtr f = IntPtr.Zero; while ((f = FindWindowEx(p, f, null, null)) != IntPtr.Zero) { uint q; RECT r; Nat.GetWindowThreadProcessId(f, out q); if (q == dono || q == eu || Classe(f) == "BarraLateralFundo" || !Nat.IsWindowVisible(f) || !NatJ.GetWindowRect(f, out r)) continue; double x = Math.Min(r.Right, m.Right) - Math.Max(r.Left, m.Left), y = Math.Min(r.Bottom, m.Bottom) - Math.Max(r.Top, m.Top); if (x > 0 && y > 0 && x * y > area * .8) return true; } } return false;
+            foreach (IntPtr p in pais) { IntPtr f = IntPtr.Zero; while ((f = FindWindowEx(p, f, null, null)) != IntPtr.Zero) { uint q; RECT r; Nat.GetWindowThreadProcessId(f, out q); if (q == dono || q == eu || Classe(f) == "BarraLateralFundo" || !Nat.IsWindowVisible(f) || !NatJ.GetWindowRect(f, out r)) continue; double x = Math.Min(r.Right, m.Right) - Math.Max(r.Left, m.Left), y = Math.Min(r.Bottom, m.Bottom) - Math.Max(r.Top, m.Top); if (x > 0 && y > 0 && x * y > area * .8) { quem = q; qual = f; return true; } } } return false;
         }
-        void Marcar() { DateTime n = DateTime.Now; relogio.Interval = hwnd == IntPtr.Zero ? TimeSpan.FromSeconds(2) : TimeSpan.FromMilliseconds(Math.Min((n - nasceu).TotalMinutes < 3 ? 1500 : 5000, (60 - n.Second) * 1000 - n.Millisecond + 40)); relogio.Start(); }
+        void Marcar() { DateTime n = DateTime.Now; relogio.Interval = hwnd == IntPtr.Zero ? TimeSpan.FromSeconds(2) : TimeSpan.FromMilliseconds(Math.Min((n - nasceu).TotalMinutes < 3 ? 1500 : 2500, (60 - n.Second) * 1000 - n.Millisecond + 40)); relogio.Start(); }
         void Tique()
         {
             if (!Tema.C.Fundo) { if (hwnd != IntPtr.Zero) Soltar(); relogio.Stop(); return; }
@@ -201,7 +216,7 @@ namespace BarraLateral
         {
             if (!Tema.C.Fundo) { Soltar(); return; }
             MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); Nat.GetMonitorInfo(Nat.MonitorFromWindow(IntPtr.Zero, 1), ref mi);
-            int w = mi.rcMonitor.Right - mi.rcMonitor.Left, a = mi.rcMonitor.Bottom - mi.rcMonitor.Top; IntPtr cam = Camada(w, a); if (cam == IntPtr.Zero) { if (falhas == 6) SemCamada(w, a); return; }
+            int w = mi.rcMonitor.Right - mi.rcMonitor.Left, a = mi.rcMonitor.Bottom - mi.rcMonitor.Top; IntPtr cam = Camada(w, a); if (cam == IntPtr.Zero) { if (falhas == 6 && !Outro()) SemCamada(w, a); return; }
             string arq = CaminhoAtual(), arqF = Frente(); if (usado == null) Registro.Nota("papel.txt", "montado " + w + "x" + a + ": " + arq); usado = Marca(arq); Tela nova = new Tela(w, a); BitmapSource tras = null, frente = null; bool direto = (string.IsNullOrEmpty(arqF) || !File.Exists(arqF)) && Direto(arq, nova);
             if (!direto)
             {
@@ -246,7 +261,7 @@ namespace BarraLateral
         void Soltar()
         {
             relogio.Stop(); if (hwnd != IntPtr.Zero) DestroyWindow(hwnd); hwnd = IntPtr.Zero; lock (trava) if (tela != null) { tela.Dispose(); tela = null; } faixaTras = faixaFrente = null;
-            if (alterou) { alterou = false; Sistema.RedesenharPapel(); Avisar(); }
+            if (alterou && !Outro()) { alterou = false; Sistema.RedesenharPapel(); Avisar(); } // com outro programa na camada, recarregar o papel do Windows faria a animacao dele piscar ou sumir
         }
     }
 }

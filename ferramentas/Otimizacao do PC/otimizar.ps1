@@ -1,5 +1,5 @@
 ﻿# Ajustes do Windows para a interface continuar rápida com o PC no limite.
-# Tudo o que muda é anotado em copia.json, e o arquivo "Desfazer otimizacao.bat" devolve como estava.
+# Tudo o que muda é anotado em copia.json, e o arquivo "Desfazer.bat" devolve como estava.
 param([switch]$Desfazer)
 $ErrorActionPreference = 'Stop'
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -40,7 +40,7 @@ if ($Desfazer) {
     Write-Host ''; Write-Host 'Pronto. Reinicie o PC para tudo voltar.' -ForegroundColor Green; exit
 }
 
-if (Test-Path $copia) { Write-Host 'O PC já foi otimizado. Para refazer, use antes o "Desfazer otimizacao".' -ForegroundColor Yellow; exit }
+if (Test-Path $copia) { Write-Host 'O PC já foi otimizado. Para refazer, use antes o "Desfazer".' -ForegroundColor Yellow; exit }
 $c = [ordered]@{ Quando = (Get-Date).ToString('s'); Programas = @(); Plano = ''; PaginaMudou = $false; Paginas = @(); CompressaoMudou = $false; SeparacaoMudou = $false; Separacao = $null }
 # grava a cada passo: se algo parar no meio, o que já mudou pode ser desfeito
 function Gravar { $script:c | ConvertTo-Json -Depth 6 | Set-Content -Path $copia -Encoding UTF8 }
@@ -82,4 +82,4 @@ Passo '5. Prioridade da janela em uso' {
 }
 Gravar
 Write-Host ''; Write-Host 'Pronto. Reinicie o PC para tudo valer.' -ForegroundColor Green
-Write-Host 'Para voltar atrás, abra "Desfazer otimizacao.bat".'
+Write-Host 'Para voltar atrás, abra "Desfazer.bat".'

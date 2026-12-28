@@ -1,8 +1,8 @@
 @echo off
 title Tela de login da barra ao ligar o PC
-cd /d "%~dp0.."
+cd /d "%~dp0..\.."
 if not exist CelestiaBar.exe (
-  echo Nao encontrei o CelestiaBar.exe. Abra antes o "Compilar e abrir.bat".
+  echo Nao encontrei o CelestiaBar.exe. Abra antes o "Instalar.bat".
   pause
   exit /b 1
 )

@@ -31,9 +31,19 @@ namespace BarraLateral
             StackPanel s = Cartao(Atualiza.Pendente ? "Atualização pendente" : "Versão e atualização"); Nota(s, "Versão " + Atualiza.Versao + ", montada em " + Atualiza.Compilada.ToString("dd/MM/yyyy 'às' HH:mm") + ".");
             if (Atualiza.Trabalhando) { Nota(s, "Atualizando... A barra fecha e volta sozinha em alguns segundos."); return; }
             if (Atualiza.Falha != null) { Nota(s, "A última tentativa não deu certo e a versão atual continua valendo. Motivo: " + Atualiza.Falha); }
-            if (Atualiza.Pendente) { Nota(s, Nova.Versao != null ? "A versão " + Nova.Versao + " está disponível. Suas configurações são mantidas." : "O programa foi modificado e as mudanças ainda não estão valendo."); if (!string.IsNullOrEmpty(Nova.Novidades)) Nota(s, Nova.Novidades); Botao b = Ui.Linha(Icones.Traco("baixar", 19), "Atualizar agora", barra.Atualizar); b.Ativo = true; s.Children.Add(b); }
+            if (Atualiza.Pendente) { Nota(s, Nova.Versao != null ? "A versão " + Nova.Versao + " está disponível" + (string.IsNullOrEmpty(Nova.Data) ? "" : ", publicada em " + Nova.Data) + ". Suas configurações são mantidas." : "O programa foi modificado e as mudanças ainda não estão valendo."); if (!string.IsNullOrEmpty(Nova.Novidades)) Nota(s, Nova.Novidades); Botao b = Ui.Linha(Icones.Traco("baixar", 19), "Atualizar agora", barra.Atualizar); b.Ativo = true; s.Children.Add(b); }
             else { Nota(s, Nova.Erro != null ? Nova.Erro : Nova.Vista != DateTime.MinValue ? "Você tem a versão mais nova." : "Tudo em dia."); Acao(s, "redo", "Procurar atualização", delegate { System.Threading.ThreadPool.QueueUserWorkItem(delegate { Nova.Procurar(); Atualiza.Verificar(); Dispatcher.BeginInvoke(new Action(delegate { if (unica == this && procura.Text == "") Montar(true); })); }); }); }
             Chave(s, "Avisar quando sair uma versão nova", Tema.C.Novidades, delegate(bool v) { Tema.C.Novidades = v; Tema.C.Salvar(); });
+        }
+        // Cada versao com a data e a hora; a atual aberta, as antigas num clique
+        string notaAberta;
+        void CartaoNotas()
+        {
+            StackPanel s = Cartao("Notas da atualização"); foreach (NotaVersao z in NotaVersao.Todas)
+            {
+                NotaVersao n = z; bool primeira = n == NotaVersao.Todas[0], ab = notaAberta == null ? primeira : notaAberta == n.Versao; Botao b = Ui.Linha(Icones.Traco(ab ? "certo" : "cal", 18), "Versão " + n.Versao + "  ·  " + n.Quando, delegate { notaAberta = ab ? "" : n.Versao; Montar(true); }); b.Ativo = ab; s.Children.Add(b);
+                if (!ab) continue; StackPanel l = new StackPanel(); l.Margin = new Thickness(12, 6, 8, 12); foreach (string m in n.Mudancas) { DockPanel d = new DockPanel(); d.Margin = new Thickness(0, 3, 0, 3); Border p = new Border(); p.Width = p.Height = 5; p.CornerRadius = new CornerRadius(2.5); p.Background = Tema.B(Tema.Ac); p.Margin = new Thickness(2, 8, 12, 0); p.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(p, Dock.Left); d.Children.Add(p); d.Children.Add(Ui.Texto(m, 14, Tema.Tinta, false)); l.Children.Add(d); } s.Children.Add(l);
+            }
         }
         void AparenciaBarra()
         {
@@ -46,14 +56,14 @@ namespace BarraLateral
             Chave(s, "Fundo da barra", c.BarraFundo, delegate(bool v) { c.BarraFundo = v; refaz(); }); if (!c.BarraFundo) Nota(s, "Só as pílulas e os ícones aparecem, direto sobre o papel de parede.");
             Chave(s, "Mostrar a palavra Desktop", c.BarraRotulo, delegate(bool v) { c.BarraRotulo = v; barra.Refazer(false); });
             Titulo(s, "Relógio da barra"); Opcoes(s, new[] { "Data e hora", "Só a hora", "Só a data" }, c.BarraRelogio, delegate(int i) { c.BarraRelogio = i; barra.Refazer(false); Montar(true); });
-            Nota(s, "Tamanhos, curvas e espaços ficam em Avançado, no cartão Barra.");
-            s = Cartao("Marca do aplicativo aberto"); Opcoes(s, Barra.Marcas, c.BarraMarca, delegate(int i) { c.BarraMarca = i; barra.Refazer(false); Montar(true); }); bool inteira = c.BarraMarca == 2 || c.BarraMarca == 5 || c.BarraMarca == 7;
+            IconeDoMenu(); s = Cartao("Marca do aplicativo aberto"); Opcoes(s, Barra.Marcas, c.BarraMarca, delegate(int i) { c.BarraMarca = i; barra.Refazer(false); Montar(true); }); bool inteira = c.BarraMarca == 2 || c.BarraMarca == 5 || c.BarraMarca == 7;
             if (!inteira) { Titulo(s, "Onde fica"); string[] on = { "À esquerda", "Em cima", "À direita", "Embaixo" }; Opcoes(s, new[] { on[c.Lado] + " do ícone", on[(c.Lado + 2) % 4] + " do ícone" }, c.BarraMarcaLugar, delegate(int i) { c.BarraMarcaLugar = i; barra.Refazer(false); Montar(true); }); }
             if (c.BarraMarca != 2 && c.BarraMarca != 7) foreach (Medida1 m in Aj.Todas) if (m.Grupo == "Marca" && (m.K == "bar.marca" || m.K == "bar.marcalongo" && c.BarraMarca == 0 || m.K == "bar.marcavao" && !inteira)) Ajuste(s, m);
             LinhaCor(s, "Marca", "Cor da marca");
-            s = Cartao("Separadores"); Nota(s, "Entre os aplicativos: botão direito em um ícone, ou o botão + da barra. Entre os blocos: Ordem na barra, logo abaixo. Depois é só arrastar para o lugar."); Opcoes(s, new[] { "Linha", "Ponto", "Só espaço" }, c.BarraSep, delegate(int i) { c.BarraSep = i; barra.Refazer(false); Montar(true); });
+            s = Cartao("Separadores"); Nota(s, "Entre os aplicativos: botão direito em um ícone, ou o botão + da barra. Entre os blocos: Itens da barra, em Ordem na barra. Depois é só arrastar para o lugar."); Opcoes(s, new[] { "Linha", "Ponto", "Só espaço" }, c.BarraSep, delegate(int i) { c.BarraSep = i; barra.Refazer(false); Montar(true); });
             foreach (Medida1 m in Aj.Todas) if (m.Grupo == "Separador" && (m.K == "sep.vao" || c.BarraSep == 0 || c.BarraSep == 1 && m.K == "sep.esp")) Ajuste(s, m); if (c.BarraSep != 2) LinhaCor(s, "Separador", "Cor dos separadores");
             Chave(s, "Separar sozinho os fixados dos outros abertos", c.SepAuto, delegate(bool v) { c.SepAuto = v; barra.Refazer(false); });
+            s = Cartao("Medidas"); Ajustes(s, "Barra"); Padroes(s, "Barra");
         }
         static void Titulo(Panel s, string t) { TextBlock x = Ui.Texto(t, 15, Tema.Tinta, false); x.Margin = new Thickness(4, 10, 0, 2); s.Children.Add(x); }
 
@@ -92,11 +102,12 @@ namespace BarraLateral
         void Bordas()
         {
             Config c = Tema.C; StackPanel s = Cartao(null); Chave(s, "Bordas ao redor da tela", c.Moldura, delegate(bool v) { c.Moldura = v; c.Salvar(); barra.Encostar(); Montar(true); });
-            Nota(s, "Dão a volta na tela inteira: no quarto lado, a borda é a própria barra. As janelas maximizadas param antes delas. Somem em jogos e vídeos em tela cheia.");
+            Chave(s, "Cantos da tela arredondados", c.Cantos, delegate(bool v) { c.Cantos = v; barra.Refazer(false); });
+            Nota(s, "As bordas dão a volta na tela inteira: no quarto lado, a borda é a própria barra. As janelas maximizadas param antes delas. Somem em jogos e vídeos em tela cheia.");
             if (c.Moldura)
             {
                 s = Cartao("Ao encostar o mouse"); Opcoes(s, new[] { "Onda que segue o mouse", "A borda inteira sobe", "Nada" }, c.MolduraModo, delegate(int i) { c.MolduraModo = i; c.Salvar(); barra.Encostar(); Montar(true); }); if (c.MolduraModo != 2) Chave(s, "Linha na cor de destaque", c.MolduraLinha, delegate(bool v) { c.MolduraLinha = v; c.Salvar(); barra.Encostar(); }); if (c.MolduraModo != 2) Chave(s, "A onda continua no lado da barra", c.MolduraBarra, delegate(bool v) { c.MolduraBarra = v; c.Salvar(); barra.Encostar(); });
-                Ajustes(s, "Bordas"); Padroes(s, "Bordas"); Nota(s, "A cor fica em Avançado, em Cores. A opacidade é a mesma da barra.");
+                Ajustes(s, "Bordas"); Padroes(s, "Bordas"); Nota(s, "A cor fica em Cores e tema. A opacidade é a mesma da barra.");
             }
             s = Cartao("Botão direito na área de trabalho"); Chave(s, "Usar o menu novo", c.MenuDesk, delegate(bool v) { c.MenuDesk = v; c.Salvar(); MenuDesk.Ligar(barra); });
             Nota(s, "Vale para o espaço vazio da área de trabalho. Em cima de um ícone, e em Mais opções do Windows, aparece o menu original, com as opções dos programas instalados.");
@@ -107,7 +118,7 @@ namespace BarraLateral
         void Explorador()
         {
             Config c = Tema.C; StackPanel s = Cartao("Explorador novo"); Chave(s, "Usar o explorador novo", c.ArqNovo, delegate(bool v) { c.ArqNovo = v; c.Salvar(); barra.Teclas(); barra.Fixados(); Montar(true); });
-            if (!c.ArqNovo) { Nota(s, "Desligado. Tudo na barra abre o Explorador original do Windows."); return; }
+            if (!c.ArqNovo) { Nota(s, "Desligado. Tudo na barra abre o Explorador original do Windows."); CartaoOriginal(); return; }
             Chave(s, "Abrir no lugar do original", c.ArqPadrao, delegate(bool v) { c.ArqPadrao = v; c.Salvar(); barra.Teclas(); barra.Fixados(); });
             Nota(s, "Vale para Win+E e para o Explorador fixado na barra. O original continua no PC: outros programas ainda o abrem, e o botão direito numa pasta também.");
             Acao(s, "folder", "Abrir o explorador novo", delegate { Arquivos.Abrir(null); });
@@ -116,7 +127,7 @@ namespace BarraLateral
             Chave(s, "Ver fotos dentro do explorador", c.ArqFotos, delegate(bool v) { c.ArqFotos = v; c.Salvar(); }); Nota(s, "Dois cliques abrem a foto ali mesmo. As setas passam para a próxima, a roda aproxima e Esc fecha."); s = Cartao("Aparência");
             Opcoes(s, new[] { "Blocos", "Lista" }, c.ArqLista ? 1 : 0, delegate(int i) { c.ArqLista = i == 1; c.Salvar(); Arquivos.Retemar(); Montar(true); });
             Chave(s, "Pastas na cor do tema", c.ArqPastaTema, delegate(bool v) { c.ArqPastaTema = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar extensões", c.ArqExtensoes, delegate(bool v) { c.ArqExtensoes = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar itens ocultos", c.ArqOcultos, delegate(bool v) { c.ArqOcultos = v; c.Salvar(); Arquivos.Retemar(); });
-            Ajustes(s, "Explorador"); Opaca(s, "Opacidade", Arquivos.APP); Padroes(s, "Explorador");
+            Ajustes(s, "Explorador"); Opaca(s, "Opacidade", Arquivos.APP); Padroes(s, "Explorador"); CartaoOriginal();
         }
         void CartaoOriginal()
         {
@@ -126,7 +137,7 @@ namespace BarraLateral
 
         // ---------- Avancado ----------
         static string corAberta;
-        void Avancado()
+        void CartaoFonte()
         {
             Config c = Tema.C; StackPanel s = Cartao("Fonte"); TextBox q; Border cx = Ui.Busca("Nome de uma fonte instalada", out q); cx.Background = Tema.B(Tema.Alto); s.Children.Add(cx); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 0); s.Children.Add(w);
             Action<string> usar = delegate(string f) { c.Fonte = f; barra.Retemar(); }; Action lista = delegate
@@ -134,15 +145,18 @@ namespace BarraLateral
                 w.Children.Clear(); string t = q.Text.Trim(); w.Children.Add(Ui.Ficha("Rubik (padrão)", string.IsNullOrEmpty(c.Fonte), delegate { usar(null); })); if (!string.IsNullOrEmpty(c.Fonte)) w.Children.Add(Ui.Ficha(c.Fonte, true, null)); int n = 0;
                 List<string> nomes = new List<string>(); foreach (FontFamily f in Fonts.SystemFontFamilies) nomes.Add(f.Source); nomes.Sort(StringComparer.CurrentCultureIgnoreCase); foreach (string f in nomes) if (f != c.Fonte && (t == "" ? f.StartsWith("Segoe UI") || f == "Bahnschrift" || f == "Consolas" || f == "Georgia" : f.IndexOf(t, StringComparison.CurrentCultureIgnoreCase) >= 0) && n++ < 14) { string k = f; Botao b = Ui.Ficha(k, false, delegate { usar(k); }); ((TextBlock)b.Child).FontFamily = new FontFamily(k); w.Children.Add(b); }
             }; q.TextChanged += delegate { lista(); }; lista();
-            foreach (string g in new[] { "Barra", "Painéis" }) { s = Cartao(g); Ajustes(s, g); Padroes(s, g); }
-
-            s = Cartao("Visuais salvos"); Nota(s, "Guarda cores, medidas, fonte, animações, papel de parede e ordem da barra. Seus aplicativos fixados não mudam."); TextBox nome; cx = Ui.Busca("Nome do visual e Enter para salvar o atual", out nome); cx.Background = Tema.B(Tema.Alto); s.Children.Add(cx); nome.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter && Aj.SalvarVisual(nome.Text)) Montar(true); };
+        }
+        void CartaoVisuais()
+        {
+            StackPanel s = Cartao("Visuais salvos"); Border cx; Nota(s, "Guarda cores, medidas, fonte, animações, papel de parede e ordem da barra. Seus aplicativos fixados não mudam."); TextBox nome; cx = Ui.Busca("Nome do visual e Enter para salvar o atual", out nome); cx.Background = Tema.B(Tema.Alto); s.Children.Add(cx); nome.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter && Aj.SalvarVisual(nome.Text)) Montar(true); };
             foreach (string z in Aj.Visuais()) { string k = z; DockPanel d = new DockPanel(); Botao x = Ui.Mini("x", "Apagar este visual (clique duas vezes)", null); bool certeza = false; x.Clique = delegate { if (certeza) { Aj.ApagarVisual(k); Montar(true); } else { certeza = true; x.Tom(Tema.Perigo); } }; DockPanel.SetDock(x, Dock.Right); d.Children.Add(x); d.Children.Add(Ui.Linha(Icones.Traco("pincel", 19), k, delegate { if (Aj.UsarVisual(k)) { barra.Retemar(); barra.Refazer(true); barra.AjustarTopo(true); } })); s.Children.Add(d); }
 
-            s = Cartao("Código-fonte"); Nota(s, "Todo o programa está em texto, na pasta codigo. O arquivo Personalizado.cs é seu: tem exemplos prontos e as próximas versões não vão substituí-lo.");
+        }
+        void Avancado()
+        {
+            StackPanel s = Cartao("Medidas dos painéis"); Ajustes(s, "Painéis"); Padroes(s, "Painéis"); s = Cartao("Código-fonte"); Nota(s, "Todo o programa está em texto, na pasta codigo. O arquivo Personalizado.cs é seu: tem exemplos prontos e as próximas versões não vão substituí-lo.");
             Acao(s, "term", "Editar o Personalizado.cs", delegate { Bandeja.Rodar("notepad.exe \"" + System.IO.Path.Combine(Registro.Pasta, "codigo", "Personalizado.cs") + "\""); }); Acao(s, "folder", "Abrir a pasta do código", delegate { Arquivos.Abrir(System.IO.Path.Combine(Registro.Pasta, "codigo")); });
-            Acao(s, "redo", "Recompilar e abrir de novo", delegate { try { ProcessStartInfo p = new ProcessStartInfo(System.IO.Path.Combine(Registro.Pasta, "Compilar e abrir.bat")); p.WorkingDirectory = Registro.Pasta; p.UseShellExecute = true; using (Process.Start(p)) { } } catch (Exception e) { Registro.Erro("recompilar", e); } }); Nota(s, "Se houver um erro no código, a janela preta mostra a linha e a versão anterior continua valendo.");
-            CartaoOriginal();
+            Acao(s, "redo", "Recompilar e abrir de novo", delegate { try { ProcessStartInfo p = new ProcessStartInfo(Organizacao.Instalador); p.WorkingDirectory = Registro.Pasta; p.UseShellExecute = true; using (Process.Start(p)) { } } catch (Exception e) { Registro.Erro("recompilar", e); } }); Nota(s, "Se houver um erro no código, a janela preta mostra a linha e a versão anterior continua valendo.");
         }
         void CartaoCores()
         {

@@ -10,7 +10,7 @@ using System.Threading;
 namespace BarraLateral
 {
     [DataContract] public class ArquivoNovo { [DataMember] public string caminho, sha256; }
-    [DataContract] public class VersaoNova { [DataMember] public string versao, marca, novidades; [DataMember] public ArquivoNovo[] arquivos; }
+    [DataContract] public class VersaoNova { [DataMember] public string versao, marca, novidades, data; [DataMember] public ArquivoNovo[] arquivos; }
 
     public static class Nova
     {
@@ -18,6 +18,8 @@ namespace BarraLateral
         static VersaoNova achada; static Timer relogio; static Action avisar; static int indo; static DateTime tentou; public static string Erro; public static DateTime Vista;
         public static string Versao { get { VersaoNova v = achada; return v == null ? null : v.versao; } }
         public static string Novidades { get { VersaoNova v = achada; return v == null ? null : v.novidades; } }
+
+        public static string Data { get { VersaoNova v = achada; return v == null ? null : v.data; } }
 
         public static void Ligar(Action a) { avisar = a; relogio = new Timer(delegate { if (Tema.C.Novidades) Procurar(); }, null, 45000, 6 * 3600000); }
         // Ao abrir as configuracoes, para o aviso nao esperar a proxima conferencia
@@ -42,7 +44,7 @@ namespace BarraLateral
         static bool Pode(string c)
         {
             if (string.IsNullOrEmpty(c) || c.Contains("..") || c.Contains(":") || c.Contains("\\") || c.StartsWith("/")) return false; string b = c.ToLowerInvariant(); if (b == "codigo/personalizado.cs" || b.EndsWith(".exe") || b.EndsWith(".json") || b.EndsWith(".dll")) return false;
-            if (!Oficial && !b.StartsWith("codigo/") && !b.StartsWith("recursos/") && !b.StartsWith("fontes/")) return false; int i = b.IndexOf('/'); return i < 0 || Array.IndexOf(new[] { "codigo", "recursos", "fontes", "barra do windows", "tela de login", "otimizacao", "imagens" }, b.Substring(0, i)) >= 0;
+            if (!Oficial && !b.StartsWith("codigo/") && !b.StartsWith("recursos/") && !b.StartsWith("fontes/")) return false; int i = b.IndexOf('/'); return i < 0 || Array.IndexOf(new[] { "codigo", "recursos", "fontes", "barra do windows", "tela de login", "otimizacao", "ferramentas", "imagens" }, b.Substring(0, i)) >= 0;
         }
         static string Resumo(byte[] b) { using (SHA256 h = SHA256.Create()) { StringBuilder s = new StringBuilder(); foreach (byte x in h.ComputeHash(b)) s.Append(x.ToString("x2")); return s.ToString(); } }
         static string Endereco(string marca, string c) { string[] p = c.Split('/'); for (int i = 0; i < p.Length; i++) p[i] = Uri.EscapeDataString(p[i]); return BASE + marca + "/" + string.Join("/", p); }
