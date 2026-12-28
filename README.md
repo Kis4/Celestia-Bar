@@ -1,30 +1,49 @@
 # Celestia Bar
 
-Uma barra nova para o Windows 10 e 11, com painéis, busca, widgets, tela de login e um programa de configurações. Não instala nada e não altera arquivos do Windows: o programa é montado no seu PC pelo compilador que já vem com o sistema.
+A Celestia Bar é uma barra para usar no lugar da barra de tarefas do Windows 10 e 11. Ela vem com busca, painéis, widgets e um programa de configurações para você deixar tudo com a sua cara.
+
+Ela é grátis e o código está todo aqui. Você baixa a pasta, abre um arquivo e o próprio Windows monta o programa no seu PC. Ela não altera nenhum arquivo do sistema.
 
 ![A barra na área de trabalho](imagens/barra.jpg)
 
-**Neste manual:** [Instalar](#instalar) · [Usar no dia a dia](#usar-no-dia-a-dia) · [Esconder a barra do Windows](#esconder-a-barra-do-windows) · [Explorador novo (adicional)](#explorador-novo-adicional) · [Tela de login (opcional)](#tela-de-login-opcional) · [Atualizar](#atualizar) · [Remover](#remover) · [Problemas comuns](#problemas-comuns)
+**Ir direto para:** [Instalar](#instalar) · [Usar no dia a dia](#usar-no-dia-a-dia) · [Esconder a barra do Windows](#esconder-a-barra-do-windows) · [Atualizar](#atualizar) · [Remover](#remover) · [Problemas comuns](#problemas-comuns)
+
+## O que ela tem
+
+- Barra em qualquer lado da tela, com os ícones na ordem que você quiser.
+- Busca de programas, arquivos e contas com `Ctrl` + `Espaço`.
+- Prévia das janelas quando você passa o mouse no ícone.
+- 10 widgets para a área de trabalho: dois relógios, clima, música, desempenho, calendário, nota, foto, contagem para uma data e cronômetro de foco.
+- Temas, cores, bordas e animações para mexer à vontade.
+- Dá para usar junto com o Wallpaper Engine.
+- Um explorador de arquivos e uma tela de login próprios, os dois desligados até você querer usar.
+
+## O que mudou na 11.4
+
+- Os widgets não somem mais quando você volta para a área de trabalho.
+- O X da prévia agora fecha programas pesados. Se algum travar, dá para forçar.
+- O papel de parede animado não some mais quando o Wallpaper Engine troca de imagem, e ele também pode ser o fundo da tela de login.
+- As configurações foram reorganizadas por assunto. O que você já tinha ajustado continua igual.
 
 ## Instalar
 
-Você precisa do Windows 10 ou 11 de 64 bits. O .NET Framework 4.8 já vem com as versões atuais dos dois.
+Precisa ser Windows 10 ou 11 de 64 bits. O .NET Framework 4.8, que ela usa, já vem nas versões atuais dos dois.
 
-1. Nesta página, clique em **Code → Download ZIP**.
-2. Extraia numa pasta que não vai mudar de lugar, como `Documentos\Celestia Bar`. Não use uma pasta que precise de administrador, como `Arquivos de Programas`.
-3. Abra **`Instalar.bat`**. A barra aparece em alguns segundos.
+1. Aqui na página, clique em **Code → Download ZIP**.
+2. Extraia numa pasta que você não vai mudar de lugar, como `Documentos\Celestia Bar`. Só não use `Arquivos de Programas`, porque lá precisa de administrador.
+3. Abra o **`Instalar.bat`** e espere alguns segundos. A barra aparece sozinha.
 
-Se o Windows avisar que o arquivo veio da internet, clique em **Mais informações → Executar assim mesmo**. Todo o código está na pasta `codigo`, para quem quiser ler antes.
+O Windows pode avisar que o arquivo veio da internet. Nesse caso, clique em **Mais informações → Executar assim mesmo**. Se quiser ver o que o programa faz antes de abrir, o código está na pasta `codigo`.
 
-Ao abrir pela primeira vez, a barra do Windows continua na tela. Nada é escondido ou trocado sem você pedir.
+Na primeira vez, a barra do Windows continua na tela junto com a nova. Ela só some se você mandar.
 
 ## Usar no dia a dia
 
 ![O programa de configurações](imagens/configuracoes.jpg)
 
-Para abrir as **configurações**, clique com o botão direito num espaço vazio da barra ou abra `Configuracoes.bat`. No alto à esquerda há uma pesquisa: digite o que procura, como "cor" ou "relógio", e ela leva até a opção.
+Para abrir as **configurações**, clique com o botão direito num espaço vazio da barra ou abra o `Configuracoes.bat`. Se não achar alguma coisa, use a pesquisa no canto de cima: escreva "cor" ou "relógio", por exemplo, e ela leva você até a opção.
 
-| Para | Faça |
+| Quero | Como faz |
 |---|---|
 | Buscar programas, arquivos, contas ou a web | `Ctrl` + `Espaço` |
 | Abrir o menu da barra | Tecla `Windows` |
@@ -37,32 +56,30 @@ Para abrir as **configurações**, clique com o botão direito num espaço vazio
 | Mostrar a área de trabalho | Clique no ponto do fim da barra |
 | Abrir o menu original da área de trabalho | `Shift` + botão direito |
 
-A barra pode ficar em qualquer lado da tela. A posição, as cores, os widgets, as animações e as bordas ficam nas configurações.
-
 ## Esconder a barra do Windows
 
-Há dois jeitos, e os dois têm volta.
+Dá para fazer de dois jeitos, e nos dois você consegue voltar atrás.
 
-**Esconder.** Em **Configurações → Geral → Barra do Windows**, ligue **Esconder a barra do Windows**. Se a Celestia Bar fechar, a barra original volta sozinha. É o jeito recomendado para começar.
+**Esconder.** Em **Configurações → Geral → Barra do Windows**, ligue **Esconder a barra do Windows**. Se a Celestia Bar fechar, a barra original volta sozinha. Comece por este.
 
-**Tirar de vez.** Abra `ferramentas\Barra do Windows\Remover.bat`. A barra original não volta nem se a Celestia Bar fechar. O script também pede permissão de administrador para a Celestia Bar abrir junto com o Windows, sem espera. Você pode recusar essa parte.
+**Tirar de vez.** Abra `ferramentas\Barra do Windows\Remover.bat`. Aqui a barra original não volta nem se a Celestia Bar fechar. O script também pede permissão de administrador para a Celestia Bar abrir mais rápido junto com o Windows. Se não quiser, é só recusar essa parte.
 
 **Trazer de volta.** Abra `ferramentas\Barra do Windows\Restaurar.bat` e siga o que aparecer na tela.
 
 ## Explorador novo (adicional)
 
-A Celestia Bar traz um explorador de arquivos próprio, nas cores do seu tema. Ele é **adicional**: vem desligado, e o explorador do Windows continua sendo o padrão até você mudar.
+A Celestia Bar tem um explorador de arquivos próprio, com as cores do seu tema. Ele vem **desligado**, então o do Windows continua funcionando normalmente até você trocar.
 
 1. Abra **Configurações → Explorador**.
 2. Ligue **Abrir no lugar do original**.
 
-Na mesma página dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Um `.zip` comum abre sem nenhum programa extra; `.rar` e `.7z` precisam do WinRAR ou do 7-Zip. Para voltar ao explorador do Windows, desligue **Abrir no lugar do original**.
+Na mesma página dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Arquivo `.zip` comum abre direto. Para `.rar` e `.7z`, você precisa ter o WinRAR ou o 7-Zip. Se não gostar, desligue **Abrir no lugar do original** e o do Windows volta.
 
 ## Tela de login (opcional)
 
 ![A tela de login](imagens/login.jpg)
 
-> **Leia antes.** Esta tela é visual e **protege menos que a do Windows**. Para ela aparecer ao ligar o PC, o Windows passa a entrar sozinho na sua conta e guarda a senha cifrada no PC. Um administrador do computador consegue lê-la. Use só num PC de casa, nunca num do trabalho ou compartilhado.
+> **Leia antes de ligar.** Esta tela é mais bonita, mas **protege menos que a do Windows**. Para ela aparecer ao ligar o PC, o Windows passa a entrar sozinho na sua conta e guarda sua senha cifrada no computador. Quem for administrador do PC consegue ler essa senha. Use só no seu PC de casa, nunca no do trabalho ou num que outras pessoas usam.
 
 ### 1. Usar ao bloquear pela barra
 
@@ -94,15 +111,15 @@ Abra `ferramentas\Tela de login\Desativar.bat`. Se você ficar preso na tela de 
 
 ## Atualizar
 
-A barra confere esta página de tempos em tempos. Quando sai uma versão nova, aparece um botão de atualização na barra e em **Configurações → Geral**. Um clique baixa, confere e troca os arquivos.
+De tempos em tempos a barra olha aqui no GitHub se saiu versão nova. Quando sai, aparece um botão na barra e em **Configurações → Geral**. Clique nele e espere: a barra fecha, atualiza e abre de novo.
 
-- As notas de cada versão, com data e hora, ficam em **Configurações → Geral**.
-- Suas configurações e o arquivo `codigo\Personalizado.cs` são mantidos.
-- Se algo der errado, a versão que você tem continua funcionando.
-- Mudanças que você fez em outros arquivos de `codigo` são trocadas. Uma cópia da versão anterior fica em `registros\antes-da-atualizacao`.
-- Para não procurar versões novas, desligue **Avisar quando sair uma versão nova**.
+- Suas configurações e o arquivo `codigo\Personalizado.cs` não são mexidos.
+- Se der algo errado, você continua com a versão que já tinha.
+- Se você mudou outros arquivos da pasta `codigo`, eles são trocados pelos novos. Os antigos ficam em `registros\antes-da-atualizacao`.
+- O que mudou em cada versão fica em **Configurações → Geral**.
+- Não quer que ela procure? Desligue **Avisar quando sair uma versão nova**.
 
-Para atualizar à mão, baixe o ZIP de novo, copie por cima e abra `Instalar.bat`.
+Para atualizar na mão, baixe o ZIP de novo, copie por cima e abra o `Instalar.bat`.
 
 ## Remover
 
@@ -115,17 +132,19 @@ Para atualizar à mão, baixe o ZIP de novo, copie por cima e abra `Instalar.bat
 
 ## Problemas comuns
 
-**A barra não abre.** Abra `Instalar.bat` de novo e leia a mensagem. O detalhe fica em `registros\compilacao.txt`.
+**A barra não abre.** Abra o `Instalar.bat` de novo e veja o que ele diz. O erro completo fica em `registros\compilacao.txt`.
 
-**O antivírus reclamou.** O programa é montado no seu PC e não tem assinatura digital paga, o que alguns antivírus estranham. O código está todo aqui para conferir.
+**O antivírus reclamou.** Alguns estranham porque o programa é montado no seu PC e não tem assinatura digital, que é paga. Se ficar na dúvida, o código está aqui para você conferir.
 
-**A barra do Windows sumiu e quero de volta.** Abra `ferramentas\Barra do Windows\Restaurar.bat`.
+**Quero a barra do Windows de volta.** Abra `ferramentas\Barra do Windows\Restaurar.bat`.
 
-**Achei um erro.** Abra uma **Issue** nesta página e conte o que aconteceu. O arquivo `registros\erros.txt` ajuda; confira antes se não há nada seu nele, como nomes de pastas.
+**Achei um erro.** Abra uma **Issue** aqui no GitHub e conte o que aconteceu. Se puder, mande junto o `registros\erros.txt`, mas dê uma olhada antes: ele pode ter nomes de pastas suas.
 
 ## Windows 10 e Windows 11
 
-O programa é o mesmo nos dois. No Windows 11, os cantos arredondados das janelas são os do próprio sistema, então essa opção não aparece nas configurações. O suporte ao Windows 11 é novo: se algo ficar fora do lugar, avise em **Issues** com a versão do seu Windows (`Win` + `R`, `winver`).
+É o mesmo programa nos dois. No 11, os cantos arredondados das janelas são os do próprio Windows, por isso essa opção não aparece lá.
+
+O suporte ao Windows 11 é mais recente e foi menos testado. Se algo ficar fora do lugar, abra uma **Issue** e diga qual é a sua versão. Para descobrir, aperte `Win` + `R` e digite `winver`.
 
 ## Pastas
 
@@ -137,22 +156,22 @@ O programa é o mesmo nos dois. No Windows 11, os cantos arredondados das janela
 | `ferramentas\Tela de login` | Ligar ou desligar a tela de login ao iniciar o PC |
 | `ferramentas\Otimizacao do PC` | Ajustes opcionais de desempenho, com como desfazer |
 
-Quem vem de uma versão antiga não precisa mover nada: a barra leva os arquivos para as pastas novas sozinha e guarda os originais em `registros\antes-da-organizacao`.
+Se você já usava uma versão antiga, não precisa mover nada. A barra passa os arquivos para as pastas novas e guarda os originais em `registros\antes-da-organizacao`.
 
-Ao usar, o programa cria `config.json` (suas configurações), `registros` (erros e desempenho) e `visuais` (visuais salvos). Eles ficam só no seu PC.
+Com o uso, aparecem também o `config.json` (suas configurações), a pasta `registros` (erros e desempenho) e a pasta `visuais` (os visuais que você salvou). Isso tudo fica só no seu PC.
 
 ## Privacidade
 
-Não há conta nem coleta de dados. O programa só acessa a internet para:
+Você não cria conta e a barra não coleta seus dados. Ela só usa a internet para buscar:
 
 - versões novas: esta página do GitHub
 - clima: [Open-Meteo](https://open-meteo.com), com a cidade que você escolher
 - notícias: Google Notícias e G1
 - capa das músicas: Apple iTunes e YouTube, com o título da música que está tocando
-- ícones de sites e pesquisas que você fizer: Google
+- ícones de sites e as pesquisas que você fizer: Google
 
 ## Licença
 
-[GPL 3](LICENSE). Você pode usar, mudar e distribuir, desde que as versões modificadas que distribuir continuem com o código aberto e a mesma licença.
+[GPL 3](LICENSE). Pode usar, mudar e passar para frente. Se distribuir uma versão modificada, ela precisa continuar com o código aberto e com a mesma licença.
 
 A fonte [Rubik](https://github.com/googlefonts/rubik) usa a licença SIL Open Font 1.1.
