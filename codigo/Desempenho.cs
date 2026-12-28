@@ -59,9 +59,16 @@ namespace BarraLateral
         [DllImport("kernel32.dll")] static extern bool HeapSetInformation(IntPtr h, int c, ref HOR i, IntPtr t); // devolve ao Windows o que as reservas internas guardam sem usar
         public static double Parado { get { ULTIMO u = new ULTIMO(); u.tam = 8; return GetLastInputInfo(ref u) ? unchecked((uint)Environment.TickCount - u.quando) / 1000.0 : 0; } }
         public const int TETO = 135; static long pisoMb; public static int MB;
-        // Confere de minuto em minuto; so age se a memoria cresceu de verdade desde a ultima limpeza
-        static void Conferir() { using (Process p = Process.GetCurrentProcess()) MB = (int)(p.PrivateMemorySize64 / 1048576); if (MB > TETO && MB > pisoMb + 5) Recolher(); }
+        // Confere de tempos em tempos; so age se a memoria cresceu de verdade desde a ultima limpeza. Muito alta, ja solta o que da sem parar a tela, mesmo com a pessoa mexendo
+        static void Conferir() { using (Process p = Process.GetCurrentProcess()) MB = (int)(p.PrivateMemorySize64 / 1048576); if (MB > TETO && MB > pisoMb + 5) { Recolher(); if (MB > TETO + 7) GC.Collect(2, GCCollectionMode.Forced, false); } }
          public static Action Soltos; public static int Recolhidas, PiorRecolha; static Timer recolhe; static DateTime pedida = DateTime.MaxValue; static DateTime ultima = DateTime.MinValue; static bool folga;
+        // Antes de montar uma pagina das configuracoes: solta a anterior se a memoria ja esta alta, e pede a limpeza completa para quando a pessoa parar.
+        // Passear por muitas paginas seguidas nao acumula
+        static DateTime folgou = DateTime.MinValue; public static int Folgas;
+        public static void Folgar()
+        {
+            try { using (Process p = Process.GetCurrentProcess()) MB = (int)(p.PrivateMemorySize64 / 1048576); if (MB <= TETO - 7 || (DateTime.Now - folgou).TotalSeconds < 3) return; folgou = DateTime.Now; Folgas++; GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); Recolher(); } catch (InvalidOperationException) { }
+        }
         // Algo grande acabou de fechar ou de ser trocado: devolve a memoria assim que a pessoa parar de mexer
         public static void Recolher() { lock (NUNCA) { if (recolhe == null) recolhe = new Timer(delegate { Tentar(); }); pedida = DateTime.Now; recolhe.Change((int)Math.Max(2500, 15000 - (DateTime.Now - ultima).TotalMilliseconds), -1); } }
         static void Tentar()
@@ -123,7 +130,7 @@ namespace BarraLateral
                 Medidor.Fio("protecao"); long p0, n0, u0, p1, n1, u1; GetSystemTimes(out p0, out n0, out u0); int alta = 0, baixa = 0, giro = 0;
                 while (!sair)
                 {
-                    if (acabou.WaitOne(2000)) break; if (++giro % 30 == 0) try { Conferir(); } catch (Exception) { }
+                    if (acabou.WaitOne(2000)) break; if (++giro % 10 == 0) try { Conferir(); } catch (Exception) { }
                     try
                     {
                         GetSystemTimes(out p1, out n1, out u1); double tudo = n1 - n0 + u1 - u0, livre = p1 - p0; p0 = p1; n0 = n1; u0 = u1; Cpu = tudo <= 0 ? 0 : (int)(100 - livre * 100 / tudo); MEM m = new MEM(); m.tam = 64; if (GlobalMemoryStatusEx(ref m)) Ram = (int)m.uso;

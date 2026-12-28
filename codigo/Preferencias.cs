@@ -36,9 +36,9 @@ namespace BarraLateral
         [DataMember] public int BarraRelogio;           // 0 data e hora, 1 so a hora, 2 so a data
         [DataMember] public int BarraMarca;             // aplicativo aberto: ver Barra.Marcas
         [DataMember] public bool BarraRotulo;           // a palavra Desktop
-        [DataMember] public int AnimIcone;              // mouse no icone: 0 lupa, 1 subir, 2 os dois
+        [DataMember] public int AnimIcone;              // mouse no icone: 0 lupa, 1 subir, 2 os dois, 3 crescer sozinho, 4 afundar
         [DataMember] public int AnimEntrada;            // como os paineis entram: ver Voo.Entradas
-        [DataMember] public int AnimAbrir;              // ao abrir um programa: 0 pular, 1 balancar, 2 pulsar
+        [DataMember] public int AnimAbrir;              // ao abrir um programa: 0 pular, 1 balancar, 2 pulsar, 3 virar, 4 tremer, 5 saltitar
         [DataMember] public string MinhaCor;            // base do tema Minhas cores
         [DataMember] public string MinhaCor2;           // e o destaque dele; vazio: a mesma cor
         [DataMember] public bool MusicaWeb;             // confirma musicas e busca capas num catalogo da internet
@@ -46,6 +46,9 @@ namespace BarraLateral
         [DataMember] public List<WidgetConf> Widgets;
         [DataMember] public bool Placa;                 // janelas opacas desenhadas pela placa de video; gasta bem mais memoria
         [DataMember] public int Cor;
+        [DataMember] public int LogoCor;               // icone do menu: 0 cores originais, 1 a do tema, 2 a escolhida
+        [DataMember] public int LogoFundo;             // 0 sem fundo, 1 circulo, 2 quadrado, 3 anel, 4 moldura
+        [DataMember] public int LogoGesto;             // o que ele faz com o mouse em cima, ver MarcasDoMenu.Gestos
         [DataMember] public int Logo;
         [DataMember] public string IconeMenu;
         [DataMember] public int Curva;
@@ -89,6 +92,11 @@ namespace BarraLateral
         [DataMember] public int NoticiasFonte;
         [DataMember] public string NoticiasUrl;
         [DataMember] public string Boneco;
+        [DataMember] public string Mascote;            // quem danca com a musica; vazio: a capivara
+        [DataMember] public int TopoTema;              // cores so do painel rapido: 0 as da barra, n o tema n - 1
+        [DataMember] public int TopoFundo;             // desenho de fundo do painel rapido (TemasDoPainel.Fundos)
+        [DataMember] public bool SemBalao;             // true: nada de balao com o nome ao passar o mouse na barra
+        [DataMember] public bool SomFora;              // true: nao ouvir o som para descobrir se e musica
         [DataMember] public int OpacBarra;
         [DataMember] public int OpacPaineis;
         [DataMember] public List<Opaco> Opacos;
@@ -99,7 +107,7 @@ namespace BarraLateral
         [DataMember] public string Fonte;
         [DataMember] public double[] MinhaCurva;
         [DataMember] public bool Moldura;
-        [DataMember] public int MolduraModo;            // 0 onda, 1 borda inteira, 2 parada
+        [DataMember] public int MolduraModo;            // ver Moldura.Modos
         [DataMember] public bool MolduraLinha;
         [DataMember] public bool MolduraBarra;          // a onda tambem segue o mouse no lado da barra
         [DataMember] public bool AnimLupa;
@@ -138,6 +146,11 @@ namespace BarraLateral
         [DataMember] public bool SetaTudo;              // a setinha mostra tambem os icones que o Windows deixa a vista
         [DataMember] public bool BuscaCheia, BuscaSemBorda; // o atalho da busca vale em tela cheia, e em tela cheia sem borda
         [DataMember] public bool PapelConvive;          // sai da frente do Wallpaper Engine e parecidos
+        [DataMember] public bool PapelAcorda;           // pede ao Wallpaper Engine para continuar quando a animacao nao volta
+        [DataMember] public int OpacConfig;             // opacidade so do programa de configuracoes
+        [DataMember] public int OpacMenu;               // opacidade dos menus do botao direito
+        [DataMember] public int MolduraLinhaTipo;       // 0 ao passar o mouse, 1 sempre acesa, 2 em degrade, 3 arco-iris
+        [DataMember] public string VersaoVista;         // ultima versao que ja mostrou as novidades
         [DataMember] public bool ArqNovo, ArqExtrair, ArqZoom, ArqFotos; // o explorador novo e cada recurso dele
         [DataMember] public bool CurvaJanela, CurvaMax, CurvaCheia;
         [DataMember] public double BuscaX, BuscaY;      // lugar da busca, de 0 a 1 da tela; negativo: o de sempre
@@ -152,7 +165,7 @@ namespace BarraLateral
             Login = new LoginConf(); Duracao = 600; Animar = true; Cantos = true; Ocultos = new List<string>(); Fixados = new List<Fixado>();
             Destaque = -1; EstadoOriginal = -1; IniciarComWindows = true; Fundo = true; Relogio = true; RelogioTamanho = 100; RelogioAltura = 10; MosaicoVao = 10; MosaicoAnimar = true; MosaicoFora = new List<string>();
             Blocos = new List<string>(BLOCOS); BandejaOrdem = new List<string>(BANDEJA); Previas = true; TopoLigado = true; TopoPos = 50; TopoEspera = 160; OpacBarra = 100; OpacPaineis = 100; Opacos = new List<Opaco>();
-            Numeros = new List<Num>(); CoresMinhas = new List<CorMinha>(); Botoes = new List<BotaoMeu>(); MinhaCurva = new[] { .2, .9, .2, 1.08 }; Moldura = true; MolduraLinha = MolduraBarra = true; AnimLupa = AnimCascata = AnimPulo = true; RelogioLado = 50; RelogioData = true; RelogioPeso = 800; RelogioOpac = 100; MenuDesk = true; Novidades = true; ArqExtensoes = SetaTudo = PapelConvive = ArqNovo = ArqExtrair = ArqZoom = ArqFotos = true; ArqPastaTema = true; ArqFavoritos = new List<string>();
+            Numeros = new List<Num>(); CoresMinhas = new List<CorMinha>(); Botoes = new List<BotaoMeu>(); MinhaCurva = new[] { .2, .9, .2, 1.08 }; Moldura = true; MolduraLinha = MolduraBarra = true; AnimLupa = AnimCascata = AnimPulo = true; RelogioLado = 50; RelogioData = true; RelogioPeso = 800; RelogioOpac = 100; MenuDesk = true; Novidades = true; ArqExtensoes = SetaTudo = PapelConvive = PapelAcorda = ArqNovo = ArqExtrair = ArqZoom = ArqFotos = true; ArqPastaTema = true; ArqFavoritos = new List<string>();
             BuscaFora = new List<string>(); Protecao = Rapida = true; MusicaWeb = WidgetsLigados = SepAuto = true; Widgets = new List<WidgetConf>(); MinhaCor = "#7aa2ff"; Lado = -1; BarraFundo = BarraRotulo = true; TopoArrasto = RespeitaBarra = CurvaJanela = CurvaMax = true; BuscaX = BuscaY = -1; Usos = new List<Num>(); AltTab = WinTab = CantosApps = true; CantosFora = new List<string>();
         }
         public static readonly string[] BLOCOS = { "menu", "areas", "novo", "espaco", "apps", "hora", "bandeja", "energia", "desktop" }, BANDEJA = { "esp", "mos", "vol", "mic", "ling", "rede", "bt", "bat", "config" };
@@ -165,7 +178,7 @@ namespace BarraLateral
             if (Blocos == null || Blocos.Count == 0) Blocos = new List<string>(BLOCOS); if (BandejaOrdem == null) BandejaOrdem = new List<string>(BANDEJA); foreach (string b in BANDEJA) if (!BandejaOrdem.Contains(b)) BandejaOrdem.Add(b);
             if (Ocultos.Remove("hora")) Blocos.Remove("hora"); // na versao 3 a hora se escondia por outra lista
             if (Lado < 0 || Lado > 3) { Lado = Direita ? 2 : 0; if (TopoBorda == 2 && !Direita) TopoBorda = 3; } Direita = Lado == 2; // vindo da versao 9, tudo fica no mesmo lugar
-            Duracao = Math.Max(150, Math.Min(1500, Duracao)); OpacBarra = Math.Max(30, Math.Min(100, OpacBarra)); OpacPaineis = Math.Max(30, Math.Min(100, OpacPaineis));
+            Duracao = Math.Max(150, Math.Min(1500, Duracao)); OpacBarra = Math.Max(30, Math.Min(100, OpacBarra)); OpacPaineis = Math.Max(30, Math.Min(100, OpacPaineis)); OpacConfig = OpacConfig == 0 ? OpacPaineis : Math.Max(30, Math.Min(100, OpacConfig)); OpacMenu = OpacMenu == 0 ? Math.Max(80, OpacPaineis) : Math.Max(30, Math.Min(100, OpacMenu)); // ate a 11.4 as duas eram uma so
         }
 
         static readonly string arq = Path.Combine(Registro.Pasta, "config.json");
@@ -206,7 +219,9 @@ namespace BarraLateral
         {
             try
             {
-                string n = arq + ".novo"; Escrever(n, b); bool feito = false; if (File.Exists(arq)) try { File.Replace(n, arq, arq + ".copia", true); feito = true; } catch (Exception) { } if (!feito) { Escrever(arq, b); File.Delete(n); }
+                string n = arq + ".novo"; Escrever(n, b);
+                // um antivirus ou um programa de copia pode segurar o arquivo por um instante: tenta de novo antes de desistir
+                for (int i = 0; ; i++) try { if (File.Exists(arq)) File.Replace(n, arq, arq + ".copia", true); else File.Move(n, arq); break; } catch (Exception) { if (i < 5) { System.Threading.Thread.Sleep(120); continue; } Escrever(arq, b); File.Delete(n); break; }
                 try { Directory.CreateDirectory(Path.GetDirectoryName(reserva)); Escrever(reserva, b); } catch (Exception) { }
             }
             catch (Exception e) { Registro.Erro("salvar config", e); }

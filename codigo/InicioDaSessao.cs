@@ -27,7 +27,7 @@ namespace BarraLateral
             try
             {
                 LoginConf l = Tema.C.Login; if (!l.Ligada || !l.AoLigar || !TelaLogin.WindowsPula || Sistema.Programa.Contains(",") || !Padrao()) return; // virgula separa programas nesse valor
-                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(CHAVE)) { string s = k.GetValue("Shell") as string; if (string.IsNullOrEmpty(s) || Nosso(s)) k.SetValue("Shell", "\"" + Sistema.Programa + "\" " + ARG); }
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(CHAVE)) { string s = k.GetValue("Shell") as string; if (string.IsNullOrEmpty(s) || Nosso(s)) { k.SetValue("Shell", "\"" + Sistema.Programa + "\" " + ARG); k.Flush(); TelaLogin.Anotar("sessao terminando: a tela de login abre antes da area de trabalho na proxima entrada"); } }
             }
             catch (Exception e) { Registro.Erro("preparar a entrada", e); }
         }

@@ -13,17 +13,34 @@ Ela é grátis e o código está todo aqui. Você baixa a pasta, abre um arquivo
 - Barra em qualquer lado da tela, com os ícones na ordem que você quiser.
 - Busca de programas, arquivos e contas com `Ctrl` + `Espaço`.
 - Prévia das janelas quando você passa o mouse no ícone.
-- 10 widgets para a área de trabalho: dois relógios, clima, música, desempenho, calendário, nota, foto, contagem para uma data e cronômetro de foco.
+- 20 widgets para a área de trabalho, como relógio, clima, música, calendário, tarefas, notícias, relógio mundial e fase da lua.
+- 11 mascotes que dançam quando toca música.
+- 57 ícones para o botão do menu, com marcas do Windows, do Linux e desenhos modernos.
 - Temas, cores, bordas e animações para mexer à vontade.
 - Dá para usar junto com o Wallpaper Engine.
-- Um explorador de arquivos e uma tela de login próprios, os dois desligados até você querer usar.
+- Um explorador de arquivos próprio, que só é usado se você ligar.
+- Uma tela de login própria, com aviso do que muda na segurança.
 
-## O que mudou na 11.4
+![Os 11 mascotes](imagens/mascotes.jpg)
 
-- Os widgets não somem mais quando você volta para a área de trabalho.
-- O X da prévia agora fecha programas pesados. Se algum travar, dá para forçar.
-- O papel de parede animado não some mais quando o Wallpaper Engine troca de imagem, e ele também pode ser o fundo da tela de login.
-- As configurações foram reorganizadas por assunto. O que você já tinha ajustado continua igual.
+![Alguns dos widgets](imagens/widgets.jpg)
+
+## O que mudou na 11.5
+
+**Novo**
+- Mais 10 mascotes, 10 widgets, 30 temas e os 57 ícones do menu.
+- Temas só para o painel rápido, mais bordas e mais animações.
+- Controle de transparência separado para o menu do botão direito e para as configurações.
+- Dá para desligar o balão de texto que aparece ao passar o mouse na barra.
+
+**Corrigido**
+- Clicar na prévia abre o programa certo.
+- O papel de parede do Wallpaper Engine volta a se mexer depois de muito tempo com uma janela maximizada.
+- A setinha dos apps em segundo plano abre na hora.
+- A partir desta versão, os botões novos funcionam logo depois de atualizar, sem precisar reiniciar a barra.
+- A barra aparece mais rápido quando você liga o PC e volta sozinha se fechar por erro.
+
+A lista completa fica em **Configurações → Início**.
 
 ## Instalar
 
@@ -56,11 +73,15 @@ Para abrir as **configurações**, clique com o botão direito num espaço vazio
 | Mostrar a área de trabalho | Clique no ponto do fim da barra |
 | Abrir o menu original da área de trabalho | `Shift` + botão direito |
 
+Para trocar o ícone do menu, vá em **Configurações → Barra → Ícone**:
+
+![Os ícones do menu](imagens/icones.jpg)
+
 ## Esconder a barra do Windows
 
 Dá para fazer de dois jeitos, e nos dois você consegue voltar atrás.
 
-**Esconder.** Em **Configurações → Geral → Barra do Windows**, ligue **Esconder a barra do Windows**. Se a Celestia Bar fechar, a barra original volta sozinha. Comece por este.
+**Esconder.** Em **Configurações → Início → Barra do Windows**, ligue **Esconder a barra do Windows**. Se a Celestia Bar fechar, a barra original volta sozinha. Comece por este.
 
 **Tirar de vez.** Abra `ferramentas\Barra do Windows\Remover.bat`. Aqui a barra original não volta nem se a Celestia Bar fechar. O script também pede permissão de administrador para a Celestia Bar abrir mais rápido junto com o Windows. Se não quiser, é só recusar essa parte.
 
@@ -83,7 +104,7 @@ Na mesma página dá para ligar ou desligar a extração de arquivos, o zoom das
 
 ### 1. Usar ao bloquear pela barra
 
-1. Abra **Configurações → Tela de login** e ligue **Usar esta tela ao bloquear pela barra**.
+1. Abra **Configurações → Tela de login** e veja se **Usar esta tela ao bloquear pela barra** está ligado. Ele já vem assim e só vale para o botão de bloquear da barra. Se não quiser, desligue.
 2. Em **Como desbloquear**, escolha:
    - **Senha do Windows:** a senha da sua conta, conferida pelo próprio Windows e nunca guardada pela barra.
    - **PIN da barra:** um PIN só desta tela, criado ali mesmo.
@@ -111,12 +132,12 @@ Abra `ferramentas\Tela de login\Desativar.bat`. Se você ficar preso na tela de 
 
 ## Atualizar
 
-De tempos em tempos a barra olha aqui no GitHub se saiu versão nova. Quando sai, aparece um botão na barra e em **Configurações → Geral**. Clique nele e espere: a barra fecha, atualiza e abre de novo.
+De tempos em tempos a barra olha aqui no GitHub se saiu versão nova. Quando sai, aparece um botão na barra e em **Configurações → Início**. Clique nele e espere: a barra fecha, atualiza e abre de novo.
 
 - Suas configurações e o arquivo `codigo\Personalizado.cs` não são mexidos.
 - Se der algo errado, você continua com a versão que já tinha.
 - Se você mudou outros arquivos da pasta `codigo`, eles são trocados pelos novos. Os antigos ficam em `registros\antes-da-atualizacao`.
-- O que mudou em cada versão fica em **Configurações → Geral**.
+- O que mudou em cada versão fica em **Configurações → Início**.
 - Não quer que ela procure? Desligue **Avisar quando sair uma versão nova**.
 
 Para atualizar na mão, baixe o ZIP de novo, copie por cima e abra o `Instalar.bat`.
@@ -127,7 +148,7 @@ Para atualizar na mão, baixe o ZIP de novo, copie por cima e abra o `Instalar.b
 2. Se usou a otimização, abra `ferramentas\Otimizacao do PC\Desfazer.bat`.
 3. Abra `ferramentas\Barra do Windows\Restaurar.bat`.
 4. Em **Configurações → Explorador**, desligue **Abrir no lugar do original**, se estiver ligado.
-5. Em **Configurações → Geral**, desligue **Abrir a barra quando o PC ligar**. Depois abra `Encerrar.bat`.
+5. Em **Configurações → Início**, desligue **Abrir a barra quando o PC ligar**. Depois abra `Encerrar.bat`.
 6. Apague a pasta do programa e a pasta `%LOCALAPPDATA%\BarraLateral`.
 
 ## Problemas comuns
@@ -167,7 +188,7 @@ Você não cria conta e a barra não coleta seus dados. Ela só usa a internet p
 - versões novas: esta página do GitHub
 - clima: [Open-Meteo](https://open-meteo.com), com a cidade que você escolher
 - notícias: Google Notícias e G1
-- capa das músicas: Apple iTunes e YouTube, com o título da música que está tocando
+- músicas: Apple iTunes e YouTube, com o título do que está tocando, para achar a capa e saber se o vídeo é música
 - ícones de sites e as pesquisas que você fizer: Google
 
 ## Licença

@@ -136,11 +136,33 @@ namespace BarraLateral
             try { StringBuilder s = new StringBuilder(1024); uint n = 1024; return Nat.QueryFullProcessImageName(p, 0, s, ref n) ? Path.GetFileName(s.ToString()).ToLowerInvariant() : null; } finally { Nat.CloseHandle(p); }
         }
 
-        // Pede na hora e confere depois: ha programas que recusam o primeiro pedido, e ai a janela so piscaria sem abrir
+        [StructLayout(LayoutKind.Sequential)] struct LUGAR { public int Tam, Flags, Mostra; public POINT Min, Max; public RECT Normal; }
+        [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref LUGAR l);
+        // Como tirar a janela da barra. Pedir "restaurar" duas vezes a uma janela maximizada faz ela encolher e mostrar o programa de tras;
+        // pedir "maximizar" (ou restaurar uma que ja era normal) pode repetir a vontade
+        static int Volta(IntPtr h) { LUGAR l = new LUGAR(); l.Tam = Marshal.SizeOf(typeof(LUGAR)); return GetWindowPlacement(h, ref l) && (l.Flags & 2) != 0 ? 3 : 9; }
+        // Pede na hora e confere depois: ha programas que recusam o primeiro pedido, ou que demoram a responder
         public static void Ativar(IntPtr h)
         {
-            Interlocked.Increment(ref ordemForca); int meu = ordemForca; IntPtr a = Alvo(h); if (NatJ.IsIconic(h)) NatJ.ShowWindowAsync(h, 9); NatJ.SetForegroundWindow(a);
-            ThreadPool.QueueUserWorkItem(delegate { for (int i = 0; i < 15; i++) { if (meu != ordemForca || Nat.GetForegroundWindow() == a && !NatJ.IsIconic(h)) return; Thread.Sleep(10); } Forcar(h); });
+            int meu = Interlocked.Increment(ref ordemForca); IntPtr antes = Nat.GetForegroundWindow(); bool aceitou = Pedir(h);
+            ThreadPool.QueueUserWorkItem(delegate { try { Firmar(h, meu, antes, aceitou, 150); } catch (Exception e) { Registro.Erro("trazer janela", e); } });
+        }
+        // false: o Windows nao deixou, porque o programa roda como administrador
+        static bool Pedir(IntPtr h) { bool ok = true; if (NatJ.IsIconic(h)) ok = NatJ.ShowWindowAsync(h, Volta(h)); NatJ.SetForegroundWindow(Alvo(h)); return ok; }
+        // Fora do fio da tela, espera a janela chegar a frente e insiste uma vez de cada jeito. Desiste se a pessoa foi para outro programa
+        static void Firmar(IntPtr h, int meu, IntPtr antes, bool aceitou, int paciencia)
+        {
+            Stopwatch r = Stopwatch.StartNew(); bool tecla = false, troca = false; uint dona, outra; Nat.GetWindowThreadProcessId(h, out dona);
+            while (r.ElapsedMilliseconds < 5000)
+            {
+                if (meu != ordemForca || !NatJ.IsWindow(h)) return; long t = r.ElapsedMilliseconds; IntPtr a = Alvo(h), f = Nat.GetForegroundWindow(); bool min = NatJ.IsIconic(h);
+                if (f == a && !min) { Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013); return; } // na frente e por cima
+                if (t > 400 && f != IntPtr.Zero && f != antes && f != a && f != h) { Nat.GetWindowThreadProcessId(f, out outra); if (outra != EU && outra != dona) return; }
+                if (min) { if (!troca && (!aceitou || t > 1500 && !NatJ.IsHungAppWindow(h))) { troca = true; NatJ.SwitchToThisWindow(h, true); } }
+                else if (!tecla && t >= paciencia) { tecla = true; Nat.Teclas(0xE8); NatJ.SetForegroundWindow(a); } // ser o ultimo a mexer no teclado da direito de ir para a frente
+                else if (!troca && t >= paciencia + 150) { troca = true; NatJ.SwitchToThisWindow(a, true); Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013); }
+                Thread.Sleep(t < 400 ? 10 : 40);
+            }
         }
         // Com uma pergunta aberta (salvar, abrir, aviso), a janela principal nao aceita o foco: quem deve vir e a pergunta
         static IntPtr Alvo(IntPtr h) { if (NatJ.IsWindowEnabled(h)) return h; IntPtr p = NatJ.GetLastActivePopup(h); return p != IntPtr.Zero && p != h && Nat.IsWindowVisible(p) ? p : h; }
@@ -149,12 +171,7 @@ namespace BarraLateral
         static int ordemForca;
         public static void Forcar(IntPtr h)
         {
-            int meu = Interlocked.Increment(ref ordemForca); ThreadPool.QueueUserWorkItem(delegate
-            {
-                IntPtr a = Alvo(h); if (NatJ.IsIconic(h)) NatJ.ShowWindowAsync(h, 9); else if (Nat.GetForegroundWindow() == a) return; Nat.Teclas(0xE8); NatJ.SetForegroundWindow(a);
-                for (int i = 0; i < 12; i++) { if (meu != ordemForca) return; if (Nat.GetForegroundWindow() == a && !NatJ.IsIconic(h)) { Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013); return; } Thread.Sleep(10); }
-                NatJ.SwitchToThisWindow(NatJ.IsIconic(h) ? h : a, true); Nat.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x4013);
-            });
+            int meu = Interlocked.Increment(ref ordemForca); ThreadPool.QueueUserWorkItem(delegate { try { IntPtr antes = Nat.GetForegroundWindow(); Nat.Teclas(0xE8); Firmar(h, meu, antes, Pedir(h), 120); } catch (Exception e) { Registro.Erro("trazer janela", e); } });
         }
         static readonly HashSet<string> CAPTURAS = new HashSet<string> { "explorer.exe", "screenclippinghost.exe", "snippingtool.exe", "screensketch.exe", "sharex.exe", "lightshot.exe", "greenshot.exe", "barralateral.exe", "celestiabar.exe", "searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe", "shellhost.exe", "textinputhost.exe", "applicationframehost.exe" };
         // Ha um programa em tela cheia agora? Quem decide e a janela em uso; so quando ela nao diz nada (a barra, um aviso do Windows) valem as que estao por cima.

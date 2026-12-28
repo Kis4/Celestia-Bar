@@ -33,11 +33,18 @@ namespace BarraLateral
         {
             if (Interlocked.Exchange(ref indo, 1) == 1) return; tentou = DateTime.Now; try
             {
-                VersaoNova v = Web.Json<VersaoNova>(Web.Baixar(BASE + "main/versao.json?" + DateTime.UtcNow.Ticks / 600000000)); Version n = Numero(v.versao); Vista = DateTime.Now; Erro = null;
-                achada = n != null && n > Minha && v.arquivos != null && v.arquivos.Length > 0 && Marca(v.marca) ? v : null;
+                Consultar();
             }
-            catch (Exception e) { Erro = e is System.Net.WebException ? Web.Motivo(e, "atualizações") : "Não consegui ler a resposta."; } finally { indo = 0; } Action a = avisar; if (a != null) a();
+            catch (Exception e) { Erro = e is System.Net.WebException ? Motivo(e) : "Não consegui ler a resposta do GitHub. Tente de novo daqui a pouco."; } finally { indo = 0; } Action a = avisar; if (a != null) a();
         }
+        public static string Motivo(Exception e) { return Web.Motivo(e, "a atualização").Replace("Tento de novo na próxima vez que o painel abrir.", "Tente de novo daqui a pouco."); }
+        static void Consultar()
+        {
+            VersaoNova v = Web.Json<VersaoNova>(Web.Baixar(BASE + "main/versao.json?" + DateTime.UtcNow.Ticks / 600000000)); Version n = Numero(v.versao); Vista = DateTime.Now; Erro = null;
+            achada = n != null && n > Minha && v.arquivos != null && v.arquivos.Length > 0 && Marca(v.marca) ? v : null;
+        }
+        // Logo antes de baixar: a versao achada horas atras pode ter sido corrigida ou retirada. Sem resposta, vale a que ja se conhecia
+        static void Renovar() { try { Consultar(); } catch (Exception e) { Registro.Erro("conferir a versao antes de baixar", e); } }
         static bool Marca(string m) { if (string.IsNullOrEmpty(m) || m.Length > 40) return false; foreach (char c in m) if (!char.IsLetterOrDigit(c) && c != '.' && c != '-') return false; return true; }
 
         // So entra na pasta do programa, e nunca por cima do que e da pessoa
@@ -52,22 +59,23 @@ namespace BarraLateral
         // Baixa e confere tudo antes de trocar o primeiro arquivo. Devolve onde ficou guardado o que foi trocado
         public static Dictionary<string, string> Baixar(string pasta)
         {
-            VersaoNova v = achada; Dictionary<string, byte[]> novos = new Dictionary<string, byte[]>(); HashSet<string> fica = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "personalizado.cs" };
+            Renovar(); VersaoNova v = achada; if (v == null) throw new InvalidOperationException("Essa versão foi retirada, e você já tem a mais nova."); Dictionary<string, byte[]> novos = new Dictionary<string, byte[]>(); HashSet<string> fica = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "personalizado.cs" };
             foreach (ArquivoNovo a in v.arquivos)
             {
                 if (a.caminho != null && a.caminho.StartsWith("codigo/")) fica.Add(a.caminho.Substring(7)); if (!Pode(a.caminho)) continue; string aqui = Path.Combine(pasta, a.caminho.Replace('/', '\\')); if (!Oficial && File.Exists(aqui) && a.caminho.StartsWith("recursos/paisagem", StringComparison.OrdinalIgnoreCase)) continue; if (File.Exists(aqui) && Resumo(File.ReadAllBytes(aqui)) == a.sha256) continue;
-                byte[] b = null; for (int i = 0; b == null; i++) try { b = Web.Baixar(Endereco(v.marca, a.caminho)); } catch (System.Net.WebException) { if (i >= 2) throw; Thread.Sleep(1500); }
+                byte[] b = null; for (int i = 0; b == null; i++) try { b = Web.Baixar(Endereco(v.marca, a.caminho)); if (i < 2 && Resumo(b) != a.sha256) { b = null; Thread.Sleep(1500); } } catch (Exception e) { if (i >= 2 || !(e is System.Net.WebException || e is IOException)) throw; Thread.Sleep(1500); } // a internet pode cair no meio
                 if (Resumo(b) != a.sha256) throw new InvalidDataException("O arquivo " + a.caminho + " chegou diferente do publicado. Nada foi mudado; tente de novo mais tarde."); novos[a.caminho] = b;
             }
-            string guarda = Path.Combine(Registro.Diario, "antes-da-atualizacao"); if (Directory.Exists(guarda)) Directory.Delete(guarda, true); Directory.CreateDirectory(guarda); Dictionary<string, string> r = new Dictionary<string, string>(); int k = 0;
+            string guarda = Path.Combine(Registro.Diario, "antes-da-atualizacao"); if (Directory.Exists(guarda)) { foreach (string f in Directory.GetFiles(guarda)) Soltar(f); Directory.Delete(guarda, true); } Directory.CreateDirectory(guarda); Dictionary<string, string> r = new Dictionary<string, string>(); int k = 0;
             try
             {
-                foreach (KeyValuePair<string, byte[]> n in novos) { string aqui = Path.Combine(pasta, n.Key.Replace('/', '\\')), la = null; Directory.CreateDirectory(Path.GetDirectoryName(aqui)); if (File.Exists(aqui)) { la = Path.Combine(guarda, k++ + ".antes"); File.Copy(aqui, la); } r[aqui] = la; File.WriteAllBytes(aqui, n.Value); }
-                foreach (string f in Directory.GetFiles(Path.Combine(pasta, "codigo"), "*.cs")) if (!fica.Contains(Path.GetFileName(f))) { string la = Path.Combine(guarda, k++ + ".antes"); File.Copy(f, la); r[f] = la; File.Delete(f); } // um arquivo que saiu do programa atrapalharia a montagem
+                foreach (KeyValuePair<string, byte[]> n in novos) { string aqui = Path.Combine(pasta, n.Key.Replace('/', '\\')), la = null; Directory.CreateDirectory(Path.GetDirectoryName(aqui)); if (File.Exists(aqui)) { la = Path.Combine(guarda, k++ + ".antes"); File.Copy(aqui, la); Soltar(la); } r[aqui] = la; Soltar(aqui); File.WriteAllBytes(aqui, n.Value); }
+                foreach (string f in Directory.GetFiles(Path.Combine(pasta, "codigo"), "*.cs")) if (!fica.Contains(Path.GetFileName(f))) { string la = Path.Combine(guarda, k++ + ".antes"); File.Copy(f, la); Soltar(la); r[f] = la; Soltar(f); File.Delete(f); } // um arquivo que saiu do programa atrapalharia a montagem
             }
-            catch (Exception) { Desfazer(pasta, r); throw; }
+            catch (Exception) { try { Desfazer(pasta, r); } catch (Exception x) { Registro.Erro("desfazer atualizacao", x); } throw; }
             return r;
         }
-        public static void Desfazer(string pasta, Dictionary<string, string> r) { foreach (KeyValuePair<string, string> x in r) if (x.Value == null) File.Delete(x.Key); else File.Copy(x.Value, x.Key, true); }
+        public static void Desfazer(string pasta, Dictionary<string, string> r) { Exception falhou = null; foreach (KeyValuePair<string, string> x in r) try { if (x.Value == null) File.Delete(x.Key); else { Soltar(x.Key); File.Copy(x.Value, x.Key, true); } } catch (Exception e) { falhou = e; } if (falhou != null) throw falhou; } // um arquivo preso nao impede de devolver os outros
+        static void Soltar(string f) { if (File.Exists(f) && (File.GetAttributes(f) & FileAttributes.ReadOnly) != 0) File.SetAttributes(f, FileAttributes.Normal); }
     }
 }

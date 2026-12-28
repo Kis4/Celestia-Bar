@@ -41,8 +41,16 @@ namespace BarraLateral
         protected override double EaseInCore(double x) { return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.Exp(-7.2 * x) * Math.Cos(9.4 * x) * (1 - x * x * x); }
     }
 
+    // Chega e quica no lugar, cada vez mais baixo
+    public class Quique : EasingFunctionBase
+    {
+        public Quique() { EasingMode = EasingMode.EaseIn; }
+        protected override Freezable CreateInstanceCore() { return new Quique(); }
+        protected override double EaseInCore(double x) { if (x <= 0) return 0; if (x >= 1) return 1; const double n = 7.5625, d = 2.75; if (x < 1 / d) return n * x * x; if (x < 2 / d) { x -= 1.5 / d; return n * x * x + .75; } if (x < 2.5 / d) { x -= 2.25 / d; return n * x * x + .9375; } x -= 2.625 / d; return n * x * x + .984375; }
+    }
+
     // Todas as cores de um tema
-    public class Paleta { public Color Fundo, Pilula, Alto, Tinta, Fraca, Apagada, Ac, On, Perigo; }
+    public class Paleta { public Color Fundo, Pilula, Alto, Tinta, Fraca, Apagada, Ac, On, Perigo, Sombra; }
 
     public static class Tema
     {
@@ -52,12 +60,14 @@ namespace BarraLateral
         public static readonly string[][] Cores = {
             new[]{"#ffb4a8","#3b1210","Pêssego"}, new[]{"#ff8a5c","#3a1303","Laranja"}, new[]{"#ffd166","#3a2700","Dourado"},
             new[]{"#ff7fa8","#430b20","Rosa"}, new[]{"#c9b1ff","#24104f","Lavanda"}, new[]{"#a9c7ff","#0d2550","Azul"}, new[]{"#8fdcc2","#06301f","Menta"} };
-        public static readonly string[] Nomes = { "Do papel de parede", "Cor do Windows", "Pôr do sol", "Meia-noite", "Floresta", "Sakura", "Lavanda", "Âmbar", "Grafite", "Oceano", "Cereja", "Areia", "Rosé", "Neon", "Aurora", "Crepúsculo", "Cobre", "Preto puro", "Minhas cores" };
+        public static readonly string[] Nomes = { "Do papel de parede", "Cor do Windows", "Pôr do sol", "Meia-noite", "Floresta", "Sakura", "Lavanda", "Âmbar", "Grafite", "Oceano", "Cereja", "Areia", "Rosé", "Neon", "Aurora", "Crepúsculo", "Cobre", "Preto puro", "Minhas cores", "Nórdico", "Drácula", "Vinho", "Esmeralda", "Cyberpunk", "Algodão-doce", "Café", "Gelo", "Vulcão", "Matrix", "Noite rosa", "Galáxia", "Oliva", "Pavão", "Tangerina", "Chiclete", "Uva", "Safira", "Turquesa", "Limão", "Tropical", "Vaporwave", "Halloween", "Natal", "Outono", "Tempestade", "Pantera", "Ouro negro", "Ártico escuro", "Roxo elétrico" };
         public const int MINHAS = 18;
         // matiz, forca da cor, matiz do destaque (-1: o mesmo), 1 se o fundo e preto de verdade
         static readonly double[][] Receitas = { null, null, new double[] { 8, 1, -1, 0 }, new double[] { 220, 1, -1, 0 }, new double[] { 145, 1, -1, 0 }, new double[] { 340, 1, -1, 0 }, new double[] { 265, 1, -1, 0 }, new double[] { 40, 1, -1, 0 }, new double[] { 0, 0, -1, 0 },
-            new double[] { 196, 1, -1, 0 }, new double[] { 352, 1.15, -1, 0 }, new double[] { 42, .42, -1, 0 }, new double[] { 332, .45, -1, 0 }, new double[] { 278, 1.25, 168, 0 }, new double[] { 222, 1, 156, 0 }, new double[] { 262, .85, 24, 0 }, new double[] { 20, .75, 190, 0 }, new double[] { 215, .5, -1, 1 }, null };
-        public static readonly string[] NomesCurva = { "Hyprland clássica", "Suave, sem salto", "Elástica", "Minha curva", "Mola", "Rápida e seca", "Calma" };
+            new double[] { 196, 1, -1, 0 }, new double[] { 352, 1.15, -1, 0 }, new double[] { 42, .42, -1, 0 }, new double[] { 332, .45, -1, 0 }, new double[] { 278, 1.25, 168, 0 }, new double[] { 222, 1, 156, 0 }, new double[] { 262, .85, 24, 0 }, new double[] { 20, .75, 190, 0 }, new double[] { 215, .5, -1, 1 }, null,
+            new double[] { 213, 0.62, 193, 0 }, new double[] { 252, 0.72, 326, 0 }, new double[] { 338, 0.8, 38, 0 }, new double[] { 160, 1.1, -1, 0 }, new double[] { 286, 1.1, 54, 0 }, new double[] { 318, 0.7, 200, 0 }, new double[] { 26, 0.55, -1, 0 }, new double[] { 204, 0.45, -1, 0 }, new double[] { 6, 0.55, 28, 0 }, new double[] { 130, 0.7, 130, 1 }, new double[] { 330, 0.6, 330, 1 }, new double[] { 240, 0.95, 300, 0 }, new double[] { 78, 0.6, -1, 0 }, new double[] { 184, 1, 46, 0 },
+            new double[] { 24, 1.1, -1, 0 }, new double[] { 325, 1.05, -1, 0 }, new double[] { 282, 0.9, -1, 0 }, new double[] { 228, 1.15, 205, 0 }, new double[] { 174, 0.95, -1, 0 }, new double[] { 92, 0.9, 60, 0 }, new double[] { 300, 0.75, 18, 0 }, new double[] { 268, 0.95, 186, 0 }, new double[] { 272, 0.55, 28, 0 }, new double[] { 150, 0.75, 356, 0 }, new double[] { 18, 0.6, 44, 0 }, new double[] { 216, 0.35, 46, 0 }, new double[] { 0, 0, 350, 1 }, new double[] { 45, 0.5, 45, 1 }, new double[] { 200, 0.5, 200, 1 }, new double[] { 275, 0.6, 275, 1 } };
+        public static readonly string[] NomesCurva = { "Hyprland clássica", "Suave, sem salto", "Elástica", "Minha curva", "Mola", "Rápida e seca", "Calma", "Quique", "Fluida", "Dramática" };
         public static FontFamily Fonte = Familia(null);
         static FontFamily Familia(string minha)
         {
@@ -129,6 +139,14 @@ namespace BarraLateral
             try { Personalizado.AoAplicarTema(); } catch (Exception e) { Registro.Erro("Personalizado.cs", e); }
         }
         static string fonteDe;
+        // Usa outras cores so durante "a" (o painel rapido pode ter um tema dele). Nulo: as de sempre
+        public static Paleta Vestida; // as cores emprestadas que valem agora
+        public static void Vestir(Paleta p, Action a)
+        {
+            if (p == null || p == Vestida) { a(); return; } Paleta v = Vestida, o = new Paleta { Fundo = Fundo, Pilula = Pilula, Alto = Alto, Tinta = Tinta, Fraca = Fraca, Apagada = Apagada, Ac = Ac, On = On, Perigo = Perigo, Sombra = Sombra };
+            if (p.Sombra.A == 0) p.Sombra = Mix(p.Ac, 30, Colors.Black); try { Vestida = p; Por(p); a(); } finally { Vestida = v; Por(o); }
+        }
+        static void Por(Paleta p) { Fundo = p.Fundo; Pilula = p.Pilula; Alto = p.Alto; Tinta = p.Tinta; Fraca = p.Fraca; Apagada = p.Apagada; Ac = p.Ac; On = p.On; Perigo = p.Perigo; Sombra = p.Sombra; }
         // Le as cores da imagem no fio de quem chama, para a tela so buscar o resultado pronto
         public static void Adiantar() { double h, f; if (C.Tema == 0) DaImagem(FundoTela.CaminhoAtual(), out h, out f); }
         static void Trocar(string k, ref Color c) { Color? n = Aj.CorDe(k); if (n != null) c = n.Value; }
@@ -163,11 +181,12 @@ namespace BarraLateral
                 if (C.Curva == 1) return Suave;
                 if (C.Curva == 2) return new Bezier(.34, 1.45, .5, 1);
                 if (C.Curva == 4) return new Mola(); if (C.Curva == 5) return new Bezier(.1, 1, .1, 1); if (C.Curva == 6) return new Bezier(.45, .05, .2, 1);
+                if (C.Curva == 7) return new Quique(); if (C.Curva == 8) return new Bezier(.16, 1, .3, 1); if (C.Curva == 9) return new Bezier(.75, 0, .15, 1);
                 if (C.Curva == 3) return new Bezier(C.MinhaCurva[0], C.MinhaCurva[1], C.MinhaCurva[2], C.MinhaCurva[3]);
                 return new Bezier(.05, .9, .1, 1.05);
             }
         }
-        public static readonly IEasingFunction Suave = new Bezier(.23, 1, .32, 1);
+        public static readonly IEasingFunction Suave = Presa(new Bezier(.23, 1, .32, 1)); static IEasingFunction Presa(EasingFunctionBase f) { f.Freeze(); return f; } // congelada: vale para qualquer thread, nao importa qual tocou no tema primeiro
         public static double Escala(Visual v) { PresentationSource p = PresentationSource.FromVisual(v); return p == null ? 1 : p.CompositionTarget.TransformToDevice.M11; }
         public static double Ms { get { return C.Animar ? C.Duracao : 0; } }
     }
@@ -214,8 +233,14 @@ namespace BarraLateral
         // Dois saltos pequenos, enquanto o programa abre
         public static void Pular(Botao b)
         {
-            if (Tema.Ms < 1 || !Tema.C.AnimPulo) return; if (Tema.C.AnimAbrir == 2) { b.Pulsar(); return; } bool vira = Tema.C.AnimAbrir == 1; DoubleAnimationUsingKeyFrames d = new DoubleAnimationUsingKeyFrames(); d.FillBehavior = FillBehavior.Stop; double[] y = { -13, 0, -7, 0 }, t = { 170, 360, 500, 660 }; double k = Math.Max(.5, Tema.Ms / 600);
+            if (Tema.Ms < 1 || !Tema.C.AnimPulo) return; if (Tema.C.AnimAbrir == 2) { b.Pulsar(); return; } if (Tema.C.AnimAbrir == 3) { b.Virar(); return; } if (Tema.C.AnimAbrir >= 4) { Tremer(b, Tema.C.AnimAbrir == 5); return; } bool vira = Tema.C.AnimAbrir == 1; DoubleAnimationUsingKeyFrames d = new DoubleAnimationUsingKeyFrames(); d.FillBehavior = FillBehavior.Stop; double[] y = { -13, 0, -7, 0 }, t = { 170, 360, 500, 660 }; double k = Math.Max(.5, Tema.Ms / 600);
             for (int i = 0; i < 4; i++) { QuadraticEase q = new QuadraticEase(); q.EasingMode = i % 2 == 0 ? EasingMode.EaseOut : EasingMode.EaseIn; d.KeyFrames.Add(new EasingDoubleKeyFrame(vira ? (i == 0 ? -6 : i == 1 ? 6 : i == 2 ? -3 : 0) : Tema.C.Lado == 1 ? -y[i] : y[i], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(t[i] * k)), q)); } b.Mov.BeginAnimation(vira ? TranslateTransform.XProperty : TranslateTransform.YProperty, d);
+        }
+        // Vai e volta varias vezes, cada vez menos: de lado (tremer) ou afastando da borda (saltitar)
+        static void Tremer(Botao b, bool saltos)
+        {
+            DoubleAnimationUsingKeyFrames d = new DoubleAnimationUsingKeyFrames(); d.FillBehavior = FillBehavior.Stop; double k = Math.Max(.6, Tema.Ms / 600); double[] v = saltos ? new double[] { 11, 0, 8, 0, 5, 0, 2, 0 } : new double[] { 4, -4, 3.5, -3, 2.5, -2, 1, 0 };
+            int l = Tema.C.Lado; for (int i = 0; i < 8; i++) d.KeyFrames.Add(new EasingDoubleKeyFrame(saltos && l >= 2 ? -v[i] : v[i], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds((i + 1) * (saltos ? 105 : 60) * k)), Tema.Suave)); bool y = saltos == Tema.C.Deitada; b.Mov.BeginAnimation(y ? TranslateTransform.YProperty : TranslateTransform.XProperty, d);
         }
         public static void Tom(SolidColorBrush b, Color c)
         {
@@ -333,9 +358,15 @@ namespace BarraLateral
 
         // Reduz uma vez, com qualidade, para o tamanho exato na tela; depois a animacao so move a imagem pronta
         public static double Escala = 1;
+        // Guardada junto da original, e some com ela: a barra se refaz a cada mudanca, e os icones sao os mesmos
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, Dictionary<int, BitmapSource>> menores = new System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, Dictionary<int, BitmapSource>>();
         public static BitmapSource Reduzir(BitmapSource b, double t)
         {
-            int n = Math.Max(8, (int)Math.Round(t * Escala)); if (b.PixelWidth <= n && b.PixelHeight <= n) return b;
+            int n = Math.Max(8, (int)Math.Round(t * Escala)); if (b.PixelWidth <= n && b.PixelHeight <= n) return b; if (!b.IsFrozen) return Menor(b, n);
+            Dictionary<int, BitmapSource> l = menores.GetOrCreateValue(b); lock (l) { BitmapSource r; if (!l.TryGetValue(n, out r)) { if (l.Count > 6) l.Clear(); l[n] = r = Menor(b, n); } return r; }
+        }
+        static BitmapSource Menor(BitmapSource b, int n)
+        {
             double k = Math.Min((double)n / b.PixelWidth, (double)n / b.PixelHeight), w = b.PixelWidth * k, a = b.PixelHeight * k;
             DrawingVisual v = new DrawingVisual(); RenderOptions.SetBitmapScalingMode(v, BitmapScalingMode.HighQuality); using (DrawingContext d = v.RenderOpen()) d.DrawImage(b, new Rect((n - w) / 2, (n - a) / 2, w, a));
             RenderTargetBitmap r = new RenderTargetBitmap(n, n, 96, 96, PixelFormats.Pbgra32); r.Render(v); r.Freeze(); return r;
@@ -371,9 +402,10 @@ namespace BarraLateral
         }
         static Path Linha(string d, Brush s, double t) { Path p = new Path(); p.Data = Geometry.Parse(d); p.Stroke = s; p.StrokeThickness = t; p.StrokeStartLineCap = p.StrokeEndLineCap = PenLineCap.Round; p.StrokeLineJoin = PenLineJoin.Round; return p; }
 
-        public static FrameworkElement Logo(int estilo, double t)
+        public static FrameworkElement Logo(int estilo, double t) { return MarcasDoMenu.Desenho(estilo, t, true); }
+        // As tres marcas da casa, sempre feitas com uma cor so
+        public static void Nativa(Canvas c, int estilo, Color ac)
         {
-            Canvas c = new Canvas(); c.Width = c.Height = 64; Color ac = Tema.Ac;
             if (estilo == 1)
             {
                 string[] d = { "M32 11 L51 22 L32 33 L13 22 Z", "M12 27 L29 37 L29 56 L12 46 Z", "M52 27 L35 37 L35 56 L52 46 Z" };
@@ -398,7 +430,6 @@ namespace BarraLateral
                 c.Children.Add(v);
                 Rectangle borda = Ret(23.8, 23.8, 33.4, 33.4, 10, null); borda.Stroke = Tema.B(Color.FromArgb(180, 255, 255, 255)); borda.StrokeThickness = 1.6; c.Children.Add(borda);
             }
-            Viewbox b = new Viewbox(); b.Width = b.Height = t; b.Child = c; b.CacheMode = new BitmapCache(Escala); return b; // o desfoque e calculado uma vez so
         }
     }
 
@@ -406,7 +437,8 @@ namespace BarraLateral
     public class Botao : Border
     {
         readonly SolidColorBrush fundo, tinta; readonly ScaleTransform esc = new ScaleTransform(1, 1); public readonly TranslateTransform Mov = new TranslateTransform(); double repouso = 1;
-        Color normal; bool ativo, dentro;
+        Color normal; bool ativo, dentro; readonly Paleta minha = Tema.Vestida; // nascido no painel com tema proprio, guarda as cores dele
+        Color CorAlto { get { return minha != null ? minha.Alto : Tema.Alto; } } Color CorAc { get { return minha != null ? minha.Ac : Tema.Ac; } } Color CorOn { get { return minha != null ? minha.On : Tema.On; } }
         public Action Clique, Direito, Meio; public Color CorFundo = Colors.Transparent;
         public Botao(UIElement conteudo, string dica, Action clique)
         {
@@ -431,6 +463,8 @@ namespace BarraLateral
         // Tamanho em que o botao descansa (usado pela lupa)
         public void Repouso(double v) { if (Math.Abs(v - repouso) < .001) return; repouso = v; Escala(v); }
         public void Pulsar() { foreach (DependencyProperty p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) { DoubleAnimationUsingKeyFrames d = new DoubleAnimationUsingKeyFrames(); d.FillBehavior = FillBehavior.HoldEnd; double[] v = { .72, 1.22, repouso }; for (int i = 0; i < 3; i++) d.KeyFrames.Add(new EasingDoubleKeyFrame(v[i], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(130 * (i + 1) * Math.Max(.6, Tema.Ms / 600))), Tema.Suave)); esc.BeginAnimation(p, d); } }
+        // Da uma volta em pe, como uma moeda
+        public void Virar() { DoubleAnimationUsingKeyFrames d = new DoubleAnimationUsingKeyFrames(); d.FillBehavior = FillBehavior.HoldEnd; double[] v = { 0, -1, 0, repouso }; for (int i = 0; i < 4; i++) d.KeyFrames.Add(new EasingDoubleKeyFrame(v[i], KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(110 * (i + 1) * Math.Max(.6, Tema.Ms / 600))), i == 3 ? Tema.Suave : null)); esc.BeginAnimation(ScaleTransform.ScaleXProperty, d); }
         // Afasta o botao da borda da tela, na direcao de quem olha
         public void Subir(double v) { int l = Tema.C.Lado; bool y = Tema.C.Deitada; if (Mov.HasAnimatedProperties == false && v == 0 && Mov.X == 0 && Mov.Y == 0) return; Anim.Para(Mov, y ? TranslateTransform.YProperty : TranslateTransform.XProperty, l >= 2 ? -v : v, Anim.Curto(.5), false, null); }
         void Escala(double v) { double f = Anim.Curto(.5); Anim.Para(esc, ScaleTransform.ScaleXProperty, v, f, false, null); Anim.Para(esc, ScaleTransform.ScaleYProperty, v, f, false, null); }
@@ -439,9 +473,9 @@ namespace BarraLateral
         public void Fundo(Color c) { CorFundo = c; Pintar(); }
         void Pintar()
         {
-            Color vazio = CorFundo.A == 0 ? Color.FromArgb(0, Tema.Alto.R, Tema.Alto.G, Tema.Alto.B) : CorFundo;
-            if (!IsLoaded) { fundo.BeginAnimation(SolidColorBrush.ColorProperty, null); tinta.BeginAnimation(SolidColorBrush.ColorProperty, null); fundo.Color = ativo ? Tema.Ac : dentro ? Tema.Alto : vazio; tinta.Color = ativo ? Tema.On : normal; return; } // ainda fora da tela: ja nasce com a cor certa
-            Anim.Tom(fundo, ativo ? Tema.Ac : dentro ? Tema.Alto : vazio); Anim.Tom(tinta, ativo ? Tema.On : normal);
+            Color vazio = CorFundo.A == 0 ? Color.FromArgb(0, CorAlto.R, CorAlto.G, CorAlto.B) : CorFundo;
+            if (!IsLoaded) { fundo.BeginAnimation(SolidColorBrush.ColorProperty, null); tinta.BeginAnimation(SolidColorBrush.ColorProperty, null); fundo.Color = ativo ? CorAc : dentro ? CorAlto : vazio; tinta.Color = ativo ? CorOn : normal; return; } // ainda fora da tela: ja nasce com a cor certa
+            Anim.Tom(fundo, ativo ? CorAc : dentro ? CorAlto : vazio); Anim.Tom(tinta, ativo ? CorOn : normal);
         }
     }
 

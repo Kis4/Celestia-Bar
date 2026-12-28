@@ -33,7 +33,7 @@ namespace BarraLateral
     public static class Widgets
     {
         // tipo, nome, icone
-        public static readonly string[][] Tipos = { new[] { "hora", "Relógio", "cal" }, new[] { "ponteiros", "Relógio de ponteiros", "ponto" }, new[] { "clima", "Clima", "nuvem" }, new[] { "musica", "Música", "music" }, new[] { "pc", "Desempenho", "pulso" }, new[] { "mes", "Calendário", "cal" }, new[] { "nota", "Nota", "pincel" }, new[] { "foto", "Foto", "img" }, new[] { "conta", "Contagem para uma data", "ponto" }, new[] { "foco", "Foco (cronômetro)", "caneca" } };
+        public static readonly string[][] Tipos = { new[] { "hora", "Relógio", "cal" }, new[] { "ponteiros", "Relógio de ponteiros", "ponto" }, new[] { "clima", "Clima", "nuvem" }, new[] { "musica", "Música", "music" }, new[] { "pc", "Desempenho", "pulso" }, new[] { "mes", "Calendário", "cal" }, new[] { "nota", "Nota", "pincel" }, new[] { "foto", "Foto", "img" }, new[] { "conta", "Contagem para uma data", "ponto" }, new[] { "foco", "Foco (cronômetro)", "caneca" }, new[] { "mascote", "Mascote dançante", "rosto" }, new[] { "vitrola", "Disco de música", "music" }, new[] { "tarefas", "Tarefas", "certo" }, new[] { "noticias", "Notícias", "jornal" }, new[] { "rede", "Internet", "wifi" }, new[] { "discos", "Discos", "disco" }, new[] { "mundo", "Relógio mundial", "globe" }, new[] { "passou", "Progresso do ano", "pulso" }, new[] { "ola", "Saudação", "sol" }, new[] { "lua", "Fase da lua", "moon" } };
         static readonly List<Widget> abertos = new List<Widget>(); static readonly DispatcherTimer relogio = new DispatcherTimer(DispatcherPriority.Background); static Barra barra; static double dpi = 1; static IntPtr[] hs = new IntPtr[0]; static bool cheia;
         public static readonly Maquina Pc = new Maquina();
         public static string[] Tipo(string t) { foreach (string[] x in Tipos) if (x[0] == t) return x; return null; }
@@ -67,7 +67,7 @@ namespace BarraLateral
         static void Tique(object s, EventArgs e)
         {
             relogio.Stop(); if (abertos.Count == 0 || cheia) return; IntPtr f = Nat.GetForegroundWindow(); bool coberto = f != IntPtr.Zero && IsZoomed(f); double espera = 60; bool leu = false;
-            foreach (Widget w in abertos) { double t = w.Intervalo; if (t <= 0) continue; if (!coberto) { if (w.C.Tipo == "pc" && !leu) { leu = true; Pc.Ler(); } w.Passar(); } espera = Math.Min(espera, coberto ? Math.Max(2, t) : t); }
+            foreach (Widget w in abertos) { double t = w.Intervalo; if (t <= 0) continue; if (!coberto) { if ((w.C.Tipo == "pc" || w.C.Tipo == "rede") && !leu) { leu = true; Pc.Ler(); } w.Passar(); } espera = Math.Min(espera, coberto ? Math.Max(2, t) : t); }
             DateTime n = DateTime.Now; if (++giros % 5 == 0) Assentar(); if (espera >= 60) espera = 60.05 - n.Second - n.Millisecond / 1000.0; relogio.Interval = TimeSpan.FromSeconds(Math.Max(.2, espera)); relogio.Start();
         }
         static string Classe(IntPtr h) { StringBuilder b = new StringBuilder(32); Nat.GetClassName(h, b, 32); return b.ToString(); }
@@ -97,7 +97,7 @@ namespace BarraLateral
         static bool segura;
     }
 
-    public class Widget : Window
+    public partial class Widget : Window
     {
         public readonly WidgetConf C; public readonly IntPtr H; readonly Barra barra; readonly double dpi; readonly Border casca = new Border(); Action passar; double cada; bool fim, arrasta; POINT pego; int px, py; TextBox caixa;
         public double Intervalo { get { return cada; } }
@@ -106,16 +106,17 @@ namespace BarraLateral
         public Widget(WidgetConf c, Barra b, double d)
         {
             C = c; barra = b; dpi = d; Title = "Widget"; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; AllowsTransparency = true; Background = Brushes.Transparent; ShowInTaskbar = false; ShowActivated = false; UseLayoutRounding = true; WindowStartupLocation = WindowStartupLocation.Manual; Left = -4000; Top = 0; SizeToContent = SizeToContent.WidthAndHeight; Content = casca;
-            H = new WindowInteropHelper(this).EnsureHandle(); Nat.Estilo(H, c.Tipo == "nota" ? Nat.TOOLWINDOW : Nat.TOOLWINDOW | Nat.NOACTIVATE); Fluidez.Janela(H); HwndSource.FromHwnd(H).AddHook(Msg); Deactivated += delegate { Keyboard.ClearFocus(); Widgets.Assentar(); };
+            H = new WindowInteropHelper(this).EnsureHandle(); Nat.Estilo(H, Escreve ? Nat.TOOLWINDOW : Nat.TOOLWINDOW | Nat.NOACTIVATE); Fluidez.Janela(H); HwndSource.FromHwnd(H).AddHook(Msg); Deactivated += delegate { Keyboard.ClearFocus(); Widgets.Assentar(); };
             casca.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { if (Tema.C.WidgetsPresos) return; arrasta = true; NatJ.GetCursorPos(out pego); RECT r; NatJ.GetWindowRect(H, out r); px = r.Left; py = r.Top; casca.CaptureMouse(); };
             casca.MouseMove += delegate { if (!arrasta) return; POINT p; NatJ.GetCursorPos(out p); Nat.SetWindowPos(H, IntPtr.Zero, px + p.X - pego.X, py + p.Y - pego.Y, 0, 0, 0x15); };
             casca.MouseLeftButtonUp += delegate { Largar(); }; casca.LostMouseCapture += delegate { Largar(); }; casca.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; Opcoes(); }; SizeChanged += delegate { Lugar(); };
             Montar(); Show(); Lugar();
         }
-        IntPtr Msg(IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok) { if (m == 0x21 && C.Tipo != "nota") { ok = true; return new IntPtr(3); } return IntPtr.Zero; }
+        bool Escreve { get { return C.Tipo == "nota" || C.Tipo == "tarefas"; } } // estes aceitam o teclado
+        IntPtr Msg(IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok) { if (m == 0x21 && !Escreve) { ok = true; return new IntPtr(3); } return IntPtr.Zero; }
         // Volta a ser vista por inteiro: desfaz uma minimizacao, confere o lugar e desenha de novo
         public void Acordar() { if (fim) return; Fluidez.Erguer(H); Lugar(); casca.InvalidateVisual(); }
-        public void Encerrar() { if (fim) return; fim = true; Midia.Parar(this); Close(); }
+        public void Encerrar() { if (fim) return; fim = true; if (limpa != null) limpa(); Midia.Parar(this); Close(); }
 
         RECT Area() { RECT a, m; Janelas.Livre(H, out a, out m); return a; }
         public void Lugar()
@@ -140,9 +141,9 @@ namespace BarraLateral
         Color tinta, fraca, ac, alto;
         public void Montar()
         {
-            bool d = C.Destaque && !C.SemFundo; tinta = d ? Tema.On : Tema.Tinta; fraca = d ? Tema.Mix(Tema.On, 72, Tema.Ac) : Tema.Fraca; ac = d ? Tema.On : Tema.Ac; alto = d ? Tema.Mix(Tema.On, 18, Tema.Ac) : Tema.Alto; FontFamily = Tema.Fonte; Midia.Parar(this); passar = null; cada = 0; caixa = null;
+            bool d = C.Destaque && !C.SemFundo; tinta = d ? Tema.On : Tema.Tinta; fraca = d ? Tema.Mix(Tema.On, 72, Tema.Ac) : Tema.Fraca; ac = d ? Tema.On : Tema.Ac; alto = d ? Tema.Mix(Tema.On, 18, Tema.Ac) : Tema.Alto; FontFamily = Tema.Fonte; if (limpa != null) { limpa(); limpa = null; } Midia.Parar(this); passar = null; cada = 0; caixa = null;
             casca.Background = C.SemFundo ? Tema.B(Color.FromArgb(1, 0, 0, 0)) : Tema.B(Tema.Vidrar(d ? Tema.Ac : Tema.Fundo, C.Opac)); casca.CornerRadius = new CornerRadius(24); casca.Padding = new Thickness(C.SemFundo ? 6 : 20); casca.Cursor = Tema.C.WidgetsPresos ? null : Cursors.SizeAll;
-            FrameworkElement e; switch (C.Tipo) { case "hora": e = Hora(); break; case "ponteiros": e = Ponteiros(); break; case "clima": e = MontarClima(); break; case "musica": e = Musica(); break; case "pc": e = Computador(); break; case "mes": e = Mes(); break; case "nota": e = Nota(); break; case "foto": e = Foto(); break; case "conta": e = Conta(); break; default: e = Foco(); break; }
+            FrameworkElement e; switch (C.Tipo) { case "hora": e = Hora(); break; case "ponteiros": e = Ponteiros(); break; case "clima": e = MontarClima(); break; case "musica": e = Musica(); break; case "pc": e = Computador(); break; case "mes": e = Mes(); break; case "nota": e = Nota(); break; case "foto": e = Foto(); break; case "conta": e = Conta(); break; case "mascote": e = Bicho(); break; case "vitrola": e = Vitrola(); break; case "tarefas": e = Tarefas(); break; case "noticias": e = Manchetes(); break; case "rede": e = Internet(); break; case "discos": e = Unidades(); break; case "mundo": e = Mundo(); break; case "passou": e = Progresso(); break; case "ola": e = Ola(); break; case "lua": e = FaseDaLua(); break; default: e = Foco(); break; }
             casca.LayoutTransform = new ScaleTransform(C.Tamanho / 100.0, C.Tamanho / 100.0); casca.Child = e; Passar();
         }
         static TextBlock Txt(double t, Color c, bool f) { TextBlock b = Ui.Texto("", t, c, f); b.TextWrapping = TextWrapping.NoWrap; b.TextTrimming = TextTrimming.CharacterEllipsis; return b; }

@@ -101,7 +101,9 @@ namespace BarraLateral
 
         public class Cena { public int X, Y, W, H; public int[] Cheio, Fundo; public double Dx, Dy; public bool Some; public IntPtr Dona; public int Tipo; public double De, Para; public double[] Curva; }
         // Jeitos de um painel entrar (Config.AnimEntrada)
-        public static readonly string[] Entradas = { "Deslizar", "Surgir", "Cortina", "Onda" };
+        public static readonly string[] Entradas = { "Deslizar", "Surgir", "Cortina", "Onda", "Diagonal", "Persiana", "Esmaecer", "Pinça" };
+        // Nestes, cada linha do painel chega num tempo
+        public static bool PorLinha(int t) { return t == 3 || t == 4 || t == 5 || t == 7; }
         static double Ler(double[] c, double q) { q = Math.Max(0, Math.Min(1, q)) * 160; int n = Math.Min(159, (int)q); return c[n] + (c[n + 1] - c[n]) * (q - n); }
         IntPtr h; Tela t; int[] linha = new int[0], nada = new int[0]; bool visivel;
 
@@ -119,13 +121,13 @@ namespace BarraLateral
         {
             if (h == IntPtr.Zero) h = CreateWindowEx(0x80000 | 0x80 | 0x08000000 | 0x8, "Static", "", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
             if (t == null || t.W != c.W || t.H != c.H) { if (t != null) t.Dispose(); t = new Tela(c.W, c.H); linha = new int[c.W]; nada = new int[c.W]; }
-            int tipo = c.Tipo == 3 && Math.Abs(c.Dx) < 1 ? 2 : c.Tipo; double curto = tipo == 1 ? .14 : tipo == 2 ? 0 : 1; bool onda = tipo == 3 && c.Curva != null;
+            int tipo = PorLinha(c.Tipo) && Math.Abs(c.Dx) < 1 ? 2 : c.Tipo; double curto = tipo == 1 ? .14 : tipo == 2 || tipo == 6 ? 0 : 1; bool onda = PorLinha(tipo) && c.Curva != null;
             int W = c.W, H = c.H, ox = (int)Math.Round(c.Dx * curto * (1 - k)), oy = (int)Math.Round(c.Dy * curto * (1 - k)); bool passou = k > 1 && tipo != 2;
             int c0 = 0, c1 = W, l0 = 0, l1 = H; if (tipo == 2) { double v = Math.Max(0, Math.Min(1, k)); if (c.Dx < 0) c1 = (int)(W * v); else if (c.Dx > 0) c0 = (int)(W * (1 - v)); if (c.Dy < 0) l1 = (int)(H * v); else if (c.Dy > 0) l0 = (int)(H * (1 - v)); } long bits = t.Bits.ToInt64(); bool aos = chegando && c.Fundo != null && q < 1;
             for (int y = 0; y < H; y++)
             {
                 IntPtr d = new IntPtr(bits + (long)y * W * 4); if (y < l0 || y >= l1 || c0 >= c1) { Marshal.Copy(nada, 0, d, W); continue; }
-                if (onda) { double z = y * 2.0 / H - 1, ky = c.De + (c.Para - c.De) * Ler(c.Curva, q * 1.4 - .4 * z * z); ox = (int)Math.Round(c.Dx * (1 - ky)); passou = ky > 1; } // o meio chega primeiro
+                if (onda) { double z = y * 2.0 / H - 1, ky = c.De + (c.Para - c.De) * Ler(c.Curva, q * 1.4 - .4 * (tipo == 4 ? y / (double)H : tipo == 5 ? (y * 9 / H) / 8.0 : tipo == 7 ? 1 - z * z : z * z)); ox = (int)Math.Round(c.Dx * (1 - ky)); passou = ky > 1; } // o meio chega primeiro
                 int sy = y - oy; if (sy < 0 || sy >= H) { if (!passou) { Marshal.Copy(nada, 0, d, W); continue; } sy = sy < 0 ? 0 : H - 1; } // ao passar do ponto, a borda estica e nao abre fresta
                 int o = 256; if (aos) { double z = Math.Max(0, Math.Min(1, (q - .1 - .4 * sy / H) / .42)); o = (int)(256 * (1 - (1 - z) * (1 - z))); }
                 int[] f = c.Cheio; int ini = sy * W; if (o < 256) { if (o <= 0) f = c.Fundo; else { Misturar(c.Cheio, c.Fundo, ini, W, o); f = linha; ini = 0; } }
@@ -133,7 +135,7 @@ namespace BarraLateral
                 if (ox == 0) { Marshal.Copy(f, ini, d, W); continue; } int n = Math.Min(W, Math.Abs(ox)); if (n < W) Marshal.Copy(f, ini + (ox > 0 ? 0 : n), new IntPtr(d.ToInt64() + (ox > 0 ? n * 4 : 0)), W - n);
                 IntPtr r = new IntPtr(d.ToInt64() + (ox > 0 ? 0 : (long)(W - n) * 4)); if (!passou) Marshal.Copy(nada, 0, r, n); else { int cor = f[ini + (ox > 0 ? 0 : W - 1)]; for (int i = 0; i < n; i++) Marshal.WriteInt32(r, i * 4, cor); }
             }
-            POINT pos, zero = new POINT(); pos.X = c.X; pos.Y = c.Y; SIZE s; s.cx = W; s.cy = H; BLEND m; m.op = 0; m.flags = 0; m.alfa = (byte)(c.Some || tipo == 1 ? Math.Max(0, Math.Min(255, 255 * k * 1.5)) : 255); m.fmt = 1; UpdateLayeredWindow(h, IntPtr.Zero, ref pos, ref s, t.Dc, ref zero, 0, ref m, 2);
+            POINT pos, zero = new POINT(); pos.X = c.X; pos.Y = c.Y; SIZE s; s.cx = W; s.cy = H; BLEND m; m.op = 0; m.flags = 0; m.alfa = (byte)(c.Some || tipo == 1 || tipo == 6 ? Math.Max(0, Math.Min(255, 255 * k * 1.5)) : 255); m.fmt = 1; UpdateLayeredWindow(h, IntPtr.Zero, ref pos, ref s, t.Dc, ref zero, 0, ref m, 2);
             if (!visivel) { visivel = true; Nat.SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x13 | 0x40); Esconder(c.Dona, true); }
         }
         void Misturar(int[] a, int[] b, int ini, int n, int o) { const uint M = 0xFF00FF; int v = 256 - o; for (int i = 0; i < n; i++) { uint x = (uint)a[ini + i], y = (uint)b[ini + i]; if (x == y) { linha[i] = (int)x; continue; } linha[i] = (int)((((x & M) * (uint)o + (y & M) * (uint)v) >> 8) & M | (((x >> 8) & M) * (uint)o + ((y >> 8) & M) * (uint)v) & ~M); } }

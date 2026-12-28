@@ -28,10 +28,11 @@ namespace BarraLateral
         [DllImport("shell32.dll")] static extern void SHChangeNotify(int ev, uint f, IntPtr a, IntPtr b);
 
         // func: 1 mover, 2 copiar, 3 excluir, 4 renomear. Roda fora da janela para nao travar.
+        static int operando; public static bool Operando { get { return Thread.VolatileRead(ref operando) > 0; } }
         static void Operar(IntPtr h, uint func, IList<string> de, string para, ushort flags, Action fim)
         {
-            Thread t = new Thread(delegate() { try { SHOP o = new SHOP(); o.h = h; o.func = func; o.de = string.Join("\0", de) + "\0\0"; o.para = para == null ? null : para + "\0\0"; o.flags = flags; int r = SHFileOperation(ref o); if (r != 0 && !o.abortou && r != 1223) Registro.Erro("arquivos", new IOException("operacao " + func + " codigo " + r)); } catch (Exception e) { Registro.Erro("arquivos", e); } if (fim != null) fim(); });
-            t.SetApartmentState(ApartmentState.STA); t.IsBackground = false; t.Start();
+            Thread t = new Thread(delegate() { try { SHOP o = new SHOP(); o.h = h; o.func = func; o.de = string.Join("\0", de) + "\0\0"; o.para = para == null ? null : para + "\0\0"; o.flags = flags; int r = SHFileOperation(ref o); if (r != 0 && !o.abortou && r != 1223) Registro.Erro("arquivos", new IOException("operacao " + func + " codigo " + r)); } catch (Exception e) { Registro.Erro("arquivos", e); } finally { Interlocked.Decrement(ref operando); } if (fim != null) fim(); });
+            Interlocked.Increment(ref operando); t.SetApartmentState(ApartmentState.STA); t.IsBackground = false; t.Start();
         }
         public static void Colar(IntPtr h, IList<string> l, string pasta, bool mover, Action fim) { bool mesma = !mover && l.Count > 0 && string.Equals(Path.GetDirectoryName(l[0]), pasta, StringComparison.OrdinalIgnoreCase); Operar(h, mover ? 1u : 2u, l, pasta, (ushort)(0x40 | 0x200 | (mesma ? 8 : 0)), fim); }
         // Vai para a Lixeira; "deVez" exclui de verdade e o Windows sempre pergunta antes

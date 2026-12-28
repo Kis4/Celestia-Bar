@@ -33,7 +33,7 @@ namespace BarraLateral
 
         // lado: 0 esquerda, 1 em cima, 2 direita, 3 embaixo
         class Lado { public int Id; public bool Barra; public IntPtr H; public bool Reservado; public int X, Y, W, A; public Tela T; public int[] Px; public double Alt, Vel, Cx, Alvo; public bool Vivo, Visto, Muda; public RECT Ult; public int De, Ate; public bool Inteiro = true; }
-        readonly Lado[] lados = new Lado[4]; static WndProc proc; static Moldura viva; uint fio, msgBarra; readonly ManualResetEvent pronto = new ManualResetEvent(false); volatile bool sair, mudou = true; double dpi; int larguraBarra, ladoBarra; bool ver; Color cFundo, cAc; double cOpac = 1; int modo; bool linha; readonly IntPtr barra;
+        readonly Lado[] lados = new Lado[4]; static WndProc proc; static Moldura viva; uint fio, msgBarra; readonly ManualResetEvent pronto = new ManualResetEvent(false); volatile bool sair, mudou = true; double dpi; int larguraBarra, ladoBarra; bool ver; Color cFundo, cAc; double cOpac = 1; int modo, tipo; Color cAc2; bool linha; readonly IntPtr barra;
 
         public Moldura(IntPtr hBarra, double d)
         {
@@ -41,7 +41,7 @@ namespace BarraLateral
         }
         // Chamado quando a barra muda de lugar, de tamanho, de cor, ou quando algo entra em tela cheia
         // lado: em que borda a barra esta; -1 quando ela flutua e as quatro bordas sao da moldura
-        public void Ajustar(int larg, int lado, bool visivel) { larguraBarra = lado < 0 ? 0 : larg; ladoBarra = lado; ver = visivel; cFundo = Aj.CorDe("Borda") ?? Tema.Fundo; cAc = Tema.Ac; cOpac = Tema.C.OpacBarra / 100.0; modo = Tema.C.MolduraModo; linha = Tema.C.MolduraLinha; mudou = true; PostThreadMessage(fio, 0x8001, IntPtr.Zero, IntPtr.Zero); }
+        public void Ajustar(int larg, int lado, bool visivel) { larguraBarra = lado < 0 ? 0 : larg; ladoBarra = lado; ver = visivel; cFundo = Aj.CorDe("Borda") ?? Tema.Fundo; cAc = Tema.Ac; cOpac = Tema.C.OpacBarra / 100.0; modo = Tema.C.MolduraModo; linha = Tema.C.MolduraLinha; tipo = linha ? Tema.C.MolduraLinhaTipo : 0; double mh, ms, mv; Tema.Hsv(cAc, out mh, out ms, out mv); cAc2 = Tema.DeHsv(mh + 80, Math.Max(.35, ms), mv); mudou = true; PostThreadMessage(fio, 0x8001, IntPtr.Zero, IntPtr.Zero); }
         public static volatile bool Quieta; // com um painel saindo da barra, a onda do lado dela descansa
         public Action Apareceu; // as bordas subiram na pilha: quem fica por cima delas precisa voltar
         public void Tocar() { PostThreadMessage(fio, 0x8002, IntPtr.Zero, IntPtr.Zero); }
@@ -115,14 +115,30 @@ namespace BarraLateral
         double h1(Lado l) { return l.Id == 1 ? y1 + S / 2.0 : y2 - S / 2.0; }
         bool Toca(Lado l, double pos) { return l != null && (l.Muda || l.Vivo) && (modo == 1 || Math.Abs(l.Cx - pos) < larg * 1.6 + S); }
 
+        // Jeitos de a borda reagir (Config.MolduraModo) e estilos da linha (Config.MolduraLinhaTipo). O numero de cada um nao muda
+        public static readonly string[] Modos = { "Onda que segue o mouse", "A borda inteira sobe", "Parada", "Colina larga", "Gota", "Três ondas", "Ponta" }, Linhas = { "Só ao encostar", "Sempre acesa", "Degradê", "Arco-íris" };
+        // O desenho da onda: altura de 0 a 1 em cada distancia do mouse, e quanto ela esta mudando ali
+        static double Perfil(int modo, double u, out double d)
+        {
+            double g; if (modo == 3) { g = Math.Exp(-u * u * u * u * 1.4); d = -5.6 * u * u * u * g; return g; }
+            if (modo == 4) { g = Math.Exp(-u * u * 7); d = -14 * u * g; return g; }
+            if (modo == 5) { g = Math.Exp(-u * u * 1.4); double c = .5 + .5 * Math.Cos(u * 6.6); d = -2.8 * u * g * c - 3.3 * Math.Sin(u * 6.6) * g; return g * c; }
+            if (modo == 6) { double a = Math.Sqrt(u * u + .004); g = Math.Exp(-a * 3.2) * 1.2; d = -3.2 * u / a * g; return g; }
+            g = Math.Exp(-u * u * 2.2); d = -4.4 * u * g; return g;
+        }
+        Color CorEm(double x, double y)
+        {
+            if (tipo < 2) return cAc; double t = ((x - mon.Left) / Math.Max(1, mon.Right - mon.Left) + (y - mon.Top) / Math.Max(1, mon.Bottom - mon.Top)) / 2; if (tipo == 3) return Tema.Hsl(t * 720, .85, .66);
+            double z = .5 - .5 * Math.Cos(t * Math.PI * 4); return Color.FromRgb((byte)(cAc.R + (cAc2.R - cAc.R) * z), (byte)(cAc.G + (cAc2.G - cAc.G) * z), (byte)(cAc.B + (cAc2.B - cAc.B) * z));
+        }
         // Altura da borda naquele ponto, e a inclinacao dela
-        double Altura(Lado l, double pos, out double inc) { inc = 0; if (l == null) return 0; double esp = l.Barra ? 0 : this.esp; if (l.Alt <= .01) return esp; if (modo == 1) return esp + l.Alt; double u = (pos - l.Cx) / larg, g = Math.Exp(-u * u * 2.2); inc = -4.4 * u / larg * g * l.Alt; return esp + l.Alt * g; }
-        double Forca(Lado l, double pos) { if (!linha || l == null || l.Alt <= .01) return 0; double u = (pos - l.Cx) / larg; return Math.Max(0, Math.Min(1, l.Alt / Math.Max(1, alt))) * (modo == 1 ? 1 : Math.Exp(-u * u * 3)); }
+        double Altura(Lado l, double pos, out double inc) { inc = 0; if (l == null) return 0; double esp = l.Barra ? 0 : this.esp; if (l.Alt <= .01) return esp; if (modo == 1) return esp + l.Alt; double u = (pos - l.Cx) / larg, di, g = Perfil(modo, u, out di); inc = di / larg * l.Alt; return esp + l.Alt * g; }
+        double Forca(Lado l, double pos) { if (tipo > 0 && l != null && !l.Barra) return 1; if (!linha || l == null || l.Alt <= .01) return 0; double u = (pos - l.Cx) / larg; return Math.Max(0, Math.Min(1, l.Alt / Math.Max(1, alt))) * (modo == 1 ? 1 : Math.Exp(-u * u * 3)); }
         // f < 0 fica dentro da borda. A linha de destaque acompanha o contorno por dentro.
-        int Ponto(double f, double forca)
+        int Ponto(double f, double forca, Color ac)
         {
             double cob = Math.Max(0, Math.Min(1, .5 - f)); if (cob <= 0) return 0; double z = forca <= .02 ? 0 : Math.Max(0, Math.Min(1, f + 2.6)) * forca;
-            if (z <= 0) return cob >= 1 ? cheio : Pre(cFundo, cob * cOpac); return Pre(Color.FromRgb((byte)(cFundo.R + (cAc.R - cFundo.R) * z), (byte)(cFundo.G + (cAc.G - cFundo.G) * z), (byte)(cFundo.B + (cAc.B - cFundo.B) * z)), cob * (cOpac + (1 - cOpac) * z));
+            if (z <= 0) return cob >= 1 ? cheio : Pre(cFundo, cob * cOpac); return Pre(Color.FromRgb((byte)(cFundo.R + (ac.R - cFundo.R) * z), (byte)(cFundo.G + (ac.G - cFundo.G) * z), (byte)(cFundo.B + (ac.B - cFundo.B) * z)), cob * (cOpac + (1 - cOpac) * z));
         }
         int cheio;
         readonly IntPtr caixa = Marshal.AllocHGlobal(64);
@@ -159,7 +175,7 @@ namespace BarraLateral
                 }
                 for (int x = de; x < ate; x++)
                 {
-                    double ax = x1 + x, hb = Altura(l, ax, out inc), nb = 1 / Math.Sqrt(1 + inc * inc), fb = Forca(l, ax); int lado = x < S ? 0 : x >= W - S ? 1 : -1; int alto = lado < 0 ? Math.Min(A, (int)(hb + 2 / nb) + 1) : A;
+                    double ax = x1 + x, hb = Altura(l, ax, out inc), nb = 1 / Math.Sqrt(1 + inc * inc), fb = Forca(l, ax); Color ac = CorEm(ax, cima ? y1 : y2); int lado = x < S ? 0 : x >= W - S ? 1 : -1; int alto = lado < 0 ? Math.Min(A, (int)(hb + 2 / nb) + 1) : A;
                     for (int d = 0; d < alto; d++)
                     {
                         double b = (d + .5 - hb) * nb, f = b, fo = fb;
@@ -168,7 +184,7 @@ namespace BarraLateral
                             int n = d * 2 + lado; double a = ((lado == 0 ? x : W - 1 - x) + .5 - hy[n]) * ny[n]; if (a > raio && b > raio) continue; double u = Math.Max(0, raio - a), v = Math.Max(0, raio - b); f = Math.Max(raio, Math.Min(a, b)) - Math.Sqrt(u * u + v * v); // une os dois lados com uma curva
                             double alcance = Math.Max(4, raio * .75); fo = Math.Max(fb <= 0 ? 0 : fb * Math.Exp(-Math.Max(0, b) / alcance), fy[n] <= 0 ? 0 : fy[n] * Math.Exp(-Math.Max(0, a) / alcance));
                         }
-                        int c = lado < 0 && b < -3.6 ? cheio : Ponto(f, fo); if (c != 0) px[(cima ? d : A - 1 - d) * W + x] = c;
+                        int c = lado < 0 && b < -3.6 ? cheio : Ponto(f, fo, ac); if (c != 0) px[(cima ? d : A - 1 - d) * W + x] = c;
                     }
                 }
                 for (int d = 0; d < A; d++) Marshal.Copy(px, d * W + de, new IntPtr(l.T.Bits.ToInt64() + ((long)d * W + de) * 4), ate - de);
@@ -178,8 +194,8 @@ namespace BarraLateral
                 bool esq = l.Id == 0; Array.Clear(px, de * W, (ate - de) * W);
                 for (int y = de; y < ate; y++)
                 {
-                    double ay = l.Y + y, hb = Altura(l, ay, out inc), nb = 1 / Math.Sqrt(1 + inc * inc), fb = Forca(l, ay); int alto = Math.Min(W, (int)(hb + 2 / nb) + 1), o = y * W;
-                    for (int d = 0; d < alto; d++) { double b = (d + .5 - hb) * nb; int c = b < -3.6 ? cheio : Ponto(b, fb); if (c != 0) px[o + (esq ? d : W - 1 - d)] = c; }
+                    double ay = l.Y + y, hb = Altura(l, ay, out inc), nb = 1 / Math.Sqrt(1 + inc * inc), fb = Forca(l, ay); Color ac = CorEm(esq ? x1 : x2, ay); int alto = Math.Min(W, (int)(hb + 2 / nb) + 1), o = y * W;
+                    for (int d = 0; d < alto; d++) { double b = (d + .5 - hb) * nb; int c = b < -3.6 ? cheio : Ponto(b, fb, ac); if (c != 0) px[o + (esq ? d : W - 1 - d)] = c; }
                 }
                 Marshal.Copy(px, de * W, new IntPtr(l.T.Bits.ToInt64() + (long)de * W * 4), (ate - de) * W);
             }

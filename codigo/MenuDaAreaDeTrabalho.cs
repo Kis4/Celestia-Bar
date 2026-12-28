@@ -36,7 +36,7 @@ namespace BarraLateral
 
         void Abrir(int x, int y, List<Opcao> l)
         {
-            Medidor.Pediu("menu"); if (!aberto) antes = Nat.GetForegroundWindow(); cortina.Parar(); aberto = true; FontFamily = Tema.Fonte; casca.Background = Tema.B(Tema.Vidrar(Tema.Fundo, Math.Max(80, Tema.C.OpacPaineis))); casca.CornerRadius = new CornerRadius(16); casca.BorderBrush = Tema.B(Tema.Alto); casca.BorderThickness = new Thickness(1); casca.Padding = new Thickness(7); casca.VerticalAlignment = VerticalAlignment.Top;
+            Medidor.Pediu("menu"); if (!aberto) antes = Nat.GetForegroundWindow(); cortina.Parar(); aberto = true; FontFamily = Tema.Fonte; casca.Background = Tema.B(Tema.Vidrar(Tema.Fundo, Tema.C.OpacMenu)); casca.CornerRadius = new CornerRadius(16); casca.BorderBrush = Tema.B(Tema.Alto); casca.BorderThickness = new Thickness(1); casca.Padding = new Thickness(7); casca.VerticalAlignment = VerticalAlignment.Top;
             StackPanel s = new StackPanel(); StackPanel topo = new StackPanel(); topo.Orientation = Orientation.Horizontal; topo.HorizontalAlignment = HorizontalAlignment.Center; topo.Margin = new Thickness(0, 2, 0, 6);
             foreach (Opcao o in l) if (o.Rapida) { Opcao k = o; Botao b = new Botao(Icones.Traco(k.Icone, 19), k.Nome, delegate { Rodar(k); }); b.Width = b.Height = 42; b.Margin = new Thickness(3, 0, 3, 0); if (k.Perigo) b.Tom(Tema.Perigo); topo.Children.Add(b); }
             if (topo.Children.Count > 0) s.Children.Add(topo); foreach (Opcao o in l) if (!o.Rapida) s.Children.Add(Linha(o, 0)); casca.Child = s; onde = new Point(x / dpi, y / dpi); Medir();

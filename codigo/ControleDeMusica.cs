@@ -66,11 +66,19 @@ namespace BarraLateral
                 while (f.Count > 0 && s.ElapsedMilliseconds < 350 && vistos < 900)
                 {
                     KeyValuePair<IUiaItem, int> x = f.Dequeue(); IUiaLista l; int n; if (x.Key.FindAllBuildCache(2, c, k, out l) != 0 || l == null || l.Quantos(out n) != 0) continue;
-                    for (int i = 0; i < n; i++) { IUiaItem e; object v; if (l.Pegar(i, out e) != 0 || e == null) continue; vistos++; int tipo = e.GetCachedPropertyValue(TIPO, out v) == 0 && v is int ? (int)v : 0; if (tipo == ABA) { r.Add(e.GetCachedPropertyValue(NOME, out v) == 0 ? v as string ?? "" : ""); continue; } if (tipo != PAGINA && x.Value < 14) f.Enqueue(new KeyValuePair<IUiaItem, int>(e, x.Value + 1)); }
+                    for (int i = 0; i < n; i++) { IUiaItem e; object v; if (l.Pegar(i, out e) != 0 || e == null) continue; vistos++; int tipo = e.GetCachedPropertyValue(TIPO, out v) == 0 && v is int ? (int)v : 0; if (tipo == ABA) { string nome = e.GetCachedPropertyValue(NOME, out v) == 0 ? v as string ?? "" : ""; if (Reconhece.AbaComSom(nome) == null && s.ElapsedMilliseconds < 350 && ComBotaoDeSom(e, c)) nome += " - playing audio"; r.Add(nome); continue; } if (tipo != PAGINA && x.Value < 14) f.Enqueue(new KeyValuePair<IUiaItem, int>(e, x.Value + 1)); }
                     if (r.Count > 0 && n > 1) f.Clear(); // achou a fileira de abas
                 }
             }
             catch (Exception) { uia = null; } return r;
+        }
+        // O Firefox nao escreve no nome da aba que ela toca: ele poe dentro dela um botao de silenciar, sem classe. O de fechar tem classe
+        static readonly System.Text.RegularExpressions.Regex MUDA = new System.Text.RegularExpressions.Regex(@"unmute|play tab|reativar|restaurar|desfazer|reproduzir|ativar (o )?(som|[\u00e1a]udio)|activar", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        static bool ComBotaoDeSom(IUiaItem aba, IUiaCond c)
+        {
+            IUiaCache k; IUiaLista l; int n; if (uia.CreateCacheRequest(out k) != 0) return false; foreach (int q in new[] { NOME, TIPO, CLASSE }) k.AddProperty(q); if (aba.FindAllBuildCache(2, c, k, out l) != 0 || l == null || l.Quantos(out n) != 0) return false; bool raposa = false, som = false;
+            for (int i = 0; i < n; i++) { IUiaItem e; object v; if (l.Pegar(i, out e) != 0 || e == null || e.GetCachedPropertyValue(TIPO, out v) != 0 || !(v is int) || (int)v != BOTAO) continue; if (Texto(e, CLASSE).Contains("tab-close-button")) { raposa = true; continue; } string nome = Texto(e, NOME); if (Texto(e, CLASSE) == "" && nome != "" && !MUDA.IsMatch(nome)) som = true; }
+            return som && raposa;
         }
         static void Criar() { uia = (IUia)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("FF48DBA4-60EF-4201-AA87-54103EEF594E"))); }
         // O titulo da aba e o nome da musica podem ser um pouco diferentes

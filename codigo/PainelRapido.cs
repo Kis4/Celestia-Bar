@@ -62,13 +62,15 @@ namespace BarraLateral
     {
         const double W = 860, H = 474; static readonly string[] ABAS = { "Painel", "Mídia", "Desempenho", "Clima", "Notícias" }, ICO = { "dash", "music", "pulso", "nuvem", "jornal" };
         readonly Barra barra; readonly double dpi; readonly IntPtr hwnd; readonly Border casca = new Border(); readonly Grid tudo = new Grid(); System.Windows.Shapes.Path e1, e2; readonly Cortina cortina; int px, py; readonly Gatilho gatilho; readonly DispatcherTimer seg = new DispatcherTimer(), fecha = new DispatcherTimer(); readonly Maquina pc = new Maquina(); readonly Medida medida = new Medida(); Musica musica = new Musica();
-        bool aberto, montado; static int aba; Grid miolo; Border linha; readonly List<Botao> bAbas = new List<Botao>(); readonly List<IDanca> dancas = new List<IDanca>(); Action<Musica> aoMusica; Action aoSegundo, aoClima, aoNoticia; EventHandler quadro; double somVivo;
+        bool aberto, montado; static int aba; Grid miolo; Border linha; readonly List<Botao> bAbas = new List<Botao>(); readonly List<IDanca> dancas = new List<IDanca>(); Action<Musica> aoMusica; Action aoSegundo, aoClima, aoNoticia; EventHandler quadro; double somVivo; Paleta cores; int fundo; static bool enfeitado;
+        // Tudo o que cria ou pinta algo do painel passa por aqui, para sair com as cores dele
+        void Vestido(Action a) { Tema.Vestir(cores, a); }
 
         public Topo(Barra b, double d)
         {
             barra = b; dpi = d; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; AllowsTransparency = true; Background = Brushes.Transparent; Content = tudo; tudo.Children.Add(casca); cortina = new Cortina(casca); cortina.Passo = delegate(double k) { if (e1 != null) { double v = k * (Tema.C.BordaTopo >= 2 ? W : H) * Esc; Encaixe.Crescer(e1, v); Encaixe.Crescer(e2, v); } }; ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; UseLayoutRounding = true; Title = "Painel rápido"; Width = W; Height = H; Left = 0; Top = 0; FontFamily = Tema.Fonte;
             hwnd = new WindowInteropHelper(this).EnsureHandle(); Fluidez.Janela(hwnd); Nat.Estilo(hwnd, Nat.TOOLWINDOW | Nat.NOACTIVATE); HwndSource.FromHwnd(hwnd).AddHook(Msg); cortina.Ligar("painel rapido", this, hwnd, false, delegate { return miolo; }); gatilho = new Gatilho(delegate { Abrir(); }); gatilho.Perto = Perto;
-            seg.Interval = TimeSpan.FromSeconds(1); seg.Tick += delegate { if (aoSegundo != null) { pc.Ler(); aoSegundo(); } }; fecha.Interval = TimeSpan.FromMilliseconds(380); fecha.Tick += delegate { if (Fixo) { POINT p; NatJ.GetCursorPos(out p); bool clicou = NatJ.GetAsyncKeyState(1) != 0 | NatJ.GetAsyncKeyState(2) != 0; if (clicou && !Dentro() && !barra.Embaixo(p)) Fechar(); return; } fecha.Stop(); if (!Dentro()) Fechar(); }; Sair = delegate { Dispatcher.BeginInvoke(new Action(Fechar)); }; MouseLeave += delegate { if (Fixo) return; fecha.Stop(); fecha.Start(); }; MouseEnter += delegate { Soltar(); fecha.Stop(); };
+            seg.Interval = TimeSpan.FromSeconds(1); seg.Tick += delegate { if (aoSegundo != null) { pc.Ler(); Vestido(aoSegundo); } }; fecha.Interval = TimeSpan.FromMilliseconds(380); fecha.Tick += delegate { if (Fixo) { POINT p; NatJ.GetCursorPos(out p); bool clicou = NatJ.GetAsyncKeyState(1) != 0 | NatJ.GetAsyncKeyState(2) != 0; if (clicou && !Dentro() && !barra.Embaixo(p)) Fechar(); return; } fecha.Stop(); if (!Dentro()) Fechar(); }; Sair = delegate { Dispatcher.BeginInvoke(new Action(Fechar)); }; MouseLeave += delegate { if (Fixo) return; fecha.Stop(); fecha.Start(); }; MouseEnter += delegate { Soltar(); fecha.Stop(); };
         }
         IntPtr Msg(IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok) { if (m == 0x21) { ok = true; return new IntPtr(3); } return IntPtr.Zero; }
         public bool Aberto { get { return aberto; } }
@@ -86,7 +88,8 @@ namespace BarraLateral
         bool Dentro() { POINT p; NatJ.GetCursorPos(out p); int g = Px(10); int m = Tema.C.Moldura ? Px(Aj.N("borda.esp") + Aj.N("borda.alt")) : g; return p.X >= px - m && p.X <= px + Px(W * Esc) + m && p.Y >= py - m && p.Y <= py + Px(H * Esc) + m; }
 
         // Fechado, so e remontado quando o mouse chega na borda dele, um instante antes de abrir
-        public void Retemar() { montado = false; if (aberto) Montar(); else Esvaziar(); }
+        public void Retemar() { montado = false; if (aberto) { Montar(); casca.Background = Base; if (e1 != null) e1.Fill = e2.Fill = casca.Background; } else Esvaziar(); }
+        Brush Base { get { return Tema.B(Tema.Vidrar(cores != null ? cores.Fundo : Tema.Fundo, Tema.C.OpacPaineis)); } }
         public void Esvaziar() { if (aberto || IsVisible) return; montado = false; casca.Child = null; miolo = null; dancas.Clear(); bAbas.Clear(); aoMusica = null; aoSegundo = aoClima = aoNoticia = null; }
         void Perto() { if (!montado && !aberto) Montar(); }
         public void Aquecer() { if (aberto || IsVisible) return; if (!montado) Montar(); cortina.Dy = -H * 3; cortina.Por(0); Left = -4000; Show(); Hide(); }
@@ -97,18 +100,18 @@ namespace BarraLateral
         public void Abrir(bool fica)
         {
             if (aberto && !NatJ.IsIconic(hwnd) || TelaLogin.Fechada) return; Fluidez.Erguer(hwnd); Fixo = fica; if (fica) { NatJ.GetAsyncKeyState(1); NatJ.GetAsyncKeyState(2); } fecha.Interval = TimeSpan.FromMilliseconds(fica ? 60 : 380); Medidor.Pediu("painel rapido"); aberto = true; Medidor.Paineis++; if (!montado) Montar(); int x, y; RECT f; Onde(out x, out y, out f); px = x; py = y; double w = W * Esc, h = H * Esc, r = 24 * Esc, sob = 40; int b = Tema.C.BordaTopo; bool esq = Tema.C.BordaTopo == 2;
-            double er = Encaixe.R; Width = b >= 2 ? w : w + er * 2; Height = b >= 2 ? h + er * 2 : h; Left = x / dpi - (b >= 2 ? 0 : er); Top = y / dpi - (b >= 2 ? er : 0); casca.Background = Tema.B(Tema.Vidrar(Tema.Fundo, Tema.C.OpacPaineis)); casca.CornerRadius = b == 0 ? new CornerRadius(0, 0, r, r) : b == 1 ? new CornerRadius(r, r, 0, 0) : esq ? new CornerRadius(0, r, r, 0) : new CornerRadius(r, 0, 0, r);
+            double er = Encaixe.R; Width = b >= 2 ? w : w + er * 2; Height = b >= 2 ? h + er * 2 : h; Left = x / dpi - (b >= 2 ? 0 : er); Top = y / dpi - (b >= 2 ? er : 0); casca.Background = Base; casca.CornerRadius = b == 0 ? new CornerRadius(0, 0, r, r) : b == 1 ? new CornerRadius(r, r, 0, 0) : esq ? new CornerRadius(0, r, r, 0) : new CornerRadius(r, 0, 0, r);
             casca.Margin = b == 0 ? new Thickness(er, -sob, er, 0) : b == 1 ? new Thickness(er, 0, er, -sob) : esq ? new Thickness(-sob, er, 0, er) : new Thickness(0, er, -sob, er);
             if (e1 != null) { tudo.Children.Remove(e1); tudo.Children.Remove(e2); } if (b >= 2) { e1 = Encaixe.Novo(!esq, true); e2 = Encaixe.Novo(!esq, false); e1.HorizontalAlignment = e2.HorizontalAlignment = esq ? HorizontalAlignment.Left : HorizontalAlignment.Right; e2.VerticalAlignment = VerticalAlignment.Bottom; } else { e1 = Encaixe.Novo(true, b == 1); e2 = Encaixe.Novo(false, b == 1); e2.HorizontalAlignment = HorizontalAlignment.Right; e1.VerticalAlignment = e2.VerticalAlignment = b == 1 ? VerticalAlignment.Bottom : VerticalAlignment.Top; } e1.Fill = e2.Fill = casca.Background; tudo.Children.Add(e1); tudo.Children.Add(e2);
              casca.Padding = b == 0 ? new Thickness(0, sob, 0, 0) : b == 1 ? new Thickness(0, 0, 0, sob) : esq ? new Thickness(sob, 0, 0, 0) : new Thickness(0, 0, sob, 0);
             cortina.Dx = b >= 2 ? (esq ? -w - 4 : w + 4) : 0; cortina.Dy = b == 0 ? -h - 4 : b == 1 ? h + 4 : 0; if (!IsVisible) { cortina.Por(0); Show(); } Nat.SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x13); barra.NaFrente();
-            Midia.Ouvir(this, delegate(Musica m) { Dispatcher.BeginInvoke(new Action(delegate { musica = m; if (aberto && aoMusica != null) aoMusica(m); Dancar(); })); }, false);
-            if (aoSegundo != null) { pc.Ler(); aoSegundo(); } seg.Start(); Pedir(); cortina.Ir(1, Tema.Ms * Aj.N("mov.painel") / 100, Tema.Curva, delegate { Dancar(); if (Fixo && Dentro()) Soltar(); if (!Dentro()) fecha.Start(); }); if (Tema.C.AnimCascata && !cortina.Voa && miolo.Children.Count > 0) Anim.Cascata(miolo.Children[0] as Panel, 0);
+            Midia.Ouvir(this, delegate(Musica m) { Dispatcher.BeginInvoke(new Action(delegate { musica = m; if (aberto && aoMusica != null) Vestido(delegate { aoMusica(m); }); Dancar(); })); }, false);
+            if (aoSegundo != null) { pc.Ler(); Vestido(aoSegundo); } seg.Start(); Pedir(); cortina.Ir(1, Tema.Ms * Aj.N("mov.painel") / 100, Tema.Curva, delegate { Dancar(); if (Fixo && Dentro()) Soltar(); if (!Dentro()) fecha.Start(); }); if (Tema.C.AnimCascata && !cortina.Voa && miolo.Children.Count > 0) Anim.Cascata(miolo.Children[0] as Panel, 0);
         }
         void Pedir()
         {
-            Clima.Atualizar(delegate { Dispatcher.BeginInvoke(new Action(delegate { if (aoClima != null) aoClima(); })); });
-            if (aoNoticia != null) Noticias.Atualizar(delegate { Dispatcher.BeginInvoke(new Action(delegate { if (aoNoticia != null) aoNoticia(); })); });
+            Clima.Atualizar(delegate { Dispatcher.BeginInvoke(new Action(delegate { if (aoClima != null) Vestido(aoClima); })); });
+            if (aoNoticia != null) Noticias.Atualizar(delegate { Dispatcher.BeginInvoke(new Action(delegate { if (aoNoticia != null) Vestido(aoNoticia); })); });
         }
         public void Fechar()
         {
@@ -125,22 +128,30 @@ namespace BarraLateral
         void Parar() { if (quadro != null) CompositionTarget.Rendering -= quadro; quadro = null; foreach (IDanca d in dancas) { d.Quadro(0, 0, false); } }
 
         // ---------- Conteudo ----------
-        static Border Cartao(UIElement c, double p) { Border b = new Border(); b.CornerRadius = new CornerRadius(20); b.Background = Tema.B(Tema.Pilula); b.Padding = new Thickness(p); b.Child = c; return b; }
+        static Border Cartao(UIElement c, double p) { Border b = new Border(); b.CornerRadius = new CornerRadius(20); b.Background = Tema.B(Tema.Vidrar(Tema.Pilula, enfeitado ? 74 : 100)); b.Padding = new Thickness(p); b.Child = c; return b; }
         static T Em<T>(Grid g, T e, int l, int c) where T : UIElement { Grid.SetRow(e, l); Grid.SetColumn(e, c); g.Children.Add(e); return e; }
         static Grid Grade(double[] cols, double[] lins) { Grid g = new Grid(); foreach (double c in cols) g.ColumnDefinitions.Add(new ColumnDefinition { Width = c < 0 ? new GridLength(-c, GridUnitType.Star) : new GridLength(c) }); foreach (double l in lins) g.RowDefinitions.Add(new RowDefinition { Height = l < 0 ? new GridLength(-l, GridUnitType.Star) : new GridLength(l) }); return g; }
         static TextBlock Cent(string s, double t, Color c, bool f) { TextBlock b = Ui.Texto(s, t, c, f); b.TextAlignment = TextAlignment.Center; b.HorizontalAlignment = HorizontalAlignment.Center; b.TextWrapping = TextWrapping.NoWrap; b.TextTrimming = TextTrimming.CharacterEllipsis; return b; }
         internal static FrameworkElement Tr(string n, double t, Color c) { Border b = new Border(); TextElement.SetForeground(b, Tema.B(c)); b.Child = Icones.Traco(n, t); b.HorizontalAlignment = HorizontalAlignment.Center; b.VerticalAlignment = VerticalAlignment.Center; return b; }
 
-        void Montar()
+        void Montar() { cores = TemasDoPainel.Cores; fundo = TemasDoPainel.Fundo; Vestido(Fazer); }
+        // O desenho de fundo some perto da borda da tela, para emendar com os cantinhos do encaixe
+        UIElement ComFundo(UIElement g)
         {
-            montado = true; FontFamily = Tema.Fonte; bAbas.Clear(); Grid g = Grade(new double[] { -1 }, new double[] { 62, -1 }); g.Margin = new Thickness(16, 6, 16, 16); g.Width = W - 32; g.Height = H - 22;
+            Brush b = TemasDoPainel.Pintar(fundo, W, H); if (b == null) return g; Grid q = new Grid(); Border e = new Border(); e.Background = b; e.IsHitTestVisible = false; e.Width = W * Esc; e.Height = H * Esc; e.HorizontalAlignment = HorizontalAlignment.Left; e.VerticalAlignment = VerticalAlignment.Top; int l = Tema.C.BordaTopo; double r = 24 * Esc; e.CornerRadius = l == 0 ? new CornerRadius(0, 0, r, r) : l == 1 ? new CornerRadius(r, r, 0, 0) : l == 2 ? new CornerRadius(0, r, r, 0) : new CornerRadius(r, 0, 0, r);
+            LinearGradientBrush m = new LinearGradientBrush(Color.FromArgb(0, 0, 0, 0), Colors.Black, l >= 2 ? 0 : 90); m.GradientStops[1].Offset = .1; if (l == 1 || l == 3) { m.GradientStops[0].Offset = 1; m.GradientStops[1].Offset = .9; } e.OpacityMask = m; e.Opacity = Math.Max(30, Tema.C.OpacPaineis) / 100.0; q.Children.Add(e); q.Children.Add(g); return q;
+        }
+        void Fazer()
+        {
+            enfeitado = fundo > 0; montado = true; FontFamily = Tema.Fonte; bAbas.Clear(); Grid g = Grade(new double[] { -1 }, new double[] { 62, -1 }); g.Margin = new Thickness(16, 6, 16, 16); g.Width = W - 32; g.Height = H - 22;
             Grid cab = Grade(new double[] { -1, -1, -1, -1, -1 }, new double[] { -1 }); double lc = (W - 32) / 5;
             for (int i = 0; i < 5; i++) { int k = i; StackPanel s = new StackPanel(); s.VerticalAlignment = VerticalAlignment.Center; s.Children.Add(Icones.Traco(ICO[i], 19)); TextBlock t = Ui.Rotulo(ABAS[i], 14); t.HorizontalAlignment = HorizontalAlignment.Center; t.Margin = new Thickness(0, 4, 0, 0); s.Children.Add(t); Botao b = new Botao(s, null, delegate { Trocar(k); }); b.Margin = new Thickness(6, 2, 6, 6); bAbas.Add(b); Em(cab, b, 0, i); }
             Border fio = new Border(); fio.Height = 1; fio.Background = Tema.B(Tema.Alto); fio.VerticalAlignment = VerticalAlignment.Bottom; Grid.SetColumnSpan(fio, 5); cab.Children.Add(fio);
             linha = new Border(); linha.Width = 74; linha.Height = 3; linha.CornerRadius = new CornerRadius(1.5); linha.Background = Tema.B(Tema.Ac); linha.HorizontalAlignment = HorizontalAlignment.Left; linha.VerticalAlignment = VerticalAlignment.Bottom; Grid.SetColumnSpan(linha, 5); linha.RenderTransform = new TranslateTransform(lc * aba + (lc - 74) / 2, 0); cab.Children.Add(linha);
-            Em(g, cab, 0, 0); miolo = new Grid(); miolo.Margin = new Thickness(0, 12, 0, 0); miolo.ClipToBounds = true; Em(g, miolo, 1, 0); g.LayoutTransform = new ScaleTransform(Esc, Esc); g.HorizontalAlignment = HorizontalAlignment.Left; g.VerticalAlignment = VerticalAlignment.Top; g.Margin = new Thickness(16 * Esc, 6 * Esc, 0, 0); casca.Child = g; Conteudo(0);
+            Em(g, cab, 0, 0); miolo = new Grid(); miolo.Margin = new Thickness(0, 12, 0, 0); miolo.ClipToBounds = true; Em(g, miolo, 1, 0); g.LayoutTransform = new ScaleTransform(Esc, Esc); g.HorizontalAlignment = HorizontalAlignment.Left; g.VerticalAlignment = VerticalAlignment.Top; g.Margin = new Thickness(16 * Esc, 6 * Esc, 0, 0); casca.Child = ComFundo(g); Conteudo(0);
         }
-        void Trocar(int k) { if (k == aba) return; int de = aba; aba = k; double lc = (W - 32) / 5; Anim.Para((TranslateTransform)linha.RenderTransform, TranslateTransform.XProperty, lc * k + (lc - 74) / 2, .6, false, null); Conteudo(k > de ? 1 : -1); if (aoSegundo != null) { pc.Ler(); aoSegundo(); } if (aoMusica != null) aoMusica(musica); Pedir(); Dancar(); }
+        void Trocar(int k) { Vestido(delegate { TrocarAba(k); }); }
+        void TrocarAba(int k) { if (k == aba) return; int de = aba; aba = k; double lc = (W - 32) / 5; Anim.Para((TranslateTransform)linha.RenderTransform, TranslateTransform.XProperty, lc * k + (lc - 74) / 2, .6, false, null); Conteudo(k > de ? 1 : -1); if (aoSegundo != null) { pc.Ler(); aoSegundo(); } if (aoMusica != null) aoMusica(musica); Pedir(); Dancar(); }
         void Conteudo(int lado)
         {
             Parar(); dancas.Clear(); aoMusica = null; aoSegundo = aoClima = aoNoticia = null; for (int i = 0; i < 5; i++) bAbas[i].Tom(i == aba ? Tema.Ac : Tema.Fraca);
@@ -152,7 +163,7 @@ namespace BarraLateral
         UIElement Boneco()
         {
             if (!string.IsNullOrEmpty(Tema.C.Boneco)) try { BonecoImagem b = new BonecoImagem(Tema.C.Boneco); dancas.Add(b); return b; } catch (Exception e) { Registro.Erro("boneco", e); }
-            Capivara c = new Capivara(); dancas.Add(c); return c;
+            FrameworkElement c = Mascotes.Novo(Tema.C.Mascote); dancas.Add((IDanca)c); return c;
         }
         StackPanel Controles(double t, out Botao meio)
         {
@@ -171,7 +182,7 @@ namespace BarraLateral
             // clima
             Grid cl = Grade(new double[] { 76, -1 }, new double[] { -1 }); Border ci = new Border(); TextBlock ct = Ui.Texto("", 28, Tema.Ac, true), cn = Ui.Texto("", 14, Tema.Tinta, false); StackPanel cs = new StackPanel(); cs.VerticalAlignment = VerticalAlignment.Center; cs.Children.Add(ct); cs.Children.Add(cn); Em(cl, ci, 0, 0); Em(cl, cs, 0, 1);
             aoClima = delegate { OmTudo a = Clima.Atual; if (a == null || a.current == null) { ci.Child = Tr("nuvem", 40, Tema.Fraca); ct.Text = ""; cn.Text = Clima.TemCidade ? (Clima.Erro != null ? "Sem resposta. Veja a aba Clima." : "Buscando o clima...") : "Escolha sua cidade nas configurações"; return; } ci.Child = Tr(Clima.Icone(a.current.weather_code, a.current.is_day == 1), 44, Tema.Ac); ct.Text = Math.Round(a.current.temperature_2m) + "°C"; cn.Text = Clima.Nome(a.current.weather_code); };
-            Botao bc = new Botao(Cartao(cl, 14), null, delegate { if (Clima.TemCidade) Trocar(3); else { Fechar(); Central.AbrirEm(barra, 4); } }); bc.CornerRadius = new CornerRadius(20); tudo[0] = Em(g, bc, 0, 0);
+            Botao bc = new Botao(Cartao(cl, 14), null, delegate { if (Clima.TemCidade) Trocar(3); else { Fechar(); Central.AbrirEm(barra, Central.CONTEUDO); } }); bc.CornerRadius = new CornerRadius(20); tudo[0] = Em(g, bc, 0, 0);
             // usuario
             Grid us = Grade(new double[] { 72, -1 }, new double[] { -1 }); Border av = new Border(); av.Width = av.Height = 58; av.CornerRadius = new CornerRadius(29); av.Background = Tema.B(Tema.Ac); av.HorizontalAlignment = HorizontalAlignment.Left; string nome = Environment.UserName; TextBlock ini = Cent(nome.Length > 0 ? nome.Substring(0, 1).ToUpper() : "?", 26, Tema.On, true); ini.VerticalAlignment = VerticalAlignment.Center; av.Child = ini;
             StackPanel u2 = new StackPanel(); u2.VerticalAlignment = VerticalAlignment.Center; TextBlock un = Ui.Texto(nome, 18, Tema.Tinta, true), ul = Ui.Texto(Maquina.Ligado(), 14, Tema.Fraca, false); un.TextWrapping = TextWrapping.NoWrap; un.TextTrimming = TextTrimming.CharacterEllipsis; u2.Children.Add(un); u2.Children.Add(ul); Em(us, av, 0, 0); Em(us, u2, 0, 1); tudo[1] = Em(g, Cartao(us, 16), 0, 1); Grid.SetColumnSpan(tudo[1], 2);
@@ -190,11 +201,11 @@ namespace BarraLateral
 
         public static UIElement Calendario(Border casa, DateTime m) { return Calendario(casa, m, Tema.Tinta, Tema.Ac, Tema.On); }
         public static UIElement Calendario(Border casa, DateTime m, Color tinta, Color ac, Color on)
-        {
-            CultureInfo pt = CultureInfo.GetCultureInfo("pt-BR"); DateTime hoje = DateTime.Today; DockPanel d = new DockPanel(); Grid c = Grade(new double[] { 34, -1, 34 }, new double[] { 34 }); DockPanel.SetDock(c, Dock.Top);
-            Botao a = Ui.Mini("up", null, delegate { casa.Child = Calendario(casa, m.AddMonths(-1), tinta, ac, on); }), p = Ui.Mini("up", null, delegate { casa.Child = Calendario(casa, m.AddMonths(1), tinta, ac, on); }); ((FrameworkElement)a.Child).LayoutTransform = new RotateTransform(-90); ((FrameworkElement)p.Child).LayoutTransform = new RotateTransform(90); a.Tom(tinta); p.Tom(tinta); Em(c, a, 0, 0); Em(c, p, 0, 2); string n = m.ToString("MMMM 'de' yyyy", pt); TextBlock t = Cent(char.ToUpper(n[0]) + n.Substring(1), 16, ac, true); t.VerticalAlignment = VerticalAlignment.Center; Em(c, t, 0, 1); d.Children.Add(c);
-            UniformGrid g = new UniformGrid(); g.Columns = 7; g.Rows = 7; foreach (string s in new[] { "dom", "seg", "ter", "qua", "qui", "sex", "sáb" }) { TextBlock q = Cent(s, 13, Tema.Fraca, false); q.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(q); } DateTime ini = m.AddDays(-(int)m.DayOfWeek);
-            for (int i = 0; i < 42; i++) { DateTime x = ini.AddDays(i); bool h = x == hoje, fora = x.Month != m.Month; Border b = new Border(); b.Width = b.Height = 28; b.CornerRadius = new CornerRadius(14); if (h) b.Background = Tema.B(ac); TextBlock q = Cent(x.Day.ToString(), 14, h ? on : fora ? Tema.Apagada : tinta, h); q.VerticalAlignment = VerticalAlignment.Center; b.Child = q; g.Children.Add(b); } d.Children.Add(g); return d;
+        { bool sobre = tinta != Tema.Tinta; Color fr = sobre ? Tema.Mix(tinta, 78, Tema.Ac) : Tema.Fraca, ap = sobre ? Tema.Mix(tinta, 50, Tema.Ac) : Tema.Apagada; // em cima da cor de destaque o cinza sumiria
+            Paleta v = Tema.Vestida; CultureInfo pt = CultureInfo.GetCultureInfo("pt-BR"); DateTime hoje = DateTime.Today; DockPanel d = new DockPanel(); Grid c = Grade(new double[] { 34, -1, 34 }, new double[] { 34 }); DockPanel.SetDock(c, Dock.Top);
+            Botao a = Ui.Mini("up", null, delegate { Tema.Vestir(v, delegate { casa.Child = Calendario(casa, m.AddMonths(-1), tinta, ac, on); }); }), p = Ui.Mini("up", null, delegate { Tema.Vestir(v, delegate { casa.Child = Calendario(casa, m.AddMonths(1), tinta, ac, on); }); }); ((FrameworkElement)a.Child).LayoutTransform = new RotateTransform(-90); ((FrameworkElement)p.Child).LayoutTransform = new RotateTransform(90); a.Tom(tinta); p.Tom(tinta); Em(c, a, 0, 0); Em(c, p, 0, 2); string n = m.ToString("MMMM 'de' yyyy", pt); TextBlock t = Cent(char.ToUpper(n[0]) + n.Substring(1), 16, ac, true); t.VerticalAlignment = VerticalAlignment.Center; Em(c, t, 0, 1); d.Children.Add(c);
+            UniformGrid g = new UniformGrid(); g.Columns = 7; g.Rows = 7; foreach (string s in new[] { "dom", "seg", "ter", "qua", "qui", "sex", "sáb" }) { TextBlock q = Cent(s, 13, fr, false); q.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(q); } DateTime ini = m.AddDays(-(int)m.DayOfWeek);
+            for (int i = 0; i < 42; i++) { DateTime x = ini.AddDays(i); bool h = x == hoje, fora = x.Month != m.Month; Border b = new Border(); b.Width = b.Height = 28; b.CornerRadius = new CornerRadius(14); if (h) b.Background = Tema.B(ac); TextBlock q = Cent(x.Day.ToString(), 14, h ? on : fora ? ap : tinta, h); q.VerticalAlignment = VerticalAlignment.Center; b.Child = q; g.Children.Add(b); } d.Children.Add(g); return d;
         }
 
         FrameworkElement AbaMidia()

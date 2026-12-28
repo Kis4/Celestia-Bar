@@ -184,11 +184,15 @@ namespace BarraLateral
         static string Classe(IntPtr h) { StringBuilder s = new StringBuilder(64); Nat.GetClassName(h, s, 64); return s.ToString(); }
         public static bool Outro() { uint q; return Outro(out q); }
         public static IntPtr JanelaDoOutro() { uint q; IntPtr h; return Outro(out q, out h) ? h : IntPtr.Zero; }
+        // A janela do papel animado que cobre este monitor
+        public static IntPtr JanelaEm(RECT m) { uint q; IntPtr h; return Outro(out q, out h, m) ? h : IntPtr.Zero; }
+        public static bool Imagem(string arq, Tela t) { return Direto(arq, t); }
         static bool Outro(out uint quem) { IntPtr h; return Outro(out quem, out h); }
-        static bool Outro(out uint quem, out IntPtr qual)
+        static bool Outro(out uint quem, out IntPtr qual) { MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); if (Nat.GetMonitorInfo(Nat.MonitorFromWindow(IntPtr.Zero, 1), ref mi)) return Outro(out quem, out qual, mi.rcMonitor); quem = 0; qual = IntPtr.Zero; return false; }
+        static bool Outro(out uint quem, out IntPtr qual, RECT m)
         {
             quem = 0; qual = IntPtr.Zero;
-            IntPtr prog = FindWindow("Progman", null); if (prog == IntPtr.Zero) return false; uint dono, eu = (uint)System.Diagnostics.Process.GetCurrentProcess().Id; Nat.GetWindowThreadProcessId(prog, out dono); MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); if (!Nat.GetMonitorInfo(Nat.MonitorFromWindow(IntPtr.Zero, 1), ref mi)) return false; RECT m = mi.rcMonitor; double area = (double)(m.Right - m.Left) * (m.Bottom - m.Top);
+            IntPtr prog = FindWindow("Progman", null); if (prog == IntPtr.Zero) return false; uint dono, eu = (uint)System.Diagnostics.Process.GetCurrentProcess().Id; Nat.GetWindowThreadProcessId(prog, out dono); double area = (double)(m.Right - m.Left) * (m.Bottom - m.Top);
             List<IntPtr> pais = new List<IntPtr>(); pais.Add(prog); IntPtr w = IntPtr.Zero; while ((w = FindWindowEx(prog, w, "WorkerW", null)) != IntPtr.Zero) pais.Add(w); w = IntPtr.Zero; while ((w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero && pais.Count < 60) { uint q; Nat.GetWindowThreadProcessId(w, out q); if (q == dono && Nat.IsWindowVisible(w)) pais.Add(w); }
             foreach (IntPtr p in pais) { IntPtr f = IntPtr.Zero; while ((f = FindWindowEx(p, f, null, null)) != IntPtr.Zero) { uint q; RECT r; Nat.GetWindowThreadProcessId(f, out q); if (q == dono || q == eu || Classe(f) == "BarraLateralFundo" || !Nat.IsWindowVisible(f) || !NatJ.GetWindowRect(f, out r)) continue; double x = Math.Min(r.Right, m.Right) - Math.Max(r.Left, m.Left), y = Math.Min(r.Bottom, m.Bottom) - Math.Max(r.Top, m.Top); if (x > 0 && y > 0 && x * y > area * .8) { quem = q; qual = f; return true; } } } return false;
         }

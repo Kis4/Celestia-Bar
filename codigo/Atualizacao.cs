@@ -55,25 +55,25 @@ namespace BarraLateral
         // Compila escondido, troca o programa e abre a versao nova. A barra atual so fecha se tudo deu certo
         public static void Aplicar(Action fechar)
         {
-            if (Trabalhando) return; Trabalhando = true; Falha = null; if (Mudou != null) Mudou(); ThreadPool.QueueUserWorkItem(delegate
+            if (Trabalhando) return; Trabalhando = true; bool denovo = Falha != null; Falha = null; if (Mudou != null) Mudou(); ThreadPool.QueueUserWorkItem(delegate
             {
                 bool ok = false; Dictionary<string, string> guardados = null; try
                 {
-                    File.WriteAllText(diario, ""); Anotar("pedido na versao " + Versao); if (Nova.Versao != null) { Anotar("baixando a versao " + Nova.Versao); guardados = Nova.Baixar(pasta); Anotar(guardados.Count + " arquivos trocados"); }
+                    File.WriteAllText(diario, ""); Anotar("pedido na versao " + Versao); if (denovo && Nova.Versao == null) Nova.Procurar(); /* depois de uma falha, pode ja haver uma publicacao corrigida */ if (Nova.Versao != null) { Anotar("baixando a versao " + Nova.Versao); guardados = Nova.Baixar(pasta); Anotar(guardados.Count + " arquivos trocados"); }
                     string net = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework64\v4.0.30319"), csc = Path.Combine(net, "csc.exe"); if (!File.Exists(csc)) throw new FileNotFoundException("O compilador do Windows não foi encontrado em " + net + ".");
                     if (File.Exists(nova)) File.Delete(nova); string fonte = DoCodigo(); ProcessStartInfo p = new ProcessStartInfo(csc, "/nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /nowarn:1701,1702 /win32icon:recursos\\icone.ico" + (File.Exists(manifesto) ? " /win32manifest:recursos\\programa.manifest" : "") + " /out:nova.exe /lib:\"" + Path.Combine(net, "WPF") + "\" " + REFS + " codigo\\*.cs");
-                    p.WorkingDirectory = pasta; p.UseShellExecute = false; p.CreateNoWindow = true; p.RedirectStandardOutput = true; string saida; int cod; using (Process c = Process.Start(p)) { saida = c.StandardOutput.ReadToEnd(); c.WaitForExit(); cod = c.ExitCode; } File.WriteAllText(Path.Combine(Registro.Diario, "compilacao.txt"), saida);
+                    p.WorkingDirectory = pasta; p.UseShellExecute = false; p.CreateNoWindow = true; p.RedirectStandardOutput = true; p.StandardOutputEncoding = Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage); string saida; int cod; using (Process c = Process.Start(p)) { saida = c.StandardOutput.ReadToEnd(); c.WaitForExit(); cod = c.ExitCode; } File.WriteAllText(Path.Combine(Registro.Diario, "compilacao.txt"), saida);
                     if (cod != 0 || !File.Exists(nova)) throw new InvalidOperationException(Primeiro(saida)); Anotar("compilada");
                     // o Windows deixa trocar o nome de um programa aberto: a versao em uso continua guardada como "anterior"
                     if (File.Exists(anterior)) File.Delete(anterior); File.Move(exe, anterior); try { File.Move(nova, exe); } catch (Exception) { File.Move(anterior, exe); throw; }
                     Assinar(exe, fonte); sinal = new EventWaitHandle(false, EventResetMode.ManualReset, PRONTA); sinal.Reset(); int pid = Abrir(exe, "/trocar"), eu; using (Process x = Process.GetCurrentProcess()) eu = x.Id; Abrir(anterior, "/vigiar " + pid + " " + eu); ok = true;
                 }
-                catch (Exception e) { Falha = e is System.Net.WebException ? Web.Motivo(e, "a atualização") : e.Message; Anotar("nao deu: " + e.Message); if (guardados != null) try { Nova.Desfazer(pasta, guardados); Anotar("arquivos anteriores devolvidos"); } catch (Exception x) { Registro.Erro("desfazer atualizacao", x); } Registro.Erro("atualizar", e); }
-                if (ok) { Anotar("versao nova aberta; esta vai fechar"); fechar(); } else { Trabalhando = false; if (Mudou != null) Mudou(); }
+                catch (Exception e) { Falha = e is System.Net.WebException ? Nova.Motivo(e) : e.Message; Anotar("nao deu: " + e.Message); if (guardados != null) try { Nova.Desfazer(pasta, guardados); Anotar("arquivos anteriores devolvidos"); } catch (Exception x) { Registro.Erro("desfazer atualizacao", x); } Registro.Erro("atualizar", e); }
+                if (ok) { Anotar("versao nova aberta; esta vai fechar"); fechar(); } else { Trabalhando = false; if (Nova.Versao == null) Verificar(); else if (Mudou != null) Mudou(); }
             });
         }
         const string PRONTA = "BarraLateral_Pronta"; static EventWaitHandle sinal; static readonly string recado = Path.Combine(Registro.Diario, "voltou.txt"), diario = Path.Combine(Registro.Diario, "atualizacao.txt");
-        static void Anotar(string s) { try { File.AppendAllText(diario, DateTime.Now.ToString("HH:mm:ss.f") + "  " + s + "\r\n"); } catch (Exception) { } }
+        public static void Anotar(string s) { try { File.AppendAllText(diario, DateTime.Now.ToString("HH:mm:ss.f") + "  " + s + "\r\n"); } catch (Exception) { } }
         // Do mesmo jeito que um clique duplo no arquivo, para a versao nova nao herdar nada desta
         static int Abrir(string arquivo, string com) { ProcessStartInfo n = new ProcessStartInfo(arquivo, com); n.WorkingDirectory = pasta; n.UseShellExecute = true; using (Process x = Process.Start(n)) return x == null ? 0 : x.Id; }
         // A versao nova ja montou a barra e esta respondendo

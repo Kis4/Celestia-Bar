@@ -219,11 +219,11 @@ namespace BarraLateral
         static List<string> TodasAbas(string exe, List<Janela> js)
         {
             string assina = exe; foreach (Janela j in js) if (Exe(j) == exe) assina += j.Titulo + "|"; if (assina == assinaTodas && (DateTime.Now - todasEm).TotalSeconds < 12) return todas;
-            List<string> r = new List<string>(); foreach (Janela j in js) if (Exe(j) == exe) r.AddRange(Controle.Abas(j.H)); assinaTodas = assina; todasEm = DateTime.Now; todas = r; return r;
+            List<string> r = new List<string>(); foreach (Janela j in js) if (Exe(j) == exe) foreach (string a in Controle.Abas(j.H)) r.Add(Reconhece.AbaComSom(a) ?? a); assinaTodas = assina; todasEm = DateTime.Now; todas = r; return r;
         }
-        static void Escolha(string e, List<string> ts, ref Musica achou, ref bool outro, bool som)
+        static void Escolha(string e, List<string> ts, ref Musica achou, ref bool outro, bool som, bool sozinha)
         {
-            foreach (string t in ts) { Palpite p = Reconhece.Titulo(e, t); Musica m = som || p.Certeza == 2 ? Reconhece.Decidir(p) : null; if (som && (p.Certeza > 0 || p.Video)) Diario = e + ": \"" + p.Aba + "\" -> " + (m != null ? "musica (" + m.Fonte + ")" : Reconhece.Motivo); if (m != null && (achou == null || achou.Artista == "" && m.Artista != "")) achou = m; else if (m == null && (p.Video || p.Certeza == 1)) outro = true; }
+            foreach (string t in ts) { Palpite p = Reconhece.Titulo(e, t); p.Toca = som && sozinha; Musica m = som || p.Certeza == 2 ? Reconhece.Decidir(p) : null; if (som && (p.Certeza > 0 || p.Video)) Diario = e + ": \"" + p.Aba + "\" -> " + (m != null ? "musica (" + m.Fonte + ")" : Reconhece.Motivo); if (m != null && (achou == null || achou.Artista == "" && m.Artista != "")) achou = m; else if (m == null && (p.Video || p.Certeza == 1)) outro = true; }
         }
         public static string Diario = ""; // ultima decisao, para o relatorio
 
@@ -235,9 +235,11 @@ namespace BarraLateral
             {
                 bool nav = Reconhece.Navegador(e), som = soando.Contains(e); if (!nav && !Reconhece.Tocador(e)) continue; Musica achou = null; bool outro = false; List<string> ts = nav && som ? AbasComSom(e, js) : null; bool certo = ts != null;
                 if (ts == null) { ts = new List<string>(); foreach (Janela j in js) if (Exe(j) == e) ts.Add(j.Titulo ?? ""); }
-                Escolha(e, ts, ref achou, ref outro, som);
+                // so da para ouvir quando se sabe de qual aba vem o som
+                bool sozinha = nav && som && (certo ? ts.Count == 1 : TodasAbas(e, js).FindAll(delegate(string t) { return t != null && t.Contains(" - YouTube"); }).Count == 1);
+                Escolha(e, ts, ref achou, ref outro, som, sozinha);
                 // a aba da frente nao tem nada a ver com o som: procura nas outras
-                if (achou == null && !outro && !certo && nav && som && !guardadas.ContainsKey(e)) Escolha(e, TodasAbas(e, js), ref achou, ref outro, true);
+                if (achou == null && !outro && !certo && nav && som && !guardadas.ContainsKey(e)) Escolha(e, TodasAbas(e, js), ref achou, ref outro, true, sozinha);
                 if (achou != null) guardadas[e] = achou;
                 // o som vem de um video ou de uma chamada, ou ficou quieto e voltou em outra pagina: nao e mais aquela musica
                 else if (som && (certo || outro || ouvidos.ContainsKey(e) && (n - ouvidos[e]).TotalSeconds > 8)) guardadas.Remove(e);
@@ -263,7 +265,7 @@ namespace BarraLateral
             Musica m = new Musica(); object p = Esperar(tSes.GetMethod("TryGetMediaPropertiesAsync").Invoke(s, null), tProp); if (p == null) return m;
             m.Titulo = (string)P(tProp, p, "Title") ?? ""; m.Artista = (string)P(tProp, p, "Artist") ?? ""; m.Album = (string)P(tProp, p, "AlbumTitle") ?? ""; 
             MethodInfo gi = tSes.GetMethod("GetPlaybackInfo"); object info = gi.Invoke(s, null); m.Tocando = P(gi.ReturnType, info, "PlaybackStatus").ToString() == "Playing"; object tp = P(gi.ReturnType, info, "PlaybackType"); int tipo = tp == null ? 0 : Convert.ToInt32(tp);
-            Musica certa = Reconhece.Decidir(Reconhece.Sessao(P(tSes, s, "SourceAppUserModelId") as string, m.Titulo, m.Artista, m.Album, tipo, ts)); if (certa == null) return new Musica(); m.Tem = true; m.Fonte = certa.Fonte; m.Aba = certa.Aba; m.Titulo = certa.Titulo; m.Artista = certa.Artista; if (m.Album == "") m.Album = certa.Album;
+            Palpite pa = Reconhece.Sessao(P(tSes, s, "SourceAppUserModelId") as string, m.Titulo, m.Artista, m.Album, tipo, ts, delegate(string ex) { return TodasAbas(ex, Abertas); }); pa.Toca = m.Tocando; Musica certa = Reconhece.Decidir(pa); if (certa == null) return new Musica(); m.Tem = true; m.Fonte = certa.Fonte; m.Aba = certa.Aba; m.Titulo = certa.Titulo; m.Artista = certa.Artista; if (m.Album == "") m.Album = certa.Album;
             MethodInfo gt = tSes.GetMethod("GetTimelineProperties"); object t = gt.Invoke(s, null); if (t != null) { m.Dur = ((TimeSpan)P(gt.ReturnType, t, "EndTime")).TotalSeconds; m.Pos = ((TimeSpan)P(gt.ReturnType, t, "Position")).TotalSeconds; DateTimeOffset q = (DateTimeOffset)P(gt.ReturnType, t, "LastUpdatedTime"); m.Lida = q.Year > 2000 ? q.LocalDateTime : DateTime.Now; }
             string id = m.Titulo + "|" + m.Artista; if (id != capaDe || capa == null) { capa = null; try { capa = Capa(P(tProp, p, "Thumbnail")); } catch (Exception) { } capaDe = id; } m.Capa = capa ?? certa.Capa; return m;
         }

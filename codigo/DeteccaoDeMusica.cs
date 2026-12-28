@@ -12,7 +12,7 @@ using System.Windows.Media.Imaging;
 namespace BarraLateral
 {
     // O que um titulo de janela ou de aba diz. Certeza: 0 nao e musica, 1 so se um catalogo confirmar, 2 e musica
-    public class Palpite { public int Certeza; public bool Video; public string Titulo = "", Artista = "", Fonte = "", Aba = "", Bruto = ""; }
+    public class Palpite { public int Certeza; public bool Video, Contra, Toca; public string Exe = "", Titulo = "", Artista = "", Fonte = "", Aba = "", Bruto = ""; }
 
     [DataContract] public class Faixa { [DataMember] public string artistName, trackName, collectionName, artworkUrl100, kind; }
     [DataContract] public class Faixas { [DataMember] public Faixa[] results; }
@@ -72,7 +72,7 @@ namespace BarraLateral
             if (Tira(ref t, " | Bandcamp")) { if (!Partir(t, " | ", false, p) && !Partir(t, ", by ", false, p)) return p; return Sim(p, 1, "Bandcamp"); }
             if (Tira(ref t, " - YouTube"))
             {
-                p.Video = true; p.Fonte = "YouTube"; p.Bruto = t; bool forte = FORTE.IsMatch(t); if (CONTRA.IsMatch(t)) return p; string limpo = Limpar(t); if (!Partir(limpo, " - ", true, p) && !Partir(limpo, " – ", true, p) && !Partir(limpo, " | ", true, p)) { if (!forte) return p; return Sim(p, 1, "YouTube"); }
+                p.Video = true; p.Fonte = "YouTube"; p.Bruto = t; p.Exe = exe; bool forte = FORTE.IsMatch(t); if (CONTRA.IsMatch(t)) { p.Contra = true; return p; } string limpo = Limpar(t); if (!Partir(limpo, " - ", true, p) && !Partir(limpo, " – ", true, p) && !Partir(limpo, " | ", true, p)) { if (!forte) return p; return Sim(p, 1, "YouTube"); }
                 return Sim(p, forte ? 2 : 1, "YouTube");
             }
             if (VIDEO.IsMatch(t)) { p.Video = true; return p; }
@@ -125,17 +125,25 @@ namespace BarraLateral
         static BitmapSource Imagem(byte[] b) { using (MemoryStream m = new MemoryStream(b)) { BitmapImage i = new BitmapImage(); i.BeginInit(); i.CacheOption = BitmapCacheOption.OnLoad; i.DecodePixelWidth = 300; i.StreamSource = m; i.EndInit(); i.Freeze(); return i; } }
 
         // ---------- YouTube: a categoria que o proprio video declara ----------
-        class Ficha { public DateTime Quando; public bool Pronto, Falhou, Achou, Musica; public string Canal = "", Titulo = ""; public BitmapSource Capa; }
+        class Ficha { public DateTime Quando; public int Vezes; public bool Pronto, Falhou, Achou, Musica, PediuCapa; public string Canal = "", Titulo = "", Id, Genero = ""; public BitmapSource Capa; }
         static readonly Dictionary<string, Ficha> fichas = new Dictionary<string, Ficha>();
         static Ficha NoTube(string titulo)
         {
             if (!Tema.C.MusicaWeb) return new Ficha { Pronto = true };
             lock (trava)
             {
-                Ficha v; if (fichas.TryGetValue(titulo, out v) && !(v.Falhou && (DateTime.Now - v.Quando).TotalSeconds > 60)) return v; if (fichas.Count > 14) fichas.Clear();
-                v = new Ficha(); v.Quando = DateTime.Now; fichas[titulo] = v; Ficha meu = v; ThreadPool.QueueUserWorkItem(delegate { Consultar(titulo, meu); }); return v;
+                Ficha v; if (fichas.TryGetValue(titulo, out v))
+                {
+                    if (!v.Falhou || (DateTime.Now - v.Quando).TotalSeconds <= Espera(v.Vezes)) return v;
+                    // tenta de novo sem perder a resposta que ja havia: a nova so toma o lugar quando chega
+                    v.Quando = DateTime.Now; v.Vezes++; Ficha outra = new Ficha(); outra.Quando = v.Quando; outra.Vezes = v.Vezes; outra.Id = v.Id;
+                    ThreadPool.QueueUserWorkItem(delegate { Consultar(titulo, outra); lock (trava) if (fichas.ContainsKey(titulo)) fichas[titulo] = outra; }); return v;
+                }
+                if (fichas.Count > 14) fichas.Clear(); v = new Ficha(); v.Quando = DateTime.Now; fichas[titulo] = v; Ficha meu = v; ThreadPool.QueueUserWorkItem(delegate { Consultar(titulo, meu); }); return v;
             }
         }
+        // Quando o YouTube recusa, insistir nao ajuda: 1 minuto, depois 4, 16 e no maximo meia hora
+        public static double Espera(int vezes) { return Math.Min(1800, 60 * Math.Pow(4, Math.Min(vezes, 5))); }
         static string Solto(string s) { return Regex.Replace(s, @"\\(u([0-9a-fA-F]{4})|.)", delegate(Match m) { return m.Groups[2].Success ? ((char)Convert.ToInt32(m.Groups[2].Value, 16)).ToString() : m.Groups[1].Value; }); }
         static readonly Regex VIDEOS = new Regex("\"videoRenderer\":\\{\"videoId\":\"([\\w-]{11})\".*?\"title\":\\{\"runs\":\\[\\{\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.Singleline), GENERO = new Regex("itemprop=\"genre\" content=\"([^\"]+)\""), CATEGORIA = new Regex("\"playerMicroformatRenderer\".*?\"category\":\"([^\"]+)\"", RegexOptions.Singleline), CANAL = new Regex("\"ownerChannelName\":\"((?:[^\"\\\\]|\\\\.)*)\""), AUTOR = new Regex("\"author\":\"((?:[^\"\\\\]|\\\\.)*)\"");
         public static string AcharVideo(string pagina, string titulo)
@@ -147,12 +155,20 @@ namespace BarraLateral
         {
             try
             {
-                string id = AcharVideo(Encoding.UTF8.GetString(Web.Baixar("https://www.youtube.com/results?hl=pt-BR&search_query=" + Uri.EscapeDataString(titulo))), titulo); if (id == null) { v.Pronto = true; return; }
-                string canal, p = Encoding.UTF8.GetString(Web.Baixar("https://www.youtube.com/watch?hl=pt-BR&v=" + id)); v.Musica = EMusica(p, out canal); v.Canal = canal.Replace(" - Topic", ""); v.Achou = v.Musica || GENERO.IsMatch(p) || CATEGORIA.IsMatch(p); if (!v.Achou) { v.Falhou = true; Motivo = "o YouTube nao informou a categoria"; }
+                string id = v.Id; if (id == null) { id = Procurar(titulo); Largar(); } if (id == null) { v.Pronto = true; return; }
+                v.Id = id; Ler(id, v); Largar();
                 if (v.Musica) try { v.Capa = Quadrada(Imagem(Web.Baixar("https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"))); } catch (Exception) { }
             }
-            catch (Exception e) { v.Falhou = true; Motivo = "sem resposta do YouTube: " + e.Message; }
-            v.Pronto = true; Fluidez.Recolher(); // as paginas lidas sao grandes
+            catch (Exception e) { v.Falhou = true; Motivo = "sem resposta do YouTube: " + e.Message; Largar(); }
+            v.Pronto = true; Fluidez.Recolher();
+        }
+        // Em metodos separados, para a pagina de um passo ja estar solta no passo seguinte
+        static string Procurar(string titulo) { return AcharVideo(Encoding.UTF8.GetString(Web.Baixar("https://www.youtube.com/results?hl=pt-BR&search_query=" + Uri.EscapeDataString(titulo))), titulo); }
+        // Cada busca guarda o ultimo texto lido, e uma pagina do YouTube tem varios MB: um texto vazio toma o lugar, e a coleta nao para a tela
+        static void Largar() { foreach (Regex r in new[] { VIDEOS, GENERO, CATEGORIA, CANAL, AUTOR }) r.IsMatch(""); GC.Collect(2, GCCollectionMode.Forced, false); }
+        static void Ler(string id, Ficha v)
+        {
+            string canal, p = Encoding.UTF8.GetString(Web.Baixar("https://www.youtube.com/watch?hl=pt-BR&v=" + id)); Match ge = GENERO.Match(p); if (!ge.Success) ge = CATEGORIA.Match(p); if (ge.Success) v.Genero = ge.Groups[1].Value.ToLowerInvariant(); v.Musica = EMusica(p, out canal); v.Canal = canal.Replace(" - Topic", ""); v.Achou = v.Musica || GENERO.IsMatch(p) || CATEGORIA.IsMatch(p); if (!v.Achou) { v.Falhou = true; Motivo = "o YouTube nao informou a categoria"; }
         }
         static BitmapSource Quadrada(BitmapSource b) { int l = Math.Min(b.PixelWidth, b.PixelHeight); CroppedBitmap c = new CroppedBitmap(b, new System.Windows.Int32Rect((b.PixelWidth - l) / 2, (b.PixelHeight - l) / 2, l, l)); CachedBitmap k = new CachedBitmap(c, BitmapCreateOptions.None, BitmapCacheOption.OnLoad); k.Freeze(); return k; }
 
@@ -165,13 +181,23 @@ namespace BarraLateral
                 Ficha f = NoTube(p.Bruto); if (!f.Pronto) { if (p.Certeza < 2) { Motivo = "consultando"; return null; } }
                 else if (f.Achou)
                 {
-                    if (!f.Musica) { Motivo = "o YouTube diz que nao e musica"; return null; } Palpite q = new Palpite(); q.Certeza = 2; q.Fonte = "YouTube"; q.Aba = p.Aba; if (p.Titulo == "" || !Partir(Limpar(p.Bruto), " - ", true, q) && !Partir(Limpar(p.Bruto), " \u2013 ", true, q)) { q.Titulo = Limpar(p.Bruto); q.Artista = f.Canal; }
+                    if (!f.Musica) { Musica s = PeloSom(p, f); if (s == null) Motivo = "o YouTube diz que nao e musica; " + Ouvido.Relato(p.Bruto); return s; } Palpite q = new Palpite(); q.Certeza = 2; q.Fonte = "YouTube"; q.Aba = p.Aba; if (p.Titulo == "" || !Partir(Limpar(p.Bruto), " - ", true, q) && !Partir(Limpar(p.Bruto), " \u2013 ", true, q)) { q.Titulo = Limpar(p.Bruto); q.Artista = f.Canal; }
                     Musica r = Juntar(q); if (r.Capa == null) r.Capa = f.Capa; return r;
                 }
                 // sem internet para confirmar, um titulo no formato Artista - Musica basta
                 else if (f.Falhou && p.Certeza == 1 && p.Artista != "") p.Certeza = 2;
+                if (p.Certeza < 2) { Musica c = p.Certeza == 1 ? Juntar(p) : null; if (c != null) return c; string porque = p.Certeza == 1 ? Motivo : "nao parece musica"; if (f.Pronto) c = PeloSom(p, f); if (c == null) Motivo = porque + "; " + Ouvido.Relato(p.Bruto); return c; }
             }
             if (p.Certeza == 0) { Motivo = "nao parece musica"; return null; } return Juntar(p);
+        }
+        // Categorias em que a trilha de fundo engana: ali o som precisa de mais provas
+        static readonly Regex OUTRA = new Regex("gaming|jogos|news|not[\u00edi]cias|education|educa|sports|esport|howto|dicas|science|ci[\u00eae]ncia|film|filme", RegexOptions.IgnoreCase);
+        // Nada escrito diz que e musica: quem decide e o ouvido
+        static Musica PeloSom(Palpite p, Ficha f)
+        {
+            if (Tema.C.SomFora || p.Contra || p.Exe == "" || !Ouvido.Musica(p.Bruto, p.Exe, p.Toca, OUTRA.IsMatch(f.Genero) ? 5 : 3)) return null; Palpite q = new Palpite(); q.Certeza = 2; q.Fonte = "YouTube"; q.Aba = p.Aba; string limpo = Limpar(p.Bruto); if (!Partir(limpo, " - ", true, q) && !Partir(limpo, " \u2013 ", true, q)) { q.Titulo = limpo == "" ? p.Bruto : limpo; q.Artista = f.Canal; }
+            if (f.Id != null && f.Capa == null && !f.PediuCapa && Tema.C.MusicaWeb) { f.PediuCapa = true; ThreadPool.QueueUserWorkItem(delegate { try { f.Capa = Quadrada(Imagem(Web.Baixar("https://i.ytimg.com/vi/" + f.Id + "/mqdefault.jpg"))); } catch (Exception) { } }); }
+            Musica r = Juntar(q); if (r != null && r.Capa == null) r.Capa = f.Capa; return r;
         }
         static Musica Juntar(Palpite p)
         {
@@ -180,7 +206,7 @@ namespace BarraLateral
         }
 
         // Quando o Windows informa a midia: "tipo" e 1 para musica, 2 para video, 0 se o programa nao disse
-        public static Palpite Sessao(string app, string titulo, string artista, string album, int tipo, IEnumerable<string> abas)
+        public static Palpite Sessao(string app, string titulo, string artista, string album, int tipo, IEnumerable<string> abas, Func<string, IEnumerable<string>> resto)
         {
             Palpite p = new Palpite(); p.Titulo = titulo ?? ""; p.Artista = artista ?? ""; if (p.Titulo == "" || CONTRA.IsMatch(p.Titulo) && string.IsNullOrEmpty(album)) return p; string a = (app ?? "").ToLowerInvariant(), exe = null;
             foreach (KeyValuePair<string, KeyValuePair<string, bool>> x in programas) if (a.Contains(x.Key.Replace(".exe", "").Replace(" ", "")) || a.Contains(x.Key)) return Sim(p, 2, x.Value.Key); if (a.Contains("zunemusic")) return Sim(p, tipo == 2 ? 0 : 2, "Windows Media Player");
@@ -188,7 +214,12 @@ namespace BarraLateral
             if (exe == null) return tipo == 1 && p.Artista != "" ? Sim(p, 2, "Música") : p;
             if (p.Artista.EndsWith(" - Topic") || p.Artista.EndsWith("VEVO")) { p.Artista = p.Artista.Replace(" - Topic", ""); return Sim(p, 2, "YouTube"); }
             // um navegador diz "musica" para tudo: quem decide e o site, o album e o catalogo
-            foreach (string aba in abas) { if (aba.IndexOf(p.Titulo, StringComparison.OrdinalIgnoreCase) < 0) continue; Palpite q = Titulo(exe, aba); if (q.Video && q.Certeza == 0) { p.Video = true; return p; } if (q.Certeza == 2) { p.Aba = q.Aba; return Sim(p, 2, q.Fonte); } }
+            Palpite tv = null; for (int volta = 0; volta < 2 && tv == null; volta++) foreach (string aba in volta == 0 ? abas : resto(exe))
+            {
+                if (aba == null || aba.IndexOf(p.Titulo, StringComparison.OrdinalIgnoreCase) < 0) continue; Palpite q = Titulo(exe, AbaComSom(aba) ?? aba); if (q.Certeza == 2) { p.Aba = q.Aba; return Sim(p, 2, q.Fonte); } if (q.Video && q.Certeza == 0 && q.Bruto == "") { p.Video = true; return p; } if (q.Bruto != "") { tv = q; break; }
+            }
+            // um video do YouTube sem nada claro no titulo: vale a categoria dele e, se preciso, o som
+            if (tv != null && string.IsNullOrEmpty(album)) return tv;
             if (!string.IsNullOrEmpty(album)) return Sim(p, 2, NomeDe(exe)); if (FORTE.IsMatch(p.Titulo) && p.Titulo.Contains(" - ")) { Palpite q = Titulo(exe, p.Titulo + " - YouTube"); return q.Certeza > 0 ? q : p; } return Sim(p, 1, NomeDe(exe));
         }
     }

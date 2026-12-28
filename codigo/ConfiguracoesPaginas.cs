@@ -28,21 +28,36 @@ namespace BarraLateral
 
         void CartaoVersao()
         {
-            StackPanel s = Cartao(Atualiza.Pendente ? "Atualização pendente" : "Versão e atualização"); Nota(s, "Versão " + Atualiza.Versao + ", montada em " + Atualiza.Compilada.ToString("dd/MM/yyyy 'às' HH:mm") + ".");
-            if (Atualiza.Trabalhando) { Nota(s, "Atualizando... A barra fecha e volta sozinha em alguns segundos."); return; }
-            if (Atualiza.Falha != null) { Nota(s, "A última tentativa não deu certo e a versão atual continua valendo. Motivo: " + Atualiza.Falha); }
-            if (Atualiza.Pendente) { Nota(s, Nova.Versao != null ? "A versão " + Nova.Versao + " está disponível" + (string.IsNullOrEmpty(Nova.Data) ? "" : ", publicada em " + Nova.Data) + ". Suas configurações são mantidas." : "O programa foi modificado e as mudanças ainda não estão valendo."); if (!string.IsNullOrEmpty(Nova.Novidades)) Nota(s, Nova.Novidades); Botao b = Ui.Linha(Icones.Traco("baixar", 19), "Atualizar agora", barra.Atualizar); b.Ativo = true; s.Children.Add(b); }
-            else { Nota(s, Nova.Erro != null ? Nova.Erro : Nova.Vista != DateTime.MinValue ? "Você tem a versão mais nova." : "Tudo em dia."); Acao(s, "redo", "Procurar atualização", delegate { System.Threading.ThreadPool.QueueUserWorkItem(delegate { Nova.Procurar(); Atualiza.Verificar(); Dispatcher.BeginInvoke(new Action(delegate { if (unica == this && procura.Text == "") Montar(true); })); }); }); }
+            StackPanel s = Cartao(Atualiza.Pendente ? "Atualização pendente" : "Versão e atualização"); Aviso(s, "Versão " + Atualiza.Versao + ", montada em " + Atualiza.Compilada.ToString("dd/MM/yyyy 'às' HH:mm") + ".");
+            if (Atualiza.Trabalhando) { Aviso(s, "Atualizando... A barra fecha e volta sozinha em alguns segundos."); return; }
+            if (Atualiza.Falha != null) { Aviso(s, "A última tentativa não deu certo e a versão atual continua valendo. Motivo: " + Atualiza.Falha); }
+            if (Atualiza.Pendente) { Aviso(s, Nova.Versao != null ? "A versão " + Nova.Versao + " está disponível" + (string.IsNullOrEmpty(Nova.Data) ? "" : ", publicada em " + Nova.Data) + ". Suas configurações são mantidas." : "O programa foi modificado e as mudanças ainda não estão valendo."); if (!string.IsNullOrEmpty(Nova.Novidades)) Aviso(s, Nova.Novidades); Botao b = Ui.Linha(Icones.Traco("baixar", 19), "Atualizar agora", barra.Atualizar); b.Ativo = true; s.Children.Add(b); }
+            else if (procurando) Aviso(s, "Procurando...");
+            else { Aviso(s, Nova.Erro != null ? Nova.Erro : Nova.Vista != DateTime.MinValue ? "Você tem a versão mais nova." : "Tudo em dia."); Acao(s, "redo", "Procurar atualização", delegate { procurando = true; Montar(true); System.Threading.ThreadPool.QueueUserWorkItem(delegate { Nova.Procurar(); Atualiza.Verificar(); Dispatcher.BeginInvoke(new Action(delegate { procurando = false; if (unica == this && procura.Text == "") Montar(true); })); }); }); }
             Chave(s, "Avisar quando sair uma versão nova", Tema.C.Novidades, delegate(bool v) { Tema.C.Novidades = v; Tema.C.Salvar(); });
         }
         // Cada versao com a data e a hora; a atual aberta, as antigas num clique
-        string notaAberta;
+        // Fechada, uma versao mostra so as primeiras mudancas; o resto fica atras do "Ver mais"
+        static bool procurando; string notaAberta, notaInteira; const int RESUMIDA = 3;
         void CartaoNotas()
         {
             StackPanel s = Cartao("Notas da atualização"); foreach (NotaVersao z in NotaVersao.Todas)
             {
                 NotaVersao n = z; bool primeira = n == NotaVersao.Todas[0], ab = notaAberta == null ? primeira : notaAberta == n.Versao; Botao b = Ui.Linha(Icones.Traco(ab ? "certo" : "cal", 18), "Versão " + n.Versao + "  ·  " + n.Quando, delegate { notaAberta = ab ? "" : n.Versao; Montar(true); }); b.Ativo = ab; s.Children.Add(b);
-                if (!ab) continue; StackPanel l = new StackPanel(); l.Margin = new Thickness(12, 6, 8, 12); foreach (string m in n.Mudancas) { DockPanel d = new DockPanel(); d.Margin = new Thickness(0, 3, 0, 3); Border p = new Border(); p.Width = p.Height = 5; p.CornerRadius = new CornerRadius(2.5); p.Background = Tema.B(Tema.Ac); p.Margin = new Thickness(2, 8, 12, 0); p.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(p, Dock.Left); d.Children.Add(p); d.Children.Add(Ui.Texto(m, 14, Tema.Tinta, false)); l.Children.Add(d); } s.Children.Add(l);
+                if (!ab) continue; StackPanel l = new StackPanel(); l.Margin = new Thickness(12, 8, 8, 14); l.Children.Add(Ui.Texto(n.Resumo, 15, Tema.Tinta, false));
+                bool longa = n.Mudancas.Length > RESUMIDA + 1, toda = !longa || notaInteira == n.Versao; int postas = 0;
+                for (int t = 0; t < BarraLateral.Nota.Tipos.Length && (toda || postas < RESUMIDA); t++)
+                {
+                    BarraLateral.Nota[] desta = Array.FindAll(n.Mudancas, delegate(BarraLateral.Nota q) { return q.Tipo == t; }); if (desta.Length == 0) continue; TextBlock tt = Ui.Texto(BarraLateral.Nota.Tipos[t], 16, Tema.Ac, true); tt.Margin = new Thickness(0, 18, 0, 2); l.Children.Add(tt);
+                    foreach (BarraLateral.Nota x in desta)
+                    {
+                        if (!toda && postas >= RESUMIDA) break; postas++;
+                        BarraLateral.Nota q = x; DockPanel d = new DockPanel(); d.Margin = new Thickness(0, 8, 0, 4); if (q.Pagina >= 0) { Botao ir = Ui.Ficha("Abrir", false, delegate { Pagina(q.Pagina); }); ir.Height = 30; ir.Margin = new Thickness(14, 0, 0, 0); ir.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(ir, Dock.Right); d.Children.Add(ir); }
+                        StackPanel tx = new StackPanel(); tx.Children.Add(Ui.Texto(q.Titulo, 14.5, Tema.Tinta, true)); TextBlock ex = Ui.Texto(q.Texto, 13.5, Tema.Fraca, false); ex.Margin = new Thickness(0, 2, 0, 0); tx.Children.Add(ex); if (q.Mascotes) tx.Children.Add(BarraLateral.Nota.Turma()); d.Children.Add(tx); l.Children.Add(d);
+                    }
+                }
+                if (longa) { Botao vm = Ui.Ficha(toda ? "Ver menos" : "Ver mais " + (n.Mudancas.Length - RESUMIDA) + " mudanças", false, delegate { notaInteira = toda ? null : n.Versao; Montar(true); }); vm.Margin = new Thickness(0, 12, 0, 0); vm.HorizontalAlignment = HorizontalAlignment.Left; l.Children.Add(vm); }
+                s.Children.Add(l);
             }
         }
         void AparenciaBarra()
@@ -56,14 +71,17 @@ namespace BarraLateral
             Chave(s, "Fundo da barra", c.BarraFundo, delegate(bool v) { c.BarraFundo = v; refaz(); }); if (!c.BarraFundo) Nota(s, "Só as pílulas e os ícones aparecem, direto sobre o papel de parede.");
             Chave(s, "Mostrar a palavra Desktop", c.BarraRotulo, delegate(bool v) { c.BarraRotulo = v; barra.Refazer(false); });
             Titulo(s, "Relógio da barra"); Opcoes(s, new[] { "Data e hora", "Só a hora", "Só a data" }, c.BarraRelogio, delegate(int i) { c.BarraRelogio = i; barra.Refazer(false); Montar(true); });
-            IconeDoMenu(); s = Cartao("Marca do aplicativo aberto"); Opcoes(s, Barra.Marcas, c.BarraMarca, delegate(int i) { c.BarraMarca = i; barra.Refazer(false); Montar(true); }); bool inteira = c.BarraMarca == 2 || c.BarraMarca == 5 || c.BarraMarca == 7;
+            s = Cartao("Medidas"); Ajustes(s, "Barra"); Padroes(s, "Barra");
+        }
+        void PaginaMarcas()
+        {
+            Config c = Tema.C; StackPanel s = Cartao("Marca do aplicativo aberto"); Opcoes(s, Barra.Marcas, c.BarraMarca, delegate(int i) { c.BarraMarca = i; barra.Refazer(false); Montar(true); }); bool inteira = c.BarraMarca == 2 || c.BarraMarca == 5 || c.BarraMarca == 7;
             if (!inteira) { Titulo(s, "Onde fica"); string[] on = { "À esquerda", "Em cima", "À direita", "Embaixo" }; Opcoes(s, new[] { on[c.Lado] + " do ícone", on[(c.Lado + 2) % 4] + " do ícone" }, c.BarraMarcaLugar, delegate(int i) { c.BarraMarcaLugar = i; barra.Refazer(false); Montar(true); }); }
             if (c.BarraMarca != 2 && c.BarraMarca != 7) foreach (Medida1 m in Aj.Todas) if (m.Grupo == "Marca" && (m.K == "bar.marca" || m.K == "bar.marcalongo" && c.BarraMarca == 0 || m.K == "bar.marcavao" && !inteira)) Ajuste(s, m);
             LinhaCor(s, "Marca", "Cor da marca");
             s = Cartao("Separadores"); Nota(s, "Entre os aplicativos: botão direito em um ícone, ou o botão + da barra. Entre os blocos: Itens da barra, em Ordem na barra. Depois é só arrastar para o lugar."); Opcoes(s, new[] { "Linha", "Ponto", "Só espaço" }, c.BarraSep, delegate(int i) { c.BarraSep = i; barra.Refazer(false); Montar(true); });
             foreach (Medida1 m in Aj.Todas) if (m.Grupo == "Separador" && (m.K == "sep.vao" || c.BarraSep == 0 || c.BarraSep == 1 && m.K == "sep.esp")) Ajuste(s, m); if (c.BarraSep != 2) LinhaCor(s, "Separador", "Cor dos separadores");
             Chave(s, "Separar sozinho os fixados dos outros abertos", c.SepAuto, delegate(bool v) { c.SepAuto = v; barra.Refazer(false); });
-            s = Cartao("Medidas"); Ajustes(s, "Barra"); Padroes(s, "Barra");
         }
         static void Titulo(Panel s, string t) { TextBlock x = Ui.Texto(t, 15, Tema.Tinta, false); x.Margin = new Thickness(4, 10, 0, 2); s.Children.Add(x); }
 
@@ -86,7 +104,10 @@ namespace BarraLateral
         void Trocas()
         {
             Config c = Tema.C; StackPanel s = Cartao("Alternar entre janelas"); Chave(s, "Alt+Tab novo", c.AltTab, delegate(bool v) { c.AltTab = v; c.Salvar(); barra.Teclas(); }); Chave(s, "Win+Tab novo", c.WinTab, delegate(bool v) { c.WinTab = v; c.Salvar(); barra.Teclas(); }); Ajustes(s, "Alternar"); Nota(s, "No Alt+Tab, as setas também escolhem, Delete fecha a janela e Esc cancela. No Win+Tab, as áreas de trabalho ficam em cima.");
-            s = Cartao("Cantos dos programas"); if (Onze.Sim) Nota(s, "O Windows 11 já arredonda as janelas dos programas, então a barra não precisa fazer isso."); else Chave(s, "Arredondar as janelas dos programas", c.CantosApps, delegate(bool v) { c.CantosApps = v; c.Salvar(); barra.Cantear(); Montar(true); });
+        }
+        void PaginaCantos()
+        {
+            Config c = Tema.C; StackPanel s = Cartao("Cantos dos programas"); if (Onze.Sim) Nota(s, "O Windows 11 já arredonda as janelas dos programas, então a barra não precisa fazer isso."); else Chave(s, "Arredondar as janelas dos programas", c.CantosApps, delegate(bool v) { c.CantosApps = v; c.Salvar(); barra.Cantear(); Montar(true); });
             if (c.CantosApps && !Onze.Sim) { Ajustes(s, "Programas"); Chave(s, "Em janela", c.CurvaJanela, delegate(bool v) { c.CurvaJanela = v; c.Salvar(); barra.Cantear(); }); Chave(s, "Maximizados", c.CurvaMax, delegate(bool v) { c.CurvaMax = v; c.Salvar(); barra.Cantear(); }); Chave(s, "Em tela cheia, com ou sem borda", c.CurvaCheia, delegate(bool v) { c.CurvaCheia = v; c.Salvar(); barra.Cantear(); }); Fora(s, "Programas que ficam com o canto reto:", c.CantosFora, delegate(List<string> l) { c.CantosFora = l; barra.Cantear(); }); } if (!Onze.Sim) Nota(s, "Durante o arrasto, os cantos somem e voltam ao soltar.");
             s = Cartao("Janelas maximizadas"); Chave(s, "Nunca passar por baixo da barra", c.RespeitaBarra, delegate(bool v) { c.RespeitaBarra = v; c.Salvar(); Eventos.Acordar(); }); Nota(s, "Alguns programas se maximizam na tela inteira. A barra os coloca de volta no espaço certo.");
             s = Cartao("Tela cheia"); Chave(s, "Esconder a barra e as bordas", !c.CheiaBarra, delegate(bool v) { c.CheiaBarra = !v; c.Salvar(); barra.ReverCheia(); }); Chave(s, "Esconder o painel rápido", !c.CheiaPainel, delegate(bool v) { c.CheiaPainel = !v; c.Salvar(); barra.AjustarTopo(false); }); Nota(s, "Vale para jogos, vídeos e programas sem borda que ocupam a tela inteira. Tudo volta na hora ao sair, trocar de janela ou fechar o programa.");
@@ -101,24 +122,36 @@ namespace BarraLateral
         // ---------- Bordas e menu ----------
         void Bordas()
         {
-            Config c = Tema.C; StackPanel s = Cartao(null); Chave(s, "Bordas ao redor da tela", c.Moldura, delegate(bool v) { c.Moldura = v; c.Salvar(); barra.Encostar(); Montar(true); });
+            Config c = Tema.C; StackPanel s = Cartao("Moldura"); Chave(s, "Bordas ao redor da tela", c.Moldura, delegate(bool v) { c.Moldura = v; c.Salvar(); barra.Encostar(); Montar(true); });
             Chave(s, "Cantos da tela arredondados", c.Cantos, delegate(bool v) { c.Cantos = v; barra.Refazer(false); });
             Nota(s, "As bordas dão a volta na tela inteira: no quarto lado, a borda é a própria barra. As janelas maximizadas param antes delas. Somem em jogos e vídeos em tela cheia.");
             if (c.Moldura)
             {
-                s = Cartao("Ao encostar o mouse"); Opcoes(s, new[] { "Onda que segue o mouse", "A borda inteira sobe", "Nada" }, c.MolduraModo, delegate(int i) { c.MolduraModo = i; c.Salvar(); barra.Encostar(); Montar(true); }); if (c.MolduraModo != 2) Chave(s, "Linha na cor de destaque", c.MolduraLinha, delegate(bool v) { c.MolduraLinha = v; c.Salvar(); barra.Encostar(); }); if (c.MolduraModo != 2) Chave(s, "A onda continua no lado da barra", c.MolduraBarra, delegate(bool v) { c.MolduraBarra = v; c.Salvar(); barra.Encostar(); });
+                s = Cartao("Estilos prontos"); Prontos(s, new[] { "Clássica", "Discreta", "Fio de luz", "Degradê", "Arco-íris", "Colinas", "Gota", "Três ondas", "Ponta", "Larga", "Grossa" }, delegate(int i)
+                {
+                    // modo, linha, tipo da linha, espessura, altura, largura
+                    int[][] q = { new[] { 0, 1, 0, 6, 22, 170 }, new[] { 2, 0, 0, 3, 22, 170 }, new[] { 2, 1, 1, 3, 22, 170 }, new[] { 0, 1, 2, 6, 22, 170 }, new[] { 0, 1, 3, 5, 24, 220 }, new[] { 3, 1, 0, 7, 24, 260 }, new[] { 4, 1, 0, 6, 38, 170 }, new[] { 5, 1, 0, 6, 28, 200 }, new[] { 6, 1, 0, 6, 32, 180 }, new[] { 3, 1, 1, 10, 18, 420 }, new[] { 2, 0, 0, 16, 22, 170 } };
+                    c.MolduraModo = q[i][0]; c.MolduraLinha = q[i][1] == 1; c.MolduraLinhaTipo = q[i][2]; Aj.Mudar("borda.esp", q[i][3]); Aj.Mudar("borda.alt", q[i][4]); Aj.Mudar("borda.larg", q[i][5]); barra.Encostar();
+                });
+                s = Cartao("Ao encostar o mouse"); Opcoes(s, Moldura.Modos, c.MolduraModo, delegate(int i) { c.MolduraModo = i; c.Salvar(); barra.Encostar(); Montar(true); }); if (c.MolduraModo != 2) Chave(s, "A onda continua no lado da barra", c.MolduraBarra, delegate(bool v) { c.MolduraBarra = v; c.Salvar(); barra.Encostar(); });
+                s = Cartao("Linha colorida"); Chave(s, "Linha na cor de destaque", c.MolduraLinha, delegate(bool v) { c.MolduraLinha = v; c.Salvar(); barra.Encostar(); Montar(true); }); if (c.MolduraLinha) Opcoes(s, Moldura.Linhas, c.MolduraLinhaTipo, delegate(int i) { c.MolduraLinhaTipo = i; c.Salvar(); barra.Encostar(); Montar(true); });
+                s = Cartao("Medidas");
                 Ajustes(s, "Bordas"); Padroes(s, "Bordas"); Nota(s, "A cor fica em Cores e tema. A opacidade é a mesma da barra.");
             }
-            s = Cartao("Botão direito na área de trabalho"); Chave(s, "Usar o menu novo", c.MenuDesk, delegate(bool v) { c.MenuDesk = v; c.Salvar(); MenuDesk.Ligar(barra); });
+        }
+        void PaginaMenu()
+        {
+            Config c = Tema.C; StackPanel s = Cartao("Botão direito na área de trabalho"); Chave(s, "Usar o menu novo", c.MenuDesk, delegate(bool v) { c.MenuDesk = v; c.Salvar(); MenuDesk.Ligar(barra); });
             Nota(s, "Vale para o espaço vazio da área de trabalho. Em cima de um ícone, e em Mais opções do Windows, aparece o menu original, com as opções dos programas instalados.");
-            Acao(s, "vai", "Ver o menu agora", delegate { POINT p; NatJ.GetCursorPos(out p); MenuDesk.Abrir(p.X, p.Y); }); Nota(s, "Botões seus podem aparecer nesse menu: crie em Itens da barra.");
+            Acao(s, "vai", "Ver o menu agora", delegate { POINT p; NatJ.GetCursorPos(out p); MenuDesk.Abrir(p.X, p.Y); }); Nota(s, "Botões seus podem aparecer nesse menu: crie em Barra, Meus botões.");
+            s = Cartao("Aparência do menu"); Medida(s, "Opacidade do menu", 30, 100, 1, c.OpacMenu, "%", delegate(double v) { c.OpacMenu = (int)v; }, null); Nota(s, "Vale para os menus da área de trabalho, dos widgets e do explorador novo. O menu original do Windows não muda.");
         }
 
         // ---------- Explorador ----------
         void Explorador()
         {
             Config c = Tema.C; StackPanel s = Cartao("Explorador novo"); Chave(s, "Usar o explorador novo", c.ArqNovo, delegate(bool v) { c.ArqNovo = v; c.Salvar(); barra.Teclas(); barra.Fixados(); Montar(true); });
-            if (!c.ArqNovo) { Nota(s, "Desligado. Tudo na barra abre o Explorador original do Windows."); CartaoOriginal(); return; }
+            if (!c.ArqNovo) { Nota(s, "Desligado. Tudo na barra abre o Explorador original do Windows."); return; }
             Chave(s, "Abrir no lugar do original", c.ArqPadrao, delegate(bool v) { c.ArqPadrao = v; c.Salvar(); barra.Teclas(); barra.Fixados(); });
             Nota(s, "Vale para Win+E e para o Explorador fixado na barra. O original continua no PC: outros programas ainda o abrem, e o botão direito numa pasta também.");
             Acao(s, "folder", "Abrir o explorador novo", delegate { Arquivos.Abrir(null); });
@@ -127,7 +160,7 @@ namespace BarraLateral
             Chave(s, "Ver fotos dentro do explorador", c.ArqFotos, delegate(bool v) { c.ArqFotos = v; c.Salvar(); }); Nota(s, "Dois cliques abrem a foto ali mesmo. As setas passam para a próxima, a roda aproxima e Esc fecha."); s = Cartao("Aparência");
             Opcoes(s, new[] { "Blocos", "Lista" }, c.ArqLista ? 1 : 0, delegate(int i) { c.ArqLista = i == 1; c.Salvar(); Arquivos.Retemar(); Montar(true); });
             Chave(s, "Pastas na cor do tema", c.ArqPastaTema, delegate(bool v) { c.ArqPastaTema = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar extensões", c.ArqExtensoes, delegate(bool v) { c.ArqExtensoes = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar itens ocultos", c.ArqOcultos, delegate(bool v) { c.ArqOcultos = v; c.Salvar(); Arquivos.Retemar(); });
-            Ajustes(s, "Explorador"); Opaca(s, "Opacidade", Arquivos.APP); Padroes(s, "Explorador"); CartaoOriginal();
+            Ajustes(s, "Explorador"); Opaca(s, "Opacidade", Arquivos.APP); Padroes(s, "Explorador");
         }
         void CartaoOriginal()
         {
@@ -167,9 +200,9 @@ namespace BarraLateral
         void Amostras(Panel s)
         {
             WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 4);
-            for (int i = 0; i < Tema.Nomes.Length; i++)
+            for (int v = 0; v < Tema.Nomes.Length; v++)
             {
-                int k = i; bool sel = Tema.C.Tema == i; Paleta p = Tema.Amostra(i); Grid g = new Grid(); g.Width = 122; g.Height = 62; Border f = new Border(); f.CornerRadius = new CornerRadius(12); f.Background = Tema.B(p.Fundo); f.BorderThickness = new Thickness(2); f.BorderBrush = Tema.B(sel ? Tema.Ac : Tema.Alto); g.Children.Add(f);
+                int i = v < Tema.MINHAS ? v : v == Tema.Nomes.Length - 1 ? Tema.MINHAS : v + 1, k = i; bool sel = Tema.C.Tema == i; Paleta p = Tema.Amostra(i); Grid g = new Grid(); g.Width = 122; g.Height = 62; Border f = new Border(); f.CornerRadius = new CornerRadius(12); f.Background = Tema.B(p.Fundo); f.BorderThickness = new Thickness(2); f.BorderBrush = Tema.B(sel ? Tema.Ac : Tema.Alto); g.Children.Add(f);
                 Border barra1 = new Border(); barra1.Width = 14; barra1.CornerRadius = new CornerRadius(7); barra1.Background = Tema.B(p.Pilula); barra1.Margin = new Thickness(10, 10, 0, 10); barra1.HorizontalAlignment = HorizontalAlignment.Left; g.Children.Add(barra1);
                 Border ac = new Border(); ac.Width = ac.Height = 10; ac.CornerRadius = new CornerRadius(5); ac.Background = Tema.B(p.Ac); ac.Margin = new Thickness(12, 12, 0, 0); ac.HorizontalAlignment = HorizontalAlignment.Left; ac.VerticalAlignment = VerticalAlignment.Top; g.Children.Add(ac);
                 Color[] cs = { p.Tinta, p.Fraca, p.Ac }; double[] ls = { 58, 40, 28 }; for (int n = 0; n < 3; n++) { Border l = new Border(); l.Width = ls[n]; l.Height = 6; l.CornerRadius = new CornerRadius(3); l.Background = Tema.B(cs[n]); l.Margin = new Thickness(36, 14 + n * 13, 0, 0); l.HorizontalAlignment = HorizontalAlignment.Left; l.VerticalAlignment = VerticalAlignment.Top; g.Children.Add(l); }
@@ -192,7 +225,7 @@ namespace BarraLateral
             t.KeyDown += delegate(object o, KeyEventArgs e) { Color c; if (e.Key == Key.Enter && Aj.Cor(t.Text.Trim(), out c)) { Aj.MudarCor(k, Hex(c)); barra.Retemar(); } }; t.TextChanged += delegate { Color c; if (Aj.Cor(t.Text.Trim(), out c)) tinta.Color = c; }; if (corAberta != k) return;
             Quadro qd = new Quadro(at); qd.Margin = new Thickness(46, 2, 0, 12); qd.Mudou = delegate(Color c) { t.Text = Hex(c); }; qd.Soltou = delegate(Color c) { Aj.MudarCor(k, Hex(c)); barra.Retemar(); }; s.Children.Add(qd);
         }
-        static Color DoTema(string k) { switch (k) { case "Marca": return Tema.Ac; case "Separador": return Tema.Apagada; case "Pilula": return Tema.Pilula; case "Alto": return Tema.Alto; case "Tinta": return Tema.Tinta; case "Fraca": return Tema.Fraca; case "Apagada": return Tema.Apagada; case "Ac": return Tema.Ac; case "On": return Tema.On; case "Perigo": return Tema.Perigo; case "Relogio": return Tema.Relogio; default: return Tema.Fundo; } }
+        static Color DoTema(string k) { switch (k) { case "Marca": case "Logo": return Tema.Ac; case "LogoFundo": return Tema.C.LogoFundo > 2 ? Tema.Ac : Tema.Alto; case "Separador": return Tema.Apagada; case "Pilula": return Tema.Pilula; case "Alto": return Tema.Alto; case "Tinta": return Tema.Tinta; case "Fraca": return Tema.Fraca; case "Apagada": return Tema.Apagada; case "Ac": return Tema.Ac; case "On": return Tema.On; case "Perigo": return Tema.Perigo; case "Relogio": return Tema.Relogio; default: return Tema.Fundo; } }
         static string Hex(Color c) { return "#" + c.R.ToString("x2") + c.G.ToString("x2") + c.B.ToString("x2"); }
 
         // ---------- Curva desenhada a mao ----------
@@ -223,16 +256,46 @@ namespace BarraLateral
         }
         static string[] Tray(string id) { string[] q; if (TRAY.TryGetValue(id, out q) || Bandeja.Extras.TryGetValue(id, out q)) return q; foreach (BotaoMeu b in Tema.C.Botoes) if ("meu:" + b.Id == id) return new[] { b.Nome, Icones.Tem(b.Icone) ? b.Icone : "ponto" }; return null; }
 
+        // ---------- Painel rapido: temas e mascote ----------
+        static Botao Miniatura(FrameworkElement g, string nome, bool sel, double larg, Action a)
+        {
+            StackPanel q = new StackPanel(); Border f = new Border(); f.CornerRadius = new CornerRadius(12); f.BorderThickness = new Thickness(2); f.BorderBrush = Tema.B(sel ? Tema.Ac : Tema.Alto); f.Child = g; q.Children.Add(f); TextBlock t = Ui.Rotulo(nome, 13); t.HorizontalAlignment = HorizontalAlignment.Center; t.Margin = new Thickness(0, 5, 0, 0); if (sel) t.Foreground = Tema.B(Tema.Ac); q.Children.Add(t);
+            Botao b = new Botao(q, null, a); b.Width = larg; b.Padding = new Thickness(4, 5, 4, 5); b.Margin = new Thickness(0, 0, 6, 6); b.CornerRadius = new CornerRadius(14); System.Windows.Automation.AutomationProperties.SetName(b, nome + (sel ? " (em uso)" : "")); return b;
+        }
+        void PaginaTemasPainel()
+        {
+            Config c = Tema.C; Action feito = delegate { c.Salvar(); barra.AjustarTopo(true); Montar(true); }; StackPanel s = Cartao("Temas prontos"); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 4);
+            w.Children.Add(Miniatura(TemasDoPainel.Mini(0, 0, 126, 72), "Igual à barra", TemasDoPainel.Padrao, 140, delegate { c.TopoTema = c.TopoFundo = 0; feito(); }));
+            foreach (string[] z in TemasDoPainel.Prontos) { int t = TemasDoPainel.Tema1(z[1]) + 1, f = int.Parse(z[2]); w.Children.Add(Miniatura(TemasDoPainel.Mini(t, f, 126, 72), z[0], c.TopoTema == t && c.TopoFundo == f, 140, delegate { c.TopoTema = t; c.TopoFundo = f; feito(); })); } s.Children.Add(w); Acao(s, "dash", "Ver o painel agora", delegate { barra.AbrirTopo(); });
+            Nota(s, "O tema do painel rápido vale só para ele. A barra, os menus e as outras janelas continuam com o tema geral.");
+            s = Cartao("Desenho de fundo"); w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 4); for (int i = 0; i < TemasDoPainel.Fundos.Length; i++) { int k = i; w.Children.Add(Miniatura(TemasDoPainel.Mini(c.TopoTema, i, 126, 72), TemasDoPainel.Fundos[i], TemasDoPainel.Fundo == i, 140, delegate { c.TopoFundo = k; feito(); })); } s.Children.Add(w);
+            s = Cartao("Cores do painel"); w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 0); w.Children.Add(Ui.Ficha("As da barra", c.TopoTema <= 0, delegate { c.TopoTema = 0; feito(); }));
+            for (int i = 0; i < Tema.Nomes.Length; i++) { if (i == Tema.MINHAS) continue; int k = i + 1; Paleta p = Tema.Amostra(i); Botao b = Ui.Ficha(Tema.Nomes[i], c.TopoTema == k, delegate { c.TopoTema = k; feito(); }); UIElement txt = b.Child; b.Child = null; StackPanel q = Fila(); Border o = new Border(); o.Width = o.Height = 16; o.CornerRadius = new CornerRadius(8); o.Background = Tema.B(p.Ac); o.BorderBrush = Tema.B(p.Fundo); o.BorderThickness = new Thickness(3); o.Margin = new Thickness(12, 0, -6, 0); o.VerticalAlignment = VerticalAlignment.Center; q.Children.Add(o); q.Children.Add(txt); b.Child = q; w.Children.Add(b); } s.Children.Add(w);
+        }
+        void PaginaMascote()
+        {
+            Config c = Tema.C; Action feito = delegate { c.Salvar(); barra.AjustarTopo(true); Montar(true); }; StackPanel s = Cartao("Quem dança com a música"); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 4); bool meu = !string.IsNullOrEmpty(c.Boneco); string atual = string.IsNullOrEmpty(c.Mascote) ? "capivara" : c.Mascote;
+            foreach (string[] z in Mascotes.Todos)
+            {
+                string id = z[0]; FrameworkElement m = Mascotes.Novo(id); m.Width = 112; m.Height = 104; m.Margin = new Thickness(7, 14, 7, 6); Botao b = Miniatura(m, z[1], !meu && atual == id, 140, delegate { c.Mascote = id; c.Boneco = null; feito(); });
+                // com o mouse em cima, ele mostra como danca
+                DispatcherTimer t = null; b.MouseEnter += delegate { if (t != null) return; System.Diagnostics.Stopwatch r = System.Diagnostics.Stopwatch.StartNew(); t = new DispatcherTimer(DispatcherPriority.Render); t.Interval = TimeSpan.FromMilliseconds(33); t.Tick += delegate { ((IDanca)m).Quadro(r.Elapsed.TotalSeconds + .01, .6, true); }; t.Start(); }; Action para = delegate { if (t == null) return; t.Stop(); t = null; ((IDanca)m).Quadro(0, 0, false); }; b.MouseLeave += delegate { para(); }; b.Unloaded += delegate { para(); }; w.Children.Add(b);
+            }
+            s.Children.Add(w); Nota(s, "Passe o mouse em cima para ver a dança de cada um. No painel, ele dança no ritmo do volume enquanto a música toca.");
+            s = Cartao("Um mascote seu"); if (meu) Aviso(s, "Usando " + System.IO.Path.GetFileName(c.Boneco)); Acao(s, "img", "Usar um GIF ou imagem minha", delegate { Microsoft.Win32.OpenFileDialog d = new Microsoft.Win32.OpenFileDialog(); d.Filter = "GIF e imagens|*.gif;*.png;*.jpg;*.jpeg"; if (d.ShowDialog(this) == true) { c.Boneco = d.FileName; feito(); } }); if (meu) Acao(s, "redo", "Voltar ao mascote desenhado", delegate { c.Boneco = null; feito(); });
+        }
+
         void ServicoMidia()
         {
-            int e = Midia.Servico(); StackPanel s = Cartao("Música"); Nota(s, "Mostra só música: do Spotify, Deezer, TIDAL, Apple Music, AIMP e outros programas, e de sites como YouTube Music, Spotify, SoundCloud e clipes no YouTube. Vídeos comuns, chamadas e outros sons ficam de fora.");
+            int e = Midia.Servico(); StackPanel s = Cartao("Música"); Nota(s, "Mostra só música: do Spotify, Deezer, TIDAL, Apple Music, AIMP e outros programas, e de sites como YouTube Music, Spotify, SoundCloud e músicas no YouTube. Vídeos comuns, chamadas e outros sons ficam de fora.");
+            Chave(s, "Reconhecer a música pelo som nos vídeos do YouTube", !Tema.C.SomFora, delegate(bool v) { Tema.C.SomFora = !v; Tema.C.Salvar(); }); Nota(s, "Quando nem o título nem o YouTube dizem que é música, a barra ouve alguns segundos do som que sai do navegador e decide pelo ritmo e pelas notas. Leva uns 20 a 30 segundos, só acontece com o painel aberto ou com o widget de música na tela, e só quando nenhum outro programa está com som. Nada é gravado nem enviado, e o microfone não é usado.");
             Chave(s, "Confirmar músicas e buscar capas na internet", Tema.C.MusicaWeb, delegate(bool v) { Tema.C.MusicaWeb = v; Tema.C.Salvar(); }); Nota(s, "O título de um vídeo do YouTube é procurado no próprio YouTube, que diz se ele é da categoria Música. A capa e o álbum vêm do catálogo público do iTunes. Desligado, só aparece o que dá para reconhecer sem internet, e sem capa.");
             if (e == 4)
             {
-                Nota(s, "O serviço de mídia do Windows está desligado neste PC. Sem ele, a barra descobre a música pelo título da aba, sem capa nem tempo.");
+                Aviso(s, "O serviço de mídia do Windows está desligado neste PC. Sem ele, a barra descobre a música pelo título da aba, sem capa nem tempo.");
                 Acao(s, "music", "Ligar o serviço (pede permissão de administrador)", delegate { try { ProcessStartInfo p = new ProcessStartInfo("reg.exe", "add HKLM\\SYSTEM\\CurrentControlSet\\Services\\NPSMSvc /v Start /t REG_DWORD /d 3 /f"); p.Verb = "runas"; p.UseShellExecute = true; p.WindowStyle = ProcessWindowStyle.Hidden; using (Process q = Process.Start(p)) if (q != null) q.WaitForExit(8000); Montar(true); MessageBox.Show(this, Midia.Servico() == 4 ? "O Windows não deixou mudar o serviço." : "Pronto. Reinicie o PC para a capa e os controles aparecerem.", Title); } catch (System.ComponentModel.Win32Exception) { } });
             }
-            else if (e == -1) Nota(s, "Este Windows não tem o serviço de mídia. A barra descobre a música pelo título da aba, e pausar, voltar e avançar apertam o botão da própria página. O tempo da música não aparece."); else if (Midia.Falta) Nota(s, "O serviço de mídia do Windows não respondeu. Por enquanto a barra usa o título da aba, sem o tempo da música. Se o serviço foi ligado agora, reinicie o PC.");
+            else if (e == -1) Aviso(s, "Este Windows não tem o serviço de mídia. A barra descobre a música pelo título da aba, e pausar, voltar e avançar apertam o botão da própria página. O tempo da música não aparece."); else if (Midia.Falta) Aviso(s, "O serviço de mídia do Windows não respondeu. Por enquanto a barra usa o título da aba, sem o tempo da música. Se o serviço foi ligado agora, reinicie o PC.");
         }
     }
 }

@@ -34,6 +34,13 @@ namespace BarraLateral
             public bool Tirar(IntPtr j) { if (!PrintWindow(j, dc, 2)) return false; GdiFlush(); Marshal.Copy(bits, P, 0, P.Length); for (int i = W / 7; i < P.Length; i += P.Length / 997 + 1) if ((P[i] & 0xFFFFFF) != 0) return true; return false; } // toda preta: o programa ainda nao desenhou nada
             public void Dispose() { if (dc == IntPtr.Zero) return; SelectObject(dc, antes); DeleteObject(bmp); DeleteDC(dc); }
         }
+        [DllImport("user32.dll")] static extern bool IsHungAppWindow(IntPtr h);
+        // Um quadro usado direto da memoria do Windows e solto em seguida, sem copia
+        public static bool Pecas(IntPtr j, Action<RECT, IntPtr, int, int> usa)
+        {
+            RECT r; int w, h; if (!Medida(j, out w, out h) || IsHungAppWindow(j) || !NatJ.GetWindowRect(j, out r)) return false;
+            try { using (Tela t = new Tela(w, h)) { if (t.Bits == IntPtr.Zero || !PrintWindow(j, t.Dc, 2)) return false; GdiFlush(); bool tem = false; for (long i = w / 7; i < (long)w * h && !tem; i += (long)w * h / 997 + 1) tem = (Marshal.ReadInt32(new IntPtr(t.Bits.ToInt64() + i * 4)) & 0xFFFFFF) != 0; if (tem) usa(r, t.Bits, w, h); return tem; } } catch (Exception e) { Registro.Erro("canto do papel animado", e); return false; }
+        }
         static bool Medida(IntPtr j, out int w, out int h) { RECT r; w = h = 0; if (j == IntPtr.Zero || !NatJ.GetWindowRect(j, out r)) return false; w = r.Right - r.Left; h = r.Bottom - r.Top; return w >= 64 && h >= 64 && w <= 8192 && h <= 8192; }
 
         // Um quadro so, no tamanho pedido: para a previa, e para a tela ja nascer com a imagem certa

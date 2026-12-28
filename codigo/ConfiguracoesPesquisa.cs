@@ -86,7 +86,7 @@ namespace BarraLateral
         Botao Linha1(Achado a)
         {
             DockPanel d = new DockPanel(); d.Margin = new Thickness(14, 0, 14, 0); FrameworkElement ic = Icones.Traco(ICONES[a.Pagina], 19); ic.VerticalAlignment = VerticalAlignment.Center; ic.Margin = new Thickness(0, 0, 14, 0); DockPanel.SetDock(ic, Dock.Left); d.Children.Add(ic);
-            StackPanel s = new StackPanel(); s.VerticalAlignment = VerticalAlignment.Center; s.Children.Add(Ui.Rotulo(a.Nome, 15)); TextBlock onde = Ui.Rotulo(a.Cartao < 0 ? "Página" : NOMES[a.Pagina] + (a.Grupo == "" ? "" : "  ›  " + a.Grupo), 13); onde.Opacity = .7; onde.Margin = new Thickness(0, 2, 0, 0); s.Children.Add(onde); d.Children.Add(s);
+            StackPanel s = new StackPanel(); s.VerticalAlignment = VerticalAlignment.Center; s.Children.Add(Ui.Rotulo(a.Nome, 15)); TextBlock onde = Ui.Rotulo(a.Cartao < 0 ? "Página" : (ORDEM[Secao(a.Pagina)].Length > 1 ? SECOES[Secao(a.Pagina)] + "  ›  " : "") + NOMES[a.Pagina] + (a.Grupo == "" ? "" : "  ›  " + a.Grupo), 13); onde.Opacity = .7; onde.Margin = new Thickness(0, 2, 0, 0); s.Children.Add(onde); d.Children.Add(s);
             Botao b = new Botao(d, null, delegate { Ir(a); }); b.Height = 56; b.CornerRadius = new CornerRadius(14); b.Margin = new Thickness(0, 0, 0, 6); b.Fundo(Tema.Pilula); return b;
         }
         void Escolher(int i) { if (linhas.Count == 0) return; escolhido = Math.Max(0, Math.Min(linhas.Count - 1, i)); for (int k = 0; k < linhas.Count; k++) linhas[k].Ativo = k == escolhido; linhas[escolhido].BringIntoView(); }
@@ -97,7 +97,7 @@ namespace BarraLateral
             pagina = a.Pagina; Montar(false); if (a.Cartao < 0) { Entrar(); return; }
             Dispatcher.BeginInvoke(new Action(delegate
             {
-                int k = base1 + a.Cartao; if (k >= corpo.Children.Count) return; Border c = corpo.Children[k] as Border; if (c == null) return; Panel s = c.Child as Panel; FrameworkElement alvo = s != null && a.Item >= 0 && a.Item < s.Children.Count ? s.Children[a.Item] as FrameworkElement : null; if (alvo == null) alvo = c;
+                int k = base1 + a.Cartao; if (k >= corpo.Children.Count) return; Border c = corpo.Children[k] as Border; if (c == null) return; Panel s = c.Child as Panel; FrameworkElement alvo = s != null && a.Item >= 0 && a.Item < s.Children.Count ? s.Children[a.Item] as FrameworkElement : null; if (alvo == null || alvo.Visibility != Visibility.Visible) alvo = c;
                 try { double y = alvo.TransformToAncestor(corpo).Transform(new Point(0, 0)).Y; rolo.ScrollToVerticalOffset(Math.Max(0, y - 90)); } catch (InvalidOperationException) { } bool todo = a.Grupo == "" || alvo == c;
                 AdornerLayer1(todo ? c : alvo, todo ? 18 : 12);
             }), DispatcherPriority.Loaded);

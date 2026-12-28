@@ -40,6 +40,7 @@ namespace BarraLateral
             uint v = unchecked((uint)(int)o); return Color.FromRgb((byte)v, (byte)(v >> 8), (byte)(v >> 16));
         }
         public static string PapelDoWindows() { StringBuilder s = new StringBuilder(520); return SystemParametersInfo(0x73, 520, s, 0) ? s.ToString() : ""; }
+        public static Color CorDaMesa() { string[] p = Convert.ToString(Ler(@"Control Panel\Colors", "Background")).Split(' '); byte r, g, b; return p.Length == 3 && byte.TryParse(p[0], out r) && byte.TryParse(p[1], out g) && byte.TryParse(p[2], out b) ? Color.FromRgb(r, g, b) : Tema.Fundo; }
         const string MESA = @"Control Panel\Desktop";
         public static string AjustePapel() { return Convert.ToString(Ler(MESA, "WallpaperStyle")) + "/" + Convert.ToString(Ler(MESA, "TileWallpaper")); }
         // So muda "centralizar" e "lado a lado", que mostram a imagem no tamanho original
@@ -65,7 +66,7 @@ namespace BarraLateral
 
     public static class BarraWindows
     {
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr d, string c, string t);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
         [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint cor, byte alfa, uint f);
@@ -112,19 +113,52 @@ namespace BarraLateral
             StringBuilder s = new StringBuilder(64); Nat.GetClassName(Nat.GetForegroundWindow(), s, 64); string c = s.ToString();
             return c == "Shell_TrayWnd" || c == "NotifyIconOverflowWindow" || c == "TopLevelWindowForOverflowXamlIsland" || c == "XamlExplorerHostIslandWindow" || c == "#32768" || c == "Windows.UI.Core.CoreWindow";
         }
+        // Ao ser mostrada, a barra do Windows pode perder o "ocultar automaticamente". Sem ele, ela reserva o espaco dela mesmo invisivel e as janelas ficam menores ate alguem reiniciar a barra
+        static int firmou;
+        static void Firmar()
+        {
+            int t = Environment.TickCount; if (unchecked(t - firmou) < 300 && firmou != 0) return; firmou = t == 0 ? 1 : t; if (FindWindow("Shell_TrayWnd", null) == IntPtr.Zero) return;
+            lock (trava) { if (!ativa || (Estado() & 1) != 0) return; Estado(1 | (Tema.C != null && Tema.C.EstadoOriginal > 0 ? Tema.C.EstadoOriginal & 2 : 0)); } Registro.Nota("bandeja.txt", "a barra do Windows voltou a reservar espaco; devolvido para as janelas");
+        }
         // O explorer as vezes traz a barra de volta (tecla Win, avisos); aqui ela e escondida de novo.
         public static void Manter()
         {
-            if (!ativa) return;
+            if (!ativa) return; Firmar();
             if (espiarAte > 0) { if (DateTime.UtcNow.Ticks < espiarAte || NaBandeja()) return; espiarAte = 0; }
             lock (trava) { if (!ativa) return; foreach (IntPtr h in Todas()) if (Nat.IsWindowVisible(h)) { Medidor.BarraVoltou++; Sumir(h); } }
         }
         // Mostra a bandeja original por alguns segundos, para chegar aos icones de outros programas
+        static int olhando;
         public static void Espiar()
         {
             if (!ativa) return; espiarAte = DateTime.UtcNow.AddSeconds(8).Ticks;
             foreach (IntPtr h in Todas()) Voltar(h);
-            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(120); Nat.Teclas(0x5B, 0x42); });
+            if (Interlocked.Exchange(ref olhando, 1) == 1) { ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(120); Nat.Teclas(0x5B, 0x42); }); return; }
+            Thread t = new Thread(delegate() { try { Thread.Sleep(120); Nat.Teclas(0x5B, 0x42); while (ativa && espiarAte > 0) { Manter(); Thread.Sleep(150); } } catch (Exception e) { Registro.Erro("mostrar a bandeja", e); } finally { olhando = 0; } }); t.IsBackground = true; t.Start();
+        }
+
+        // Windows 11: abre so a caixinha dos icones escondidos, com a barra dele invisivel. Se a caixinha nao vier, mostra a barra dele por alguns segundos
+        static int abrindo;
+        public static void Setinha()
+        {
+            if (!ativa) { Nat.Teclas(0x5B, 0x42); return; } if (Interlocked.Exchange(ref abrindo, 1) == 1) return; espiarAte = DateTime.UtcNow.AddSeconds(30).Ticks;
+            Thread t = new Thread(delegate()
+            {
+                try
+                {
+                    foreach (IntPtr h in Todas()) { SetWindowRgn(h, IntPtr.Zero, false); ShowWindow(h, 8); } Thread.Sleep(120); Nat.Teclas(0x5B, 0x42); Thread.Sleep(160); Nat.Teclas(0x0D); IntPtr c = IntPtr.Zero; for (int i = 0; i < 16 && c == IntPtr.Zero; i++) { Thread.Sleep(80); c = Caixinha(); }
+                    if (c == IntPtr.Zero) { Registro.Nota("bandeja.txt", "a caixinha do Windows nao abriu; mostrando a barra dele"); foreach (IntPtr h in Todas()) Voltar(h); espiarAte = DateTime.UtcNow.AddSeconds(8).Ticks; return; }
+                    while (Caixinha() != IntPtr.Zero && ativa) Thread.Sleep(200); Thread.Sleep(600); espiarAte = 1; Manter();
+                }
+                catch (Exception e) { Registro.Erro("setinha do Windows", e); espiarAte = 1; } finally { abrindo = 0; }
+            }); t.IsBackground = true; t.Start();
+        }
+        static IntPtr Caixinha() { foreach (string n in new[] { "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow" }) { IntPtr h = FindWindow(n, null); int f; if (h != IntPtr.Zero && Nat.IsWindowVisible(h) && (Nat.DwmGetWindowAttribute(h, 14, out f, 4) != 0 || f == 0)) return h; } return IntPtr.Zero; }
+
+        // Ao ligar o PC: a barra do Windows some assim que nasce, sem esperar a nossa terminar de carregar
+        public static void Cedo(Config c)
+        {
+            if (!c.EsconderBarra) return; Thread t = new Thread(delegate() { try { for (int i = 0; i < 900 && !ativa && c.EsconderBarra; i++) { Esconder(c); if (!ativa) Thread.Sleep(i < 200 ? 30 : 100); } for (int i = 0; i < 100 && ativa; i++) { Manter(); Thread.Sleep(100); } } catch (Exception e) { Registro.Erro("esconder a barra do Windows cedo", e); } }); t.IsBackground = true; t.Start();
         }
 
         // Um segundo processo minimo: se a barra travar ou for encerrada a forca, ele devolve a do Windows.
@@ -141,13 +175,13 @@ namespace BarraLateral
         public static void Guardar(int pid, string unica)
         {
             Medidor.Encolher();
-            try { using (Process p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (Exception) { }
+            bool caiu = false; try { using (Process p = Process.GetProcessById(pid)) { IntPtr h = p.Handle; p.WaitForExit(); caiu = p.ExitCode < 0; GC.KeepAlive(h); } } catch (Exception) { } // o Windows da um codigo negativo a quem cai; fechar pelo menu ou pelo Gerenciador de Tarefas nao
             Thread.Sleep(300);
             using (Mutex m = new Mutex(false, unica))
             {
                 bool volta = false, livre; try { livre = m.WaitOne(0); } catch (AbandonedMutexException) { livre = true; }
                 if (!livre) return; // outra barra ja assumiu
-                try { Config c = Config.Ler(); if (c.EstadoOriginal >= 0) { if (c.SemBarra && PodeVoltar()) volta = true; else Mostrar(c); } } finally { m.ReleaseMutex(); }
+                try { Config c = Config.Ler(); if ((caiu || c.EstadoOriginal >= 0 && c.SemBarra) && PodeVoltar()) volta = true; else if (c.EstadoOriginal >= 0) Mostrar(c); } finally { m.ReleaseMutex(); }
                 if (volta) try { ProcessStartInfo i = new ProcessStartInfo(Sistema.Programa, "/inicio"); i.UseShellExecute = false; using (Process.Start(i)) { } } catch (Exception) { Mostrar(Config.Ler()); }
             }
         }

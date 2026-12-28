@@ -500,6 +500,6 @@ namespace BarraLateral
         public static void AoIniciar(Config c, bool sim) { c.Login.AoLigar = sim; if (sim) { c.Login.Ligada = true; if (c.Login.Confere == 2) c.Login.Confere = Chaveiro.TemPin ? 1 : 0; } c.Salvar(); }
         public static bool WindowsPula { get { try { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon")) return k != null && Convert.ToString(k.GetValue("AutoAdminLogon")) == "1"; } catch (Exception) { return false; } } }
         // Verdade so nos primeiros minutos da sessao: a barra tambem reabre sozinha em outros momentos
-        public static bool SessaoNova() { try { int s = Process.GetCurrentProcess().SessionId, n = 0; foreach (Process p in Process.GetProcessesByName("explorer")) using (p) if (p.SessionId == s) { n++; if ((DateTime.Now - p.StartTime).TotalMinutes < 4) return true; } return n == 0; } catch (Exception) { } return false; }
+        public static bool SessaoNova() { try { IntPtr t = BarraWindows.FindWindow("Shell_TrayWnd", null); if (t == IntPtr.Zero) return true; uint d; Nat.GetWindowThreadProcessId(t, out d); using (Process p = Process.GetProcessById((int)d)) return (DateTime.Now - p.StartTime).TotalMinutes < 4; } catch (Exception) { } return false; } // so o explorer dono da area de trabalho conta: abrir uma pasta cria outros
     }
 }
