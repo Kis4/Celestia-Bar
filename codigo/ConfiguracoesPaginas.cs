@@ -69,6 +69,7 @@ namespace BarraLateral
             s = Cartao("Aparência da barra"); Action refaz = delegate { barra.Refazer(true); Montar(true); };
             Chave(s, "Barra solta, com espaço em volta", c.BarraSolta, delegate(bool v) { c.BarraSolta = v; refaz(); }); if (c.Solta) Ajustes(s, "Barra solta");
             Chave(s, "Fundo da barra", c.BarraFundo, delegate(bool v) { c.BarraFundo = v; refaz(); }); if (!c.BarraFundo) Nota(s, "Só as pílulas e os ícones aparecem, direto sobre o papel de parede.");
+            else Medida(s, "Opacidade da barra", 30, 100, 1, c.OpacBarra, "%", delegate(double v) { c.OpacBarra = (int)v; barra.Opacar(); }, null);
             Chave(s, "Mostrar a palavra Desktop", c.BarraRotulo, delegate(bool v) { c.BarraRotulo = v; barra.Refazer(false); });
             Titulo(s, "Relógio da barra"); Opcoes(s, new[] { "Data e hora", "Só a hora", "Só a data" }, c.BarraRelogio, delegate(int i) { c.BarraRelogio = i; barra.Refazer(false); Montar(true); });
             s = Cartao("Medidas"); Ajustes(s, "Barra"); Padroes(s, "Barra");
@@ -96,14 +97,15 @@ namespace BarraLateral
         // ---------- Busca, Alt+Tab, Win+Tab, cantos e tela cheia ----------
         void CartaoBusca()
         {
-            Config c = Tema.C; StackPanel s = Cartao("Busca no meio da tela"); Opcoes(s, new[] { "Ctrl+Espaço", "Alt+Espaço", "Desligada" }, c.BuscaTecla, delegate(int i) { c.BuscaTecla = i; c.Salvar(); barra.Teclas(); Montar(true); });
+            Config c = Tema.C; StackPanel s = Cartao("Busca no meio da tela"); Atalho at = Atalhos.De("busca"); bool minha = at.Acao != "busca" || at.Ligado && (at.Tecla != 0x20 || at.Mod != 1 && at.Mod != 2), ligada = at.Ligado && at.Acao == "busca";
+            Opcoes(s, new[] { "Ctrl+Espaço", "Alt+Espaço", "Desligada" }, minha ? -1 : !at.Ligado ? 2 : at.Mod - 1, delegate(int i) { if (i < 2) { Atalho n = Atalhos.Padrao("busca"); n.Mod = i + 1; string e = Atalhos.Impede(n); if (e != null) { MessageBox.Show(this, e, Title); return; } c.Atalhos[c.Atalhos.IndexOf(at)] = n; } else at.Ligado = false; SalvarAtalhos(); }); if (minha && ligada) Aviso(s, "Agora ela abre com " + Atalhos.Combo(at.Mod, at.Tecla) + "."); Acao(s, "term", "Escolher outras teclas", delegate { Pagina(ATALHOS); });
             Nota(s, "Encontra aplicativos, janelas abertas, arquivos das suas pastas e configurações. Também faz contas e pesquisa na web."); Acao(s, "lupa", "Abrir a busca", barra.AbrirBusca); Nota(s, "Arraste a barra de busca para qualquer lugar: ela abre sempre ali, mesmo depois de reiniciar."); if (c.BuscaX >= 0) Acao(s, "redo", "Voltar a busca para o meio", delegate { c.BuscaX = c.BuscaY = -1; c.Salvar(); Montar(true); });
-            if (c.BuscaTecla != 2) { Chave(s, "Atalho funciona em tela cheia", c.BuscaCheia, delegate(bool v) { c.BuscaCheia = v; c.Salvar(); }); Chave(s, "Atalho funciona em tela cheia sem borda", c.BuscaSemBorda, delegate(bool v) { c.BuscaSemBorda = v; c.Salvar(); }); Nota(s, "Desligado, o jogo ou o vídeo recebe a tecla normalmente e a busca não abre por cima."); }
-            if (c.BuscaTecla != 2) Fora(s, "Programas que ficam com o atalho para eles:", c.BuscaFora, delegate(List<string> l) { c.BuscaFora = l; });
+            if (ligada) { Chave(s, "Atalho funciona em tela cheia", c.BuscaCheia, delegate(bool v) { c.BuscaCheia = v; c.Salvar(); }); Chave(s, "Atalho funciona em tela cheia sem borda", c.BuscaSemBorda, delegate(bool v) { c.BuscaSemBorda = v; c.Salvar(); }); Nota(s, "Desligado, o jogo ou o vídeo recebe a tecla normalmente e a busca não abre por cima."); }
+            if (ligada) Fora(s, "Programas que ficam com o atalho para eles:", c.BuscaFora, delegate(List<string> l) { c.BuscaFora = l; });
         }
         void Trocas()
         {
-            Config c = Tema.C; StackPanel s = Cartao("Alternar entre janelas"); Chave(s, "Alt+Tab novo", c.AltTab, delegate(bool v) { c.AltTab = v; c.Salvar(); barra.Teclas(); }); Chave(s, "Win+Tab novo", c.WinTab, delegate(bool v) { c.WinTab = v; c.Salvar(); barra.Teclas(); }); Ajustes(s, "Alternar"); Nota(s, "No Alt+Tab, as setas também escolhem, Delete fecha a janela e Esc cancela. No Win+Tab, as áreas de trabalho ficam em cima.");
+            Config c = Tema.C; StackPanel s = Cartao("Alternar entre janelas"); foreach (string z in new[] { "alttab", "wintab" }) { Atalho a = Atalhos.De(z); if (a.Acao == (z == "alttab" ? "alternar" : "geral")) Chave(s, Atalhos.Combo(a.Mod, a.Tecla).Replace(" ", "") + " novo", a.Ligado, delegate(bool v) { if (v && Atalhos.Impede(a) != null) { MessageBox.Show(this, Atalhos.Impede(a), Title); Montar(true); return; } a.Ligado = v; Atalhos.Salvar(barra); }); } Acao(s, "term", "Mudar as teclas", delegate { Pagina(ATALHOS); }); Ajustes(s, "Alternar"); Nota(s, "No Alt+Tab, as setas também escolhem, Delete fecha a janela e Esc cancela. No Win+Tab, as áreas de trabalho ficam em cima.");
         }
         void PaginaCantos()
         {
@@ -154,12 +156,12 @@ namespace BarraLateral
             if (!c.ArqNovo) { Nota(s, "Desligado. Tudo na barra abre o Explorador original do Windows."); return; }
             Chave(s, "Abrir no lugar do original", c.ArqPadrao, delegate(bool v) { c.ArqPadrao = v; c.Salvar(); barra.Teclas(); barra.Fixados(); });
             Nota(s, "Vale para Win+E e para o Explorador fixado na barra. O original continua no PC: outros programas ainda o abrem, e o botão direito numa pasta também.");
-            Acao(s, "folder", "Abrir o explorador novo", delegate { Arquivos.Abrir(null); });
+            Acao(s, "folder", "Abrir o explorador novo", delegate { Arquivos.Abrir(null); }); Chave(s, "Abrir com as abas da última vez", c.ArqLembrar, delegate(bool v) { c.ArqLembrar = v; c.Salvar(); });
             s = Cartao("Recursos dentro do explorador"); Chave(s, "Extrair .rar, .zip, .7z e outros", c.ArqExtrair, delegate(bool v) { c.ArqExtrair = v; c.Salvar(); }); Nota(s, "Botão direito no arquivo: extrair aqui ou em uma pasta nova. Usa o WinRAR ou o 7-Zip do PC, sem abrir a janela deles. Um .zip comum funciona sem nenhum dos dois.");
             Chave(s, "Aumentar e diminuir pastas e arquivos", c.ArqZoom, delegate(bool v) { c.ArqZoom = v; c.Salvar(); Arquivos.Retemar(); }); Nota(s, "Segure Ctrl e gire a roda do mouse, ou use os botões no canto de baixo.");
             Chave(s, "Ver fotos dentro do explorador", c.ArqFotos, delegate(bool v) { c.ArqFotos = v; c.Salvar(); }); Nota(s, "Dois cliques abrem a foto ali mesmo. As setas passam para a próxima, a roda aproxima e Esc fecha."); s = Cartao("Aparência");
             Opcoes(s, new[] { "Blocos", "Lista" }, c.ArqLista ? 1 : 0, delegate(int i) { c.ArqLista = i == 1; c.Salvar(); Arquivos.Retemar(); Montar(true); });
-            Chave(s, "Pastas na cor do tema", c.ArqPastaTema, delegate(bool v) { c.ArqPastaTema = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar extensões", c.ArqExtensoes, delegate(bool v) { c.ArqExtensoes = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar itens ocultos", c.ArqOcultos, delegate(bool v) { c.ArqOcultos = v; c.Salvar(); Arquivos.Retemar(); });
+            Chave(s, "Painel de detalhes", c.ArqPainel, delegate(bool v) { c.ArqPainel = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Caixas de seleção", c.ArqCaixas, delegate(bool v) { c.ArqCaixas = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Pastas na cor do tema", c.ArqPastaTema, delegate(bool v) { c.ArqPastaTema = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar extensões", c.ArqExtensoes, delegate(bool v) { c.ArqExtensoes = v; c.Salvar(); Arquivos.Retemar(); }); Chave(s, "Mostrar itens ocultos", c.ArqOcultos, delegate(bool v) { c.ArqOcultos = v; c.Salvar(); Arquivos.Retemar(); });
             Ajustes(s, "Explorador"); Opaca(s, "Opacidade", Arquivos.APP); Padroes(s, "Explorador");
         }
         void CartaoOriginal()
@@ -254,7 +256,7 @@ namespace BarraLateral
             WrapPanel fim = new WrapPanel(); fim.Margin = new Thickness(4, 8, 0, 0); fim.Children.Add(Ui.Ficha("Testar", false, delegate { Bandeja.Rodar(n.Comando); })); fim.Children.Add(Ui.Ficha("Criar botão", true, delegate { if (string.IsNullOrWhiteSpace(n.Comando)) { MessageBox.Show(this, "Escolha o que o botão deve abrir.", Title); return; } if (string.IsNullOrWhiteSpace(n.Nome)) n.Nome = n.Comando; n.Id = Guid.NewGuid().ToString("N").Substring(0, 8); c.Botoes.Add(n); c.BandejaOrdem.Add("meu:" + n.Id); novo = null; barra.Mudou(); })); s.Children.Add(fim);
             if (c.Botoes.Count == 0) return; s = Cartao("Meus botões"); foreach (BotaoMeu z in new List<BotaoMeu>(c.Botoes)) { BotaoMeu k = z; DockPanel d = new DockPanel(); Botao x = Ui.Mini("x", "Apagar", delegate { c.Botoes.Remove(k); c.BandejaOrdem.Remove("meu:" + k.Id); c.Ocultos.Remove("meu:" + k.Id); barra.Mudou(); }), ed = Ui.Mini("pincel", "Mudar", delegate { c.Botoes.Remove(k); c.BandejaOrdem.Remove("meu:" + k.Id); c.Ocultos.Remove("meu:" + k.Id); novo = k; barra.Mudou(); }); DockPanel.SetDock(x, Dock.Right); DockPanel.SetDock(ed, Dock.Right); d.Children.Add(x); d.Children.Add(ed); d.Children.Add(Ui.Linha(Barra.IconeMeu(k, 19), k.Nome, delegate { Bandeja.Rodar(k.Comando); })); s.Children.Add(d); }
         }
-        static string[] Tray(string id) { string[] q; if (TRAY.TryGetValue(id, out q) || Bandeja.Extras.TryGetValue(id, out q)) return q; foreach (BotaoMeu b in Tema.C.Botoes) if ("meu:" + b.Id == id) return new[] { b.Nome, Icones.Tem(b.Icone) ? b.Icone : "ponto" }; return null; }
+        static string[] Tray(string id) { string[] q; if (TRAY.TryGetValue(id, out q) || Bandeja.Extras.TryGetValue(id, out q)) return q; foreach (Vivo v in Tema.C.Vivos) if ("app:" + v.Chave == id) return new[] { v.Nome, "ponto" }; foreach (BotaoMeu b in Tema.C.Botoes) if ("meu:" + b.Id == id) return new[] { b.Nome, Icones.Tem(b.Icone) ? b.Icone : "ponto" }; return null; }
 
         // ---------- Painel rapido: temas e mascote ----------
         static Botao Miniatura(FrameworkElement g, string nome, bool sel, double larg, Action a)

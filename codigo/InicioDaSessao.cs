@@ -17,6 +17,7 @@ namespace BarraLateral
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr OpenEvent(int acesso, bool herda, string nome);
         [DllImport("kernel32.dll")] static extern bool SetEvent(IntPtr h);
         public static bool TemMesa { get { return FindWindow("Shell_TrayWnd", null) != IntPtr.Zero && FindWindow("Progman", null) != IntPtr.Zero; } }
+        public static bool Edicao10 { get { return Environment.OSVersion.Version.Major >= 10 || Onze.Compilacao >= 10240; } }
         static EventWaitHandle tela; static DateTime pediu;
         // O guarda precisa saber que a tela de login chegou a aparecer
         public static void NaTela() { if (tela == null) tela = new EventWaitHandle(false, EventResetMode.ManualReset, TELA); tela.Set(); }

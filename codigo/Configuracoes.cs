@@ -20,14 +20,14 @@ namespace BarraLateral
         public static string[] Paginas { get { return NOMES; } }
         static readonly string[] LADOS = { "Esquerda", "Em cima", "Direita", "Embaixo" };
         // O numero de cada pagina nao muda, porque a barra, a busca e os widgets abrem a pagina por ele. Pagina nova entra no fim
-        static readonly string[] NOMES = { "Início", "Tema", "Papel de parede", "Posição", "Painel rápido", "Prévias e Alt+Tab", "Animações", "Bordas da tela", "Explorador novo", "Avançado", "Widgets", "Tela de login", "Itens da barra", "Busca e teclas", "Mosaico", "Desempenho", "Cor por cor", "Letra e transparência", "Visuais salvos", "Marcas", "Bandeja", "Meus botões", "Conteúdo do painel", "Cantos e tela cheia", "Opacidade dos programas", "Botão direito", "Explorador do Windows", "Temas do painel", "Mascote", "Ícone" };
-        static readonly string[] ICONES = { "gear", "moon", "img", "pincel", "dash", "janela", "pulso", "quadro", "folder", "term", "cal", "lock", "vao", "lupa", "mos", "cpu", "pincel", "olho", "estrela", "ponto", "up", "plus", "music", "redo", "olho", "mais", "folder", "moon", "estrela", "estrela" };
-        static readonly string[] SOBRE = { "Atalhos, versão, novidades e como a barra abre.", "As cores de tudo, claro ou escuro.", "A imagem de fundo, o Wallpaper Engine e o relógio gigante.", "Onde a barra fica e o tamanho dela.", "Como ele abre e em que borda aparece.", "A miniatura ao passar o mouse e a troca de janelas.", "Como os painéis e os ícones se mexem.", "A moldura em volta da tela.", "O explorador de arquivos da barra.", "Medidas finas dos painéis e o código do programa.", "Relógio, música, clima e outros na área de trabalho.", "A tela que pede a senha.", "O que aparece na barra e em que ordem.", "A busca no meio da tela e a tecla Windows.", "Janelas lado a lado, organizadas sozinhas.", "Rapidez e uso de memória.", "Troque uma cor de cada vez.", "A fonte e o quanto dá para ver através da barra.", "Guarde o visual de agora e volte a ele quando quiser.", "O sinal dos programas abertos e os separadores.", "A setinha dos aplicativos em segundo plano e os ícones do canto.", "Crie botões que abrem o que você quiser.", "Música, clima e notícias.", "Cantos arredondados, janelas maximizadas e jogos.", "Deixe o explorador e outros programas transparentes.", "O menu da área de trabalho.", "Opções do explorador original.", "Um visual só do painel rápido, diferente do resto da barra.", "Quem dança no painel quando a música toca.", "Marcas do Windows, do Linux e modernas para o botão do menu." };
+        static readonly string[] NOMES = { "Início", "Tema", "Papel de parede", "Posição", "Painel rápido", "Prévias e Alt+Tab", "Animações", "Bordas da tela", "Explorador novo", "Avançado", "Widgets", "Tela de login", "Itens da barra", "Busca", "Mosaico", "Desempenho", "Cor por cor", "Letra e transparência", "Visuais salvos", "Marcas", "Bandeja", "Meus botões", "Conteúdo do painel", "Cantos e tela cheia", "Opacidade dos programas", "Botão direito", "Explorador do Windows", "Temas do painel", "Mascote", "Ícone", "Notificações", "Atalhos" };
+        static readonly string[] ICONES = { "gear", "moon", "img", "pincel", "dash", "janela", "pulso", "quadro", "folder", "term", "cal", "lock", "vao", "lupa", "mos", "cpu", "pincel", "olho", "estrela", "ponto", "up", "plus", "music", "redo", "olho", "mais", "folder", "moon", "estrela", "estrela", "sino", "term" };
+        static readonly string[] SOBRE = { "Atalhos, versão, novidades e como a barra abre.", "As cores de tudo, claro ou escuro.", "A imagem de fundo, o Wallpaper Engine e o relógio gigante.", "Onde a barra fica e o tamanho dela.", "Como ele abre e em que borda aparece.", "A miniatura ao passar o mouse e a troca de janelas.", "Como os painéis e os ícones se mexem.", "A moldura em volta da tela.", "O explorador de arquivos da barra.", "Medidas finas dos painéis e o código do programa.", "Relógio, música, clima e outros na área de trabalho.", "A tela que pede a senha.", "O que aparece na barra e em que ordem.", "A busca que abre no meio da tela.", "Janelas lado a lado, organizadas sozinhas.", "Rapidez e uso de memória.", "Troque uma cor de cada vez.", "A fonte e o quanto dá para ver através da barra.", "Guarde o visual de agora e volte a ele quando quiser.", "O sinal dos programas abertos e os separadores.", "A setinha dos aplicativos em segundo plano e os ícones do canto.", "Crie botões que abrem o que você quiser.", "Música, clima e notícias.", "Cantos arredondados, janelas maximizadas e jogos.", "Deixe o explorador e outros programas transparentes.", "O menu da área de trabalho.", "Opções do explorador original.", "Um visual só do painel rápido, diferente do resto da barra.", "Quem dança no painel quando a música toca.", "Marcas do Windows, do Linux e modernas para o botão do menu.", "Os avisos dos programas, no visual da barra e com o som que você quiser.", "Escolha as teclas, crie atalhos novos e diga o que cada um faz." };
         // O menu da esquerda: um assunto por linha. As paginas de cada assunto viram abas no alto
-        static readonly string[] SECOES = { "Início", "Cores e tema", "Barra", "Painel rápido", "Área de trabalho", "Bordas e animações", "Janelas", "Explorador", "Busca e teclas", "Tela de login", "Desempenho" };
-        static readonly string[] ICONE_SECAO = { "gear", "moon", "pincel", "dash", "desk", "quadro", "janela", "folder", "lupa", "lock", "cpu" };
-        static readonly int[][] ORDEM = { new[] { 0 }, new[] { 1, 16, 17, 18 }, new[] { 3, 12, 29, 20, 19, 21 }, new[] { 4, 27, 28, 22 }, new[] { 2, 10, 25 }, new[] { 7, 6 }, new[] { 5, 23, 14, 24 }, new[] { 8, 26 }, new[] { 13 }, new[] { 11 }, new[] { 15, 9 } };
-        static readonly int[] ultima = new int[11]; // a aba em que a pessoa estava em cada assunto
+        static readonly string[] SECOES = { "Início", "Cores e tema", "Barra", "Painel rápido", "Notificações", "Área de trabalho", "Bordas e animações", "Janelas", "Explorador", "Atalhos", "Busca", "Tela de login", "Desempenho" };
+        static readonly string[] ICONE_SECAO = { "gear", "moon", "pincel", "dash", "sino", "desk", "quadro", "janela", "folder", "term", "lupa", "lock", "cpu" };
+        static readonly int[][] ORDEM = { new[] { 0 }, new[] { 1, 16, 17, 18 }, new[] { 3, 12, 29, 20, 19, 21 }, new[] { 4, 27, 28, 22 }, new[] { 30 }, new[] { 2, 10, 25 }, new[] { 7, 6 }, new[] { 5, 23, 14, 24 }, new[] { 8, 26 }, new[] { 31 }, new[] { 13 }, new[] { 11 }, new[] { 15, 9 } };
+        static readonly int[] ultima = new int[13]; // a aba em que a pessoa estava em cada assunto
         static int Secao(int p) { for (int i = 0; i < ORDEM.Length; i++) if (Array.IndexOf(ORDEM[i], p) >= 0) return i; return 0; }
         public const int WIDGETS = 10, LOGIN = 11, CONTEUDO = 22;
 
@@ -75,7 +75,7 @@ namespace BarraLateral
             DockPanel lateral = new DockPanel(); Grid.SetRow(lateral, 1); FrameworkElement campo = CampoProcura(); DockPanel.SetDock(campo, Dock.Top); lateral.Children.Add(campo); StackPanel nav = new StackPanel(); nav.Margin = new Thickness(4, 4, 12, 0);
             int sec = Secao(pagina); ultima[sec] = Array.IndexOf(ORDEM[sec], pagina); Botao aqui = null;
             for (int n = 0; n < SECOES.Length; n++) { int k = n; Botao b = Ui.Linha(Icones.Traco(ICONE_SECAO[n], 18), SECOES[n], delegate { Pagina(ORDEM[k][ultima[k]]); }); b.Height = 40; b.Margin = new Thickness(0, 0, 0, 3); b.Ativo = n == sec; if (b.Ativo) aqui = b; nav.Children.Add(b); }
-            ScrollViewer rn = new ScrollViewer(); rn.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; rn.Focusable = false; rn.Content = nav; double ny = menuY; rn.Loaded += delegate { rn.ScrollToVerticalOffset(ny); if (aqui != null) aqui.BringIntoView(); }; rn.ScrollChanged += delegate { if (rn.IsLoaded) menuY = rn.VerticalOffset; }; lateral.Children.Add(rn); g.Children.Add(lateral);
+            ScrollViewer rn = new ScrollViewer(); rn.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; rn.Focusable = false; rn.Content = nav; double ny = menuY; rn.Loaded += delegate { rn.ScrollToVerticalOffset(ny); if (aqui != null) aqui.BringIntoView(); }; rn.ScrollChanged += delegate { if (rn.IsLoaded) menuY = rn.VerticalOffset; }; Botao ap = Apoiar(g); DockPanel.SetDock(ap, Dock.Bottom); lateral.Children.Add(ap); lateral.Children.Add(rn); g.Children.Add(lateral);
 
             corpo = new StackPanel(); corpo.Margin = new Thickness(8, 6, 16, 24); corpo.MaxWidth = 640; corpo.HorizontalAlignment = HorizontalAlignment.Stretch;
             TextBlock t = Ui.Texto(SECOES[sec], 28, Tema.Tinta, true); t.Margin = new Thickness(4, 0, 0, 0); vistaLogin = null;
@@ -91,7 +91,7 @@ namespace BarraLateral
             // Sem medir a pagina antes, a altura ainda e zero e a rolagem volta para o topo
             ScrollViewer novo = rolo; if (IsVisible) UpdateLayout(); novo.ScrollToVerticalOffset(y); if (IsVisible) UpdateLayout();
         }
-        void Pagina(int p) { pagina = p; Montar(false); Entrar(); }
+        void Pagina(int p) { if (parar != null) parar(); pagina = p; Montar(false); Entrar(); }
         // As explicacoes longas ficam atras do "?" no alto de cada cartao, para a pagina mostrar so as opcoes
         void Ajudas()
         {
@@ -107,7 +107,7 @@ namespace BarraLateral
         double menuY, altura; // onde a pagina estava, para dois desenhos seguidos nao perderem o lugar
         // Uma cor de destaque feita a mao ganharia da escolhida agora, e o clique pareceria nao funcionar
         static void SemAc() { Aj.MudarCor("Ac", null); Aj.MudarCor("On", null); }
-        Action[] Desenhos() { return new Action[] { Geral, Aparencia, PapelDeParede, AparenciaBarra, Rapido, PaginaJanelas, Animacoes, Bordas, Explorador, Avancado, PaginaWidgets, PaginaLogin, Itens, BuscaTeclas, Mosaico, Desempenho, CartaoCores, PaginaLetra, CartaoVisuais, PaginaMarcas, PaginaBandeja, MeusBotoes, PaginaConteudo, PaginaCantos, PaginaOpacidade, PaginaMenu, CartaoOriginal, PaginaTemasPainel, PaginaMascote, PaginaIcone }; }
+        Action[] Desenhos() { return new Action[] { Geral, Aparencia, PapelDeParede, AparenciaBarra, Rapido, PaginaJanelas, Animacoes, Bordas, Explorador, Avancado, PaginaWidgets, PaginaLogin, Itens, BuscaTeclas, Mosaico, Desempenho, CartaoCores, PaginaLetra, CartaoVisuais, PaginaMarcas, PaginaBandeja, MeusBotoes, PaginaConteudo, PaginaCantos, PaginaOpacidade, PaginaMenu, CartaoOriginal, PaginaTemasPainel, PaginaMascote, PaginaIcone, PaginaNotificacoes, PaginaAtalhos }; }
         void Entrar()
         {
             TranslateTransform x = new TranslateTransform(0, 26); corpo.RenderTransform = x; corpo.Opacity = 0;
@@ -159,11 +159,7 @@ namespace BarraLateral
             Acao(s, "x", "Fechar a barra", delegate { barra.Close(); });
         }
 
-        void BuscaTeclas()
-        {
-            CartaoBusca(); Config c = Tema.C; StackPanel s = Cartao("Tecla Windows"); Opcoes(s, new[] { "Abre o menu da barra", "Abre o painel rápido", "Abre o Iniciar do Windows" }, c.TeclaWin, delegate(int i) { c.TeclaWin = i; c.Salvar(); barra.Teclas(); Montar(true); });
-            Nota(s, "Vale para apertar e soltar só a tecla Windows. Win+D, Win+L e os outros atalhos continuam iguais. O Win+E é escolhido em Explorador, e o Alt+Tab em Janelas.");
-        }
+        void BuscaTeclas() { CartaoBusca(); }
         void Desempenho() { CartaoFluidez(); }
 
         void Aparencia()
@@ -218,6 +214,7 @@ namespace BarraLateral
             foreach (Medida1 m in Aj.Todas) if (m.K == "bar.menu") Ajuste(s, m); IconeDoMenu();
         }
 
+        static string ditoBloqueio;
         void PapelDeParede()
         {
             Config c = Tema.C; StackPanel s = Cartao(null);
@@ -226,6 +223,8 @@ namespace BarraLateral
             s = Cartao("Wallpaper Engine e parecidos"); Chave(s, "Dar lugar a eles", c.PapelConvive, delegate(bool v) { c.PapelConvive = v; barra.Retemar(); });
             Chave(s, "Acordar a animação quando ela parar", c.PapelAcorda, delegate(bool v) { c.PapelAcorda = v; c.Salvar(); if (v) Despertador.Agora(); }); Nota(s, "Depois de muito tempo com uma janela maximizada, o Wallpaper Engine às vezes não retoma a animação. A barra percebe e pede para ele continuar. Se você pausar por conta própria, ela não mexe.");
             if (FundoTela.Animado) { Aviso(s, Despertador.Estado == 1 ? "Agora: a animação está rodando." : Despertador.Estado == 2 ? "Agora: a imagem está parada." : "Agora: há um papel de parede animado aberto."); Acao(s, "tocar", "Acordar a animação agora", delegate { Despertador.Agora(); }); }
+            Chave(s, "Mostrar ao ligar e desligar o PC", c.PapelContinua, PapelContinuo.Mudar); Nota(s, "O Wallpaper Engine fecha antes do Windows ao desligar e abre depois dele ao ligar. A barra guarda uma imagem da animação e a deixa no lugar do papel de parede do Windows nesses momentos. Desligando esta opção, a sua imagem de antes volta.");
+            if (Entrada.Edicao10) { Chave(s, "Usar também na tela de bloqueio do Windows", c.PapelBloqueio, delegate(bool v) { PapelContinuo.MudarBloqueio(v, delegate(string r) { Dispatcher.BeginInvoke(new Action(delegate { ditoBloqueio = r; if (pagina == 2) Montar(true); })); }); }); if (ditoBloqueio != null) Aviso(s, ditoBloqueio); Nota(s, "Ali o Windows só aceita uma imagem parada, então a animação não se mexe. Ela é trocada quando você muda de papel de parede."); }
             Aviso(s, FundoTela.Cedido ? "Outro programa está cuidando do papel de parede agora, então o da barra saiu da frente." : "Quando outro programa anima o papel de parede, a imagem e o relógio da barra saem da frente. Eles voltam quando esse programa fecha.");
             if (!c.Fundo) return;
             s = Cartao("Imagem"); Opcoes(s, new[] { "Paisagem", "O mesmo do Windows", "Imagem minha" }, c.FundoTipo, delegate(int i) { if (i == 2) { string a = Arquivo("Papel de parede"); if (a == null) return; c.FundoImagem = a; c.FundoFrente = null; } c.FundoTipo = i; barra.Retemar(); });
@@ -282,11 +281,11 @@ namespace BarraLateral
             Config c = Tema.C; WrapPanel w; Action feito = delegate { barra.Mudou(); }; StackPanel s = Cartao("Aplicativos em segundo plano");
             Chave(s, "Mostrar a setinha na barra", !c.Ocultos.Contains("esp") && c.Blocos.Contains("bandeja"), delegate(bool v) { c.Ocultos.RemoveAll(delegate(string z) { return z == "esp"; }); if (!v) c.Ocultos.Add("esp"); else { if (!c.BandejaOrdem.Contains("esp")) c.BandejaOrdem.Insert(0, "esp"); if (!c.Blocos.Contains("bandeja")) c.Blocos.Add("bandeja"); } feito(); });
             Chave(s, "Incluir os ícones que o Windows deixa sempre à vista", c.SetaTudo, delegate(bool v) { c.SetaTudo = v; c.Salvar(); }); Nota(s, "A setinha abre os programas que ficam rodando sem janela, como na barra do Windows. Clique abre o programa e o botão direito mostra o menu dele.");
-            s = Cartao("Ícones da bandeja"); List<string> vis = c.BandejaOrdem.FindAll(delegate(string z) { return !c.Ocultos.Contains(z); });
-            for (int i = 0; i < vis.Count; i++) { int n = i; string id = vis[i]; string[] q; if ((q = Tray(id)) == null) continue; Action<int> mv = delegate(int p) { if (n + p < 0 || n + p >= vis.Count) return; int a = c.BandejaOrdem.IndexOf(id), b = c.BandejaOrdem.IndexOf(vis[n + p]); c.BandejaOrdem[a] = vis[n + p]; c.BandejaOrdem[b] = id; feito(); }; s.Children.Add(Movel(IconeTray(id, q), q[0], delegate { mv(-1); }, delegate { mv(1); }, delegate { c.Ocultos.Add(id); feito(); }, null)); }
+            CartaoVivos(); s = Cartao("Ícones da bandeja"); List<string> vis = c.BandejaOrdem.FindAll(delegate(string z) { return !c.Ocultos.Contains(z); });
+            for (int i = 0; i < vis.Count; i++) { int n = i; string id = vis[i]; string[] q; if ((q = Tray(id)) == null) continue; Action<int> mv = delegate(int p) { if (n + p < 0 || n + p >= vis.Count) return; int a = c.BandejaOrdem.IndexOf(id), b = c.BandejaOrdem.IndexOf(vis[n + p]); c.BandejaOrdem[a] = vis[n + p]; c.BandejaOrdem[b] = id; feito(); }; s.Children.Add(Movel(IconeTray(id, q), q[0], delegate { mv(-1); }, delegate { mv(1); }, delegate { if (id.StartsWith("app:")) { barra.TirarVivo(id.Substring(4)); return; } c.Ocultos.Add(id); feito(); }, null)); }
             w = new WrapPanel(); w.Margin = new Thickness(4, 8, 0, 0); foreach (string z in c.BandejaOrdem) { string id = z; string[] q = Tray(id); if (q != null && c.Ocultos.Contains(id)) w.Children.Add(Ui.Ficha("+ " + q[0], false, delegate { c.Ocultos.RemoveAll(delegate(string o) { return o == id; }); feito(); })); } s.Children.Add(w);
         }
-        static FrameworkElement IconeTray(string id, string[] q) { foreach (BotaoMeu b in Tema.C.Botoes) if ("meu:" + b.Id == id) return Barra.IconeMeu(b, 19); return Icones.Traco(q[1], 19); }
+        static FrameworkElement IconeTray(string id, string[] q) { foreach (BotaoMeu b in Tema.C.Botoes) if ("meu:" + b.Id == id) return Barra.IconeMeu(b, 19); if (id.StartsWith("app:") && SegundoPlano.Ultima != null) { IconeFundo x = SegundoPlano.Ultima.Find(delegate(IconeFundo z) { return "app:" + z.Chave == id; }); if (x != null && x.Imagem != null) { Image i = new Image(); i.Source = x.Imagem; i.Width = i.Height = 20; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); return i; } } return Icones.Traco(q[1], 19); }
 
         Cidade[] achadas; string buscou;
         void Rapido()
@@ -296,7 +295,7 @@ namespace BarraLateral
             s = Cartao("Onde aparece"); Opcoes(s, new[] { "Em cima", "Embaixo", "Esquerda", "Direita" }, c.TopoBorda, delegate(int i) { c.TopoBorda = i; c.Salvar(); barra.AjustarTopo(false); Montar(true); });
             Medida(s, "Posição na borda", 0, 100, 1, c.TopoPos, "%", delegate(double v) { c.TopoPos = (int)v; }, delegate { barra.AjustarTopo(false); }); Nota(s, "0% fica no começo da borda, 50% no centro e 100% no fim.");
             if (!c.TopoArrasto) Medida(s, "Espera antes de abrir", .05, 1, .05, c.TopoEspera / 1000.0, " s", delegate(double v) { c.TopoEspera = (int)Math.Round(v * 1000); }, null);
-
+            s = Cartao("Transparência"); Medida(s, "Opacidade do painel", 30, 100, 1, c.OpacPaineis, "%", delegate(double v) { c.OpacPaineis = (int)v; barra.Opacar(); }, delegate { barra.AjustarTopo(true); }); Nota(s, "Vale também para os outros painéis que abrem da barra, como o do volume e o do calendário.");
         }
         void PaginaConteudo()
         {

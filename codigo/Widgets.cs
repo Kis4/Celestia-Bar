@@ -72,7 +72,7 @@ namespace BarraLateral
         }
         static string Classe(IntPtr h) { StringBuilder b = new StringBuilder(32); Nat.GetClassName(h, b, 32); return b.ToString(); }
         // Chamado pelo fio de avisos: "mostrar a area de trabalho" traz a area para cima de tudo, e os widgets vao junto
-        public static void Frente(IntPtr h) { if (hs.Length == 0) return; string c = Classe(h); Barra b = barra; if (b != null && (segura || c == "WorkerW" || c == "Progman")) b.Dispatcher.BeginInvoke(new Action(Teimar), DispatcherPriority.Send); }
+        public static void Frente(IntPtr h) { if (hs.Length == 0) return; string c = Classe(h); Barra b = barra; if (b != null && (segura || Tema.C.WidgetsLivres || c == "WorkerW" || c == "Progman")) b.Dispatcher.BeginInvoke(new Action(Teimar), DispatcherPriority.Send); }
         // O Windows avisa antes de terminar de subir a area de trabalho, e as janelas ainda trocam de ordem depois disso: confere algumas vezes ate tudo parar
         static readonly int[] PASSOS = { 30, 90, 180, 400, 800, 1500, 3000 }; static int passo; static readonly DispatcherTimer confere = new DispatcherTimer(DispatcherPriority.Send);
         static void Teimar() { passo = 0; Assentar(); confere.Tick -= DeNovo; confere.Tick += DeNovo; confere.Stop(); confere.Interval = TimeSpan.FromMilliseconds(PASSOS[0]); confere.Start(); }
@@ -80,7 +80,7 @@ namespace BarraLateral
         // Logo acima da area de trabalho, abaixo de qualquer programa. So mexe se algum widget estiver fora do lugar
         public static void Assentar()
         {
-            IntPtr[] l = hs; if (l.Length == 0) return; IntPtr mesa = IntPtr.Zero, comum = IntPtr.Zero, alta = IntPtr.Zero; HashSet<IntPtr> certos = new HashSet<IntPtr>();
+            IntPtr[] l = hs; if (l.Length == 0) return; HashSet<IntPtr> livres = Livres(); IntPtr mesa = IntPtr.Zero, comum = IntPtr.Zero, alta = IntPtr.Zero; HashSet<IntPtr> certos = new HashSet<IntPtr>();
             Nat.EnumWindows(delegate(IntPtr h, IntPtr p)
             {
                 bool cima = (Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64() & 8) != 0; if (Array.IndexOf(l, h) >= 0) { certos.Add(h); return true; } if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) { mesa = h; return false; }
@@ -88,10 +88,27 @@ namespace BarraLateral
             }, IntPtr.Zero); if (mesa == IntPtr.Zero) return; bool alguma = false;
             foreach (IntPtr h in l)
             {
-                if (!certos.Contains(h)) { if (comum != IntPtr.Zero) Nat.SetWindowPos(h, comum, 0, 0, 0, 0, 0x213); else { Nat.SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x213); if (alta != IntPtr.Zero) Nat.SetWindowPos(h, alta, 0, 0, 0, 0, 0x213); } }
+                if (livres.Contains(h)) { alguma = true; continue; } if (!certos.Contains(h)) { if (comum != IntPtr.Zero) Nat.SetWindowPos(h, comum, 0, 0, 0, 0, 0x213); else { Nat.SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x213); if (alta != IntPtr.Zero) Nat.SetWindowPos(h, alta, 0, 0, 0, 0, 0x213); } }
                 alguma |= (Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64() & 8) != 0;
             }
             segura = alguma;
+        }
+        // Com a opcao ligada, um widget que encosta na barra fica por cima dela, a nao ser que um programa esteja no mesmo lugar: ai ele volta para tras, como os outros
+        static HashSet<IntPtr> Livres()
+        {
+            HashSet<IntPtr> r = new HashSet<IntPtr>(); if (!Tema.C.WidgetsLivres || barra == null || abertos.Count == 0 || !barra.Dispatcher.CheckAccess()) return r; IntPtr hb = barra.Janela; RECT rb; if (hb == IntPtr.Zero || !NatJ.GetWindowRect(hb, out rb)) return r;
+            Dictionary<IntPtr, RECT> toca = new Dictionary<IntPtr, RECT>(); foreach (Widget w in abertos) { RECT q; if (w.Arrastando) r.Add(w.H); else if (NatJ.GetWindowRect(w.H, out q) && Cruza(q, rb)) toca[w.H] = q; } if (toca.Count == 0) return r; HashSet<IntPtr> cobertos = new HashSet<IntPtr>(), acima = new HashSet<IntPtr>(); bool passou = false;
+            Nat.EnumWindows(delegate(IntPtr h, IntPtr p)
+            {
+                if (h == hb) { passou = true; return true; } if (toca.ContainsKey(h)) { if (!passou) acima.Add(h); return true; } if (Array.IndexOf(hs, h) >= 0) return true; long ex = Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64(); if ((ex & 8) != 0) return true; if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) return false;
+                int fora; if (!Nat.IsWindowVisible(h) || NatJ.IsIconic(h) || Nat.DwmGetWindowAttribute(h, 14, out fora, 4) == 0 && fora != 0) return true; RECT j; if (!NatJ.GetWindowRect(h, out j)) return true; j.Left += 8; j.Right -= 8; j.Bottom -= 8; foreach (KeyValuePair<IntPtr, RECT> t in toca) if (Cruza(t.Value, j)) cobertos.Add(t.Key); return true;
+            }, IntPtr.Zero);
+            foreach (IntPtr h in toca.Keys) { if (cobertos.Contains(h)) continue; r.Add(h); if (!acima.Contains(h)) Nat.SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x213); } return r;
+        }
+        static bool Cruza(RECT a, RECT b) { return a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom; }
+        public static void Soltar(bool sim)
+        {
+            Dictionary<Widget, RECT> onde = new Dictionary<Widget, RECT>(); foreach (Widget w in abertos) { RECT r; if (NatJ.GetWindowRect(w.H, out r)) onde[w] = r; } Tema.C.WidgetsLivres = sim; foreach (KeyValuePair<Widget, RECT> p in onde) p.Key.Fixar(p.Value); Tema.C.Salvar(); Reposicionar(); Teimar(); // ninguem sai do lugar ao trocar a opcao
         }
         // Com a area de trabalho na frente de tudo, o Windows poe atras dela qualquer janela comum de um programa em segundo plano. So nessa hora o widget fica "sempre visivel", e volta ao normal assim que um programa aparece
         static bool segura;
@@ -107,7 +124,7 @@ namespace BarraLateral
         {
             C = c; barra = b; dpi = d; Title = "Widget"; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; AllowsTransparency = true; Background = Brushes.Transparent; ShowInTaskbar = false; ShowActivated = false; UseLayoutRounding = true; WindowStartupLocation = WindowStartupLocation.Manual; Left = -4000; Top = 0; SizeToContent = SizeToContent.WidthAndHeight; Content = casca;
             H = new WindowInteropHelper(this).EnsureHandle(); Nat.Estilo(H, Escreve ? Nat.TOOLWINDOW : Nat.TOOLWINDOW | Nat.NOACTIVATE); Fluidez.Janela(H); HwndSource.FromHwnd(H).AddHook(Msg); Deactivated += delegate { Keyboard.ClearFocus(); Widgets.Assentar(); };
-            casca.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { if (Tema.C.WidgetsPresos) return; arrasta = true; NatJ.GetCursorPos(out pego); RECT r; NatJ.GetWindowRect(H, out r); px = r.Left; py = r.Top; casca.CaptureMouse(); };
+            casca.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { if (Tema.C.WidgetsPresos) return; arrasta = true; NatJ.GetCursorPos(out pego); RECT r; NatJ.GetWindowRect(H, out r); px = r.Left; py = r.Top; if (Tema.C.WidgetsLivres) Nat.SetWindowPos(H, new IntPtr(-1), 0, 0, 0, 0, 0x213); casca.CaptureMouse(); };
             casca.MouseMove += delegate { if (!arrasta) return; POINT p; NatJ.GetCursorPos(out p); Nat.SetWindowPos(H, IntPtr.Zero, px + p.X - pego.X, py + p.Y - pego.Y, 0, 0, 0x15); };
             casca.MouseLeftButtonUp += delegate { Largar(); }; casca.LostMouseCapture += delegate { Largar(); }; casca.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; Opcoes(); }; SizeChanged += delegate { Lugar(); };
             Montar(); Show(); Lugar();
@@ -118,16 +135,18 @@ namespace BarraLateral
         public void Acordar() { if (fim) return; Fluidez.Erguer(H); Lugar(); casca.InvalidateVisual(); }
         public void Encerrar() { if (fim) return; fim = true; if (limpa != null) limpa(); Midia.Parar(this); Close(); }
 
-        RECT Area() { RECT a, m; Janelas.Livre(H, out a, out m); return a; }
+        RECT Area() { RECT a, m; Janelas.Livre(H, out a, out m); return Tema.C.WidgetsLivres ? m : a; }
+        public bool Arrastando { get { return arrasta; } }
+        public void Fixar(RECT r) { RECT a = Area(); C.X = Math.Round(Ima(r.Left, a.Left, a.Right - (r.Right - r.Left), 0), 4); C.Y = Math.Round(Ima(r.Top, a.Top, a.Bottom - (r.Bottom - r.Top), 0), 4); }
         public void Lugar()
         {
             if (arrasta || fim || ActualWidth < 1) return; RECT a = Area(); int w = (int)(ActualWidth * dpi), h = (int)(ActualHeight * dpi), x = a.Left + (int)Math.Round((a.Right - a.Left - w) * C.X), y = a.Top + (int)Math.Round((a.Bottom - a.Top - h) * C.Y); Nat.SetWindowPos(H, IntPtr.Zero, x, y, 0, 0, 0x15);
         }
         void Largar()
         {
-            if (!arrasta) return; arrasta = false; casca.ReleaseMouseCapture(); RECT r, a = Area(); NatJ.GetWindowRect(H, out r); int w = r.Right - r.Left, h = r.Bottom - r.Top; if (r.Left == px && r.Top == py) return; int ima = (int)(14 * dpi);
+            if (!arrasta) return; arrasta = false; casca.ReleaseMouseCapture(); RECT r, a = Area(); NatJ.GetWindowRect(H, out r); int w = r.Right - r.Left, h = r.Bottom - r.Top; if (r.Left == px && r.Top == py) { if (Tema.C.WidgetsLivres) Widgets.Assentar(); return; } int ima = (int)(14 * dpi);
             // encosta com a mesma margem nos cantos e no meio da tela
-            double x = Ima(r.Left, a.Left, a.Right - w, ima), y = Ima(r.Top, a.Top, a.Bottom - h, ima); C.X = Math.Round(x, 4); C.Y = Math.Round(y, 4); Tema.C.Salvar(); Lugar();
+            double x = Ima(r.Left, a.Left, a.Right - w, ima), y = Ima(r.Top, a.Top, a.Bottom - h, ima); C.X = Math.Round(x, 4); C.Y = Math.Round(y, 4); Tema.C.Salvar(); Lugar(); if (Tema.C.WidgetsLivres) Widgets.Assentar();
         }
         static double Ima(int v, int ini, int fim, int ima) { if (fim <= ini) return 0; foreach (int alvo in new[] { ini + ima, (ini + fim) / 2, fim - ima }) if (Math.Abs(v - alvo) < ima) v = alvo; return Math.Max(0, Math.Min(1, (double)(v - ini) / (fim - ini))); }
         void Opcoes()

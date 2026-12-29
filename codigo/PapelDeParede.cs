@@ -165,12 +165,13 @@ namespace BarraLateral
         bool cedido; public static bool Cedido { get { FundoTela v = viva; return v != null && v.cedido || Animado; } }
         bool Ceder()
         {
-            uint dele = 0; bool ha = Tema.C.PapelConvive && Outro(out dele); if (ha) { dono = dele; sumiu = DateTime.MinValue; } else if (Tema.C.PapelConvive) ha = Volta(); if (!ha) { if (cedido) { cedido = false; falhas = 0; Registro.Nota("papel.txt", "o outro papel de parede saiu; o da barra voltou"); } return false; }
+            uint dele = 0; bool ha = Tema.C.PapelConvive && Outro(out dele); if (ha) { dono = dele; sumiu = DateTime.MinValue; } else if (Tema.C.PapelConvive) ha = Volta(); if (!ha) { if (!cedido && hwnd == IntPtr.Zero && PapelContinuo.Esperando) { relogio.Interval = TimeSpan.FromSeconds(2); relogio.Start(); return true; } if (cedido) { cedido = false; falhas = 0; Registro.Nota("papel.txt", "o outro papel de parede saiu; o da barra voltou"); } return false; }
             if (!cedido) { cedido = true; Registro.Nota("papel.txt", "outro programa cuida do papel de parede; o da barra saiu da frente"); if (hwnd != IntPtr.Zero && NatJ.IsWindow(hwnd)) DestroyWindow(hwnd); hwnd = pai = IntPtr.Zero; faixaTras = faixaFrente = null; lock (trava) { Tela velha = tela; tela = null; if (velha != null) velha.Dispose(); } Avisar(); Fluidez.Recolher(); }
             relogio.Interval = TimeSpan.FromSeconds(2); relogio.Start(); return true;
         }
         // A janela do outro programa some por alguns segundos quando ele troca de papel, reinicia ou descansa durante um jogo. Voltar com a nossa imagem nessa hora a deixaria por cima da animacao
         uint dono; DateTime sumiu = DateTime.MinValue; static readonly string[] ANIMAM = { "wallpaper32", "wallpaper64", "Lively", "livelywpf" };
+        public static bool Rodando { get { foreach (string n in ANIMAM) foreach (System.Diagnostics.Process p in System.Diagnostics.Process.GetProcessesByName(n)) using (p) return true; return false; } }
         bool Volta()
         {
             if (!cedido && hwnd != IntPtr.Zero) return false; bool roda = false; if (dono != 0) try { using (System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById((int)dono)) roda = !p.HasExited; } catch (Exception) { }

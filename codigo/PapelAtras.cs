@@ -21,7 +21,7 @@ namespace BarraLateral
         {
             lock (trava)
             {
-                int agora = Environment.TickCount; IntPtr j = FundoTela.JanelaEm(m); string de = j != IntPtr.Zero ? "vivo " + j : "parado " + Sistema.PapelDoWindows() + Tema.Fundo;
+                int agora = Environment.TickCount; IntPtr j = FundoTela.JanelaEm(m); string de = j != IntPtr.Zero ? "vivo " + j : "parado " + Sistema.PapelCru() + Tema.Fundo;
                 if (de != origem || pedacos.Count > 24) { origem = de; pedacos.Clear(); } Pedaco p = pedacos.Find(delegate(Pedaco q) { return q.M.Left == m.Left && q.M.Top == m.Top && q.X == x && q.Y == y && q.W == w && q.H == h; });
                 if (p == null) { p = new Pedaco(); p.M = m; p.X = x; p.Y = y; p.W = w; p.H = h; pedacos.Add(p); } p.Visto = agora;
                 if (p.P == null || j != IntPtr.Zero && unchecked(agora - tirado) > VALE)
@@ -41,7 +41,7 @@ namespace BarraLateral
         {
             using (Tela t = new Tela(m.Right - m.Left, m.Bottom - m.Top))
             {
-                bool tem = FundoTela.Imagem(Sistema.PapelDoWindows(), t); Color f = Sistema.CorDaMesa(); int liso = f.R << 16 | f.G << 8 | f.B;
+                bool tem = FundoTela.Imagem(Sistema.PapelCru(), t); Color f = Sistema.CorDaMesa(); int liso = f.R << 16 | f.G << 8 | f.B;
                 foreach (Pedaco p in l) { if (p.P != null && tem == false && origem.StartsWith("vivo")) continue; int[] n = new int[p.W * p.H]; for (int i = 0; i < p.H; i++) if (tem) Marshal.Copy(new IntPtr(t.Bits.ToInt64() + ((long)Math.Max(0, Math.Min(t.H - 1, p.Y - m.Top + i)) * t.W + Math.Max(0, Math.Min(t.W - p.W, p.X - m.Left))) * 4), n, i * p.W, p.W); else for (int k = 0; k < p.W; k++) n[i * p.W + k] = liso; p.P = n; }
             }
         }

@@ -43,10 +43,11 @@ namespace BarraLateral
         [DataMember] public int Cor;            // letras e contornos: 0 branco, 1 do tema, 2 minha cor
         [DataMember] public string CorMinha;
         [DataMember] public int Saida;          // 0 esmaece, 1 sobe
+        [DataMember] public bool VivoCedo;      // ao ligar o PC, a area de trabalho carrega atras desta tela para a animacao comecar antes da senha
         [DataMember] public string BloqueioAntes; // imagem que o Windows usava no bloqueio dele, para devolver
         public LoginConf() { Padrao(); }
         [OnDeserializing] void Antes(StreamingContext c) { Padrao(); }
-        void Padrao() { Ligada = Data = Mostrar = Energia = true; Saudacao = "ようこそ"; Rodape = "Sessão: Celestia Bar"; CorMinha = "#ffffff"; }
+        void Padrao() { Ligada = Data = Mostrar = Energia = VivoCedo = true; Saudacao = "ようこそ"; Rodape = "Sessão: Celestia Bar"; CorMinha = "#ffffff"; }
         public string NomeVisto { get { return string.IsNullOrWhiteSpace(Nome) ? Environment.UserName : Nome.Trim(); } }
     }
 
@@ -55,7 +56,7 @@ namespace BarraLateral
     {
         static int[] cru; static string deQue; static int cw, ch; // so o tamanho pequeno, da previa, fica guardado
         public static void Esquecer() { cru = null; deQue = null; }
-        static string Caminho() { LoginConf l = Tema.C.Login; return l.ImagemTipo == 2 ? null : l.ImagemTipo == 1 && !string.IsNullOrEmpty(l.Imagem) && File.Exists(l.Imagem) ? l.Imagem : FundoTela.CaminhoAtual(); }
+        static string Caminho() { LoginConf l = Tema.C.Login; return l.ImagemTipo == 2 ? null : l.ImagemTipo == 1 && !string.IsNullOrEmpty(l.Imagem) && File.Exists(l.Imagem) ? l.Imagem : l.ImagemTipo == 3 && PapelContinuo.Quadro != null ? PapelContinuo.Quadro : FundoTela.CaminhoAtual(); }
 
         static int[] Ler(string arq, int w, int h)
         {
@@ -321,7 +322,7 @@ namespace BarraLateral
         public static void Trancar() { if (!Tema.C.Login.Ligada) { Nat.LockWorkStation(); return; } Abrir(true); }
         public static void Previa() { Abrir(false); }
         // O principal vem primeiro
-        static List<RECT> Monitores()
+        public static List<RECT> Monitores()
         {
             List<RECT> m = new List<RECT>(); int pri = 0; EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr q, IntPtr dc, IntPtr r, IntPtr x) { MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); if (Nat.GetMonitorInfo(q, ref mi)) { if (mi.rcMonitor.Left == 0 && mi.rcMonitor.Top == 0) pri = m.Count; m.Add(mi.rcMonitor); } return true; }, IntPtr.Zero);
             if (pri > 0) { RECT p = m[pri]; m.RemoveAt(pri); m.Insert(0, p); } return m;
@@ -390,7 +391,13 @@ namespace BarraLateral
             }
             if (Tema.C.Login.ImagemTipo == 3) vivo = new PapelVivo(Dispatcher, delegate(BitmapSource a, BitmapSource b) { foreach (CenaLogin c in cenas) c.AoVivo(a, b); });
             segundo = new DispatcherTimer(); segundo.Interval = TimeSpan.FromMilliseconds(500); segundo.Tick += delegate { cena.Hora(); Contar(); }; segundo.Start();
-            for (int i = todas.Count - 1; i >= 0; i--) todas[i].Show(); Activate(); Frente.Trazer(h); cena.Focar(); nasceu = DateTime.Now; Mover(true, delegate { Preto.Fechar(); Camuflar(); });
+            for (int i = todas.Count - 1; i >= 0; i--) todas[i].Show(); Activate(); Frente.Trazer(h); cena.Focar(); nasceu = DateTime.Now; Mover(true, delegate { Preto.Fechar(); Camuflar(); Adiantar(); });
+        }
+        // O papel animado precisa da area de trabalho para existir. Com a tela ja cobrindo tudo, ela comeca a carregar por baixo
+        void Adiantar()
+        {
+            if (!deVerdade || Pronta == null || Entrada.TemMesa || Tema.C.Login.ImagemTipo != 3 || !Tema.C.Login.VivoCedo) return; DispatcherTimer t = new DispatcherTimer(); t.Interval = TimeSpan.FromMilliseconds(500);
+            t.Tick += delegate { t.Stop(); if (liberada || !NaMesa()) return; nasceu = DateTime.Now; Anotar("papel animado: a area de trabalho comeca a carregar atras da tela"); Entrada.Mesa(); }; t.Start();
         }
         // As outras janelas da barra ficam invisiveis e sem receber cliques enquanto a tela esta fechada
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);

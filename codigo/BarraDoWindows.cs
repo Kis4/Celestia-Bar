@@ -39,14 +39,19 @@ namespace BarraLateral
             object o = Ler(@"Software\Microsoft\Windows\DWM", "AccentColor"); if (!(o is int)) return Color.FromRgb(0, 120, 215);
             uint v = unchecked((uint)(int)o); return Color.FromRgb((byte)v, (byte)(v >> 8), (byte)(v >> 16));
         }
-        public static string PapelDoWindows() { StringBuilder s = new StringBuilder(520); return SystemParametersInfo(0x73, 520, s, 0) ? s.ToString() : ""; }
+        public static string PapelDoWindows() { string p = PapelCru(); return PapelContinuo.Nosso(p) && Tema.C != null ? Tema.C.PapelAntes ?? "" : p; } // com o quadro da animacao no lugar, a imagem da pessoa continua sendo a dela
+        public static bool PorPapel(string arq, string ajuste, bool avisa)
+        {
+            try { string[] j = ajuste.Split('/'); using (RegistryKey k = Registry.CurrentUser.OpenSubKey(MESA, true)) { if (k == null) return false; k.SetValue("WallpaperStyle", j[0] == "" ? "10" : j[0]); k.SetValue("TileWallpaper", j.Length > 1 && j[1] != "" ? j[1] : "0"); } return SystemParametersInfo(0x14, 0, arq, avisa ? 3u : 1u); } catch (Exception e) { Registro.Erro("por o papel de parede", e); return false; }
+        }
+        public static string PapelCru() { StringBuilder s = new StringBuilder(520); return SystemParametersInfo(0x73, 520, s, 0) ? s.ToString() : ""; }
         public static Color CorDaMesa() { string[] p = Convert.ToString(Ler(@"Control Panel\Colors", "Background")).Split(' '); byte r, g, b; return p.Length == 3 && byte.TryParse(p[0], out r) && byte.TryParse(p[1], out g) && byte.TryParse(p[2], out b) ? Color.FromRgb(r, g, b) : Tema.Fundo; }
         const string MESA = @"Control Panel\Desktop";
         public static string AjustePapel() { return Convert.ToString(Ler(MESA, "WallpaperStyle")) + "/" + Convert.ToString(Ler(MESA, "TileWallpaper")); }
         // So muda "centralizar" e "lado a lado", que mostram a imagem no tamanho original
         public static bool PreencherPapel()
         {
-            if (Tema.C.FundoTipo != 1 || Convert.ToString(Ler(MESA, "WallpaperStyle")) != "0") return false; string p = PapelDoWindows(); if (string.IsNullOrEmpty(p)) return false;
+            if (Tema.C.FundoTipo != 1 || PapelContinuo.Nosso(PapelCru()) || Convert.ToString(Ler(MESA, "WallpaperStyle")) != "0") return false; string p = PapelDoWindows(); if (string.IsNullOrEmpty(p)) return false;
             try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(MESA, true)) { if (k == null) return false; k.SetValue("WallpaperStyle", "10"); k.SetValue("TileWallpaper", "0"); } return SystemParametersInfo(0x14, 0, p, 3); } catch (Exception e) { Registro.Erro("ajuste do papel de parede", e); return false; }
         }
         public static void RedesenharPapel() { SystemParametersInfo(0x14, 0, (string)null, 0); } // o Windows recarrega o papel de parede do usuario
@@ -77,6 +82,7 @@ namespace BarraLateral
         static void Voltar(IntPtr h) { SetWindowRgn(h, IntPtr.Zero, true); if ((Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64() & 0x80000) != 0) SetLayeredWindowAttributes(h, 0, 255, 2); ShowWindow(h, 5); }
         static volatile bool ativa; static long espiarAte; static readonly object trava = new object();
         public static bool Escondida { get { return ativa; } }
+        public static bool AVista { get { return !ativa || espiarAte > 0; } }
 
         static List<IntPtr> Todas()
         {
@@ -181,7 +187,7 @@ namespace BarraLateral
             {
                 bool volta = false, livre; try { livre = m.WaitOne(0); } catch (AbandonedMutexException) { livre = true; }
                 if (!livre) return; // outra barra ja assumiu
-                try { Config c = Config.Ler(); if ((caiu || c.EstadoOriginal >= 0 && c.SemBarra) && PodeVoltar()) volta = true; else if (c.EstadoOriginal >= 0) Mostrar(c); } finally { m.ReleaseMutex(); }
+                try { Config c = Config.Ler(); if ((caiu || c.EstadoOriginal >= 0 && c.SemBarra) && PodeVoltar()) volta = true; else if (c.EstadoOriginal >= 0) Mostrar(c); if (!volta) Avisos.Devolver(c); } finally { m.ReleaseMutex(); }
                 if (volta) try { ProcessStartInfo i = new ProcessStartInfo(Sistema.Programa, "/inicio"); i.UseShellExecute = false; using (Process.Start(i)) { } } catch (Exception) { Mostrar(Config.Ler()); }
             }
         }

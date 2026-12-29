@@ -29,11 +29,14 @@ namespace BarraLateral
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
         [DllImport("user32.dll")] static extern short GetKeyState(int k);
-        static Proc guarda; static IntPtr gancho; static uint fio; static bool baixa, sozinha, comeu; static Action acao, acaoE; static readonly HashSet<uint> comidas = new HashSet<uint>(); static readonly Dictionary<uint, int> vistas = new Dictionary<uint, int>();
+        static Proc guarda; static IntPtr gancho; static uint fio; static bool baixa, sozinha, comeu; static Action acao; static readonly HashSet<uint> comidas = new HashSet<uint>(); static readonly Dictionary<uint, int> vistas = new Dictionary<uint, int>();
 
-        // O que fazer em cada atalho. Null deixa com o Windows.
-        public static Action Win, WinE, Buscar, WinTab, Confirmar; public static Action<int> AltTab; public static Action<int, int> Andar; public static Action Soltou, Cancelar, FecharUma; public static int ModoBusca;
-        static bool altNosso; static volatile bool preso;
+        // Win e a tecla Windows sozinha; os outros atalhos vem prontos na lista. Null ou fora da lista fica com o Windows
+        public static Action Win, Confirmar; public static Action<int, int> Andar; public static Action Soltou, Cancelar, FecharUma; public static volatile Regra[] Regras = new Regra[0];
+        // Enquanto a pessoa escolhe as teclas de um atalho, tudo o que ela aperta vem para ca: modificadores e tecla (0 enquanto so ha modificadores)
+        public static Action<int, int> Captar;
+        public static Func<int, bool> Baixa = delegate(int k) { return (NatJ.GetAsyncKeyState(k) & 0x8000) != 0; };
+        static int dono; static volatile bool preso; // dono: o modificador que segura a troca de janelas aberta
         // Com a tela de login fechada, nenhum atalho que troca de janela ou abre programa passa
         public static void Prender(bool v) { preso = v; Ligar(); }
         static bool Proibida(uint k, bool alt)
@@ -42,7 +45,7 @@ namespace BarraLateral
         }
         public static void Ligar()
         {
-            acao = Win; acaoE = WinE; bool sim = preso || Win != null || WinE != null || Buscar != null || WinTab != null || AltTab != null; if (sim == (fio != 0)) return;
+            acao = Win; bool sim = preso || Win != null || Regras.Length > 0 || Captar != null; if (sim == (fio != 0)) return;
             if (!sim) { PostThreadMessage(fio, 0x12, IntPtr.Zero, IntPtr.Zero); fio = 0; return; }
             ManualResetEvent ok = new ManualResetEvent(false);
             Thread t = new Thread(delegate()
@@ -53,32 +56,40 @@ namespace BarraLateral
             });
             t.IsBackground = true; t.Priority = ThreadPriority.Highest; t.Start(); ok.WaitOne(2000);
         }
-        static bool Baixa(int k) { return (NatJ.GetAsyncKeyState(k) & 0x8000) != 0; }
         [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int e);
         // Em tela cheia a tecla pode ficar com o jogo. O Windows sabe dizer quando a tela e exclusiva; o resto e janela sem borda
         static bool SoDoJogo() { if (!Cheia.Agora) return false; bool c = Tema.C.BuscaCheia, s = Tema.C.BuscaSemBorda; if (c == s) return !c; int e; return SHQueryUserNotificationState(out e) == 0 && e == 3 ? !c : !s; }
         static bool PulaBusca() { if (SoDoJogo()) return true; uint pid; Nat.GetWindowThreadProcessId(Nat.GetForegroundWindow(), out pid); string e = Janelas.NomeExe(pid); return e != null && Tema.C.BuscaFora.Contains(e); }
         static readonly IntPtr UM = new IntPtr(1);
+        static bool Do(int d, uint vk) { return d == 2 ? vk == 0x12 || vk == 0xA4 || vk == 0xA5 : d == 1 ? vk == 0x11 || vk == 0xA2 || vk == 0xA3 : d == 8 && (vk == 0x5B || vk == 0x5C); }
+        static bool Segura(int d) { return d == 8 ? Baixa(0x5B) || Baixa(0x5C) : Baixa(d == 2 ? 0x12 : 0x11); }
+        static void Acabou() { dono = 0; if (Soltou != null) Soltou(); }
+        static bool Modificador(uint vk) { return vk >= 0x10 && vk <= 0x12 || vk >= 0xA0 && vk <= 0xA5 || vk == 0x5B || vk == 0x5C; }
+        // O AltGr chega como Ctrl+Alt, e e com ele que se escreve / e ? em muitos teclados: ele nunca vale como atalho
+        static int Mods(bool alt) { bool c = Baixa(0x11); return c && alt && Baixa(0xA5) && !Baixa(0xA4) ? -1 : (c ? 1 : 0) | (alt ? 2 : 0) | (Baixa(0x10) ? 4 : 0) | (baixa ? 8 : 0); }
+        static Regra Achar(int mods, uint vk)
+        {
+            if (mods < 0) return null; Regra troca = null; foreach (Regra r in Regras) { if (r.Tecla != vk) continue; if (r.Mod == mods) return r; if (r.Tipo == 1 && (r.Mod | 4) == mods) troca = r; } return troca; // na troca de janelas, o Shift anda para tras
+        }
         // true: a tecla e nossa e o Windows nao deve ve-la
         static bool Nossa(uint vk, bool desce, bool alt)
         {
-            if (vk == 0x12 || vk == 0xA4 || vk == 0xA5) { if (!desce && altNosso) { altNosso = false; if (Soltou != null) Soltou(); } return false; }
+            if (Modificador(vk)) { if (!desce && dono != 0 && Do(dono, vk)) Acabou(); return false; }
             if (!desce) return comidas.Remove(vk);
             if (Alternar.Ativo || Alternar.Geral)
             {
                 int dx = vk == 0x27 ? 1 : vk == 0x25 ? -1 : 0, dy = vk == 0x28 ? 1 : vk == 0x26 ? -1 : 0; if (dx != 0 || dy != 0) { comidas.Add(vk); Andar(dx, dy); return true; }
-                if (vk == 0x1B) { comidas.Add(vk); altNosso = false; Cancelar(); return true; } if (vk == 0x0D && Alternar.Geral) { comidas.Add(vk); Confirmar(); return true; } if (vk == 0x2E && Alternar.Ativo) { comidas.Add(vk); FecharUma(); return true; }
+                if (vk == 0x1B) { comidas.Add(vk); dono = 0; Cancelar(); return true; } if (vk == 0x0D && Alternar.Geral) { comidas.Add(vk); Confirmar(); return true; } if (vk == 0x2E && Alternar.Ativo) { comidas.Add(vk); FecharUma(); return true; }
             }
-            if (vk == 9)
-            {
-                if (baixa) { sozinha = false; if (WinTab == null || Baixa(0x11)) return false; comeu = true; if (comidas.Add(vk)) WinTab(); return true; }
-                if (alt && AltTab != null && !Baixa(0x11)) { if (Alternar.Geral) return true; comidas.Add(vk); if (!altNosso) { altNosso = true; Nat.Teclas(0xE8); } AltTab(Baixa(0x10) ? -1 : 1); return true; } // a tecla vazia evita que o Alt abra o menu do programa
-            }
-            if (vk == 0x20 && Buscar != null && !baixa && !Baixa(0x10))
-            {
-                bool c = Baixa(0x11); if (ModoBusca == 0 ? c && !alt : alt && !c) { if (PulaBusca()) return false; if (alt) Nat.Teclas(0xE8); if (comidas.Add(vk)) Buscar(); return true; }
-            }
-            return false;
+            int mods = Mods(alt); Regra r = Achar(mods, vk); if (r == null) return false; if (r.Tipo == 2 ? PulaBusca() : r.SoJanela && Cheia.Agora) return false;
+            if (baixa) { sozinha = false; comeu = true; } bool nova = comidas.Add(vk);
+            if (r.Tipo == 1) { if (Alternar.Geral) return true; if (dono == 0) { dono = (r.Mod & 2) != 0 ? 2 : (r.Mod & 8) != 0 ? 8 : 1; if (alt) Nat.Teclas(0xE8); } r.Fazer((mods & 4) != 0 && (r.Mod & 4) == 0 ? -1 : 1); return true; }
+            if (!nova && !r.Repete) return true; if (alt && nova) Nat.Teclas(0xE8); r.Fazer(1); return true; // a tecla vazia evita que o Alt abra o menu do programa
+        }
+        static bool Captando(Action<int, int> c, uint vk, bool desce, bool alt)
+        {
+            int m = (Baixa(0x11) ? 1 : 0) | (alt ? 2 : 0) | (Baixa(0x10) ? 4 : 0) | (baixa ? 8 : 0); if (Modificador(vk)) { int e = vk == 0x5B || vk == 0x5C ? 8 : vk == 0x10 || vk == 0xA0 || vk == 0xA1 ? 4 : vk == 0x11 || vk == 0xA2 || vk == 0xA3 ? 1 : 2; if (e == 8) { sozinha = false; comeu = true; } else if (e == 2 && desce) Nat.Teclas(0xE8); c(desce ? m | e : m & ~e, 0); return false; }
+            if (!desce) return comidas.Remove(vk); if (comidas.Add(vk)) c(m, (int)vk); return true;
         }
         static IntPtr Ouvir(int n, IntPtr w, IntPtr l)
         {
@@ -88,13 +99,13 @@ namespace BarraLateral
                 if ((k.flags & 0x10) == 0) // ignora teclas simuladas, inclusive as da propria barra
                 {
                     if (preso) { if (desce && Proibida(k.vk, (k.flags & 0x20) != 0 || Baixa(0x12))) return UM; if (!desce) { comidas.Remove(k.vk); if (k.vk == 0x5B || k.vk == 0x5C) baixa = sozinha = comeu = false; } return CallNextHookEx(gancho, n, w, l); }
-                    if (desce && k.vk == 0x1B && MenuModerno.Aberto) { MenuModerno.Fechar(true); comidas.Add(k.vk); return UM; }
+                    Action<int, int> cap = Captar; if (cap == null && desce && k.vk == 0x1B && MenuModerno.Aberto) { MenuModerno.Fechar(true); comidas.Add(k.vk); return UM; }
                     if (k.vk == 0x5B || k.vk == 0x5C)
                     {
-                        if (desce) { if (!baixa || !Baixa((int)k.vk)) { baixa = sozinha = true; comeu = false; } }
+                        if (desce) { if (!baixa || !Baixa((int)k.vk)) { baixa = sozinha = true; comeu = false; } if (cap != null) Captando(cap, k.vk, true, false); }
                         else
                         {
-                            baixa = false; bool so = sozinha && acao != null;
+                            baixa = false; if (cap != null) Captando(cap, k.vk, false, false); if (dono == 8) Acabou(); bool so = sozinha && acao != null;
                             if (so || comeu)
                             {
                                 // Segura o "soltar" verdadeiro e manda outro, com uma tecla sem funcao antes:
@@ -106,11 +117,12 @@ namespace BarraLateral
                     else
                     {
                         // o Windows engole o "soltar" ao bloquear a tela ou ao abrir um aviso de seguranca: sem isto a tecla ficaria presa e a proxima se perderia
-                        if (desce && baixa && !Baixa(0x5B) && !Baixa(0x5C)) baixa = sozinha = comeu = false; if (desce && altNosso && !Baixa(0x12)) { altNosso = false; if (Soltou != null) Soltou(); }
+                        if (desce && baixa && !Baixa(0x5B) && !Baixa(0x5C)) baixa = sozinha = comeu = false; if (desce && dono != 0 && !Segura(dono)) Acabou();
                         if (desce) { int t = Environment.TickCount, u; if (vistas.TryGetValue(k.vk, out u) && unchecked(t - u) > 1200) comidas.Remove(k.vk); vistas[k.vk] = t; }
+                        if (cap != null) { if (Captando(cap, k.vk, desce, (k.flags & 0x20) != 0 || Baixa(0x12))) return UM; return CallNextHookEx(gancho, n, w, l); }
                         if (desce && k.vk == 0x1B && Topo.Fixo && Topo.Sair != null) { Topo.Sair(); comidas.Add(k.vk); return UM; }
                         if (Nossa(k.vk, desce, (k.flags & 0x20) != 0 || Baixa(0x12))) return UM;
-                        if (desce && baixa) { sozinha = false; if (k.vk == 0x45 && acaoE != null && !Baixa(0x10)) { comeu = true; if (comidas.Add(k.vk)) acaoE(); return UM; } }
+                        if (desce && baixa) sozinha = false;
                         else if (desce && k.vk == 0x1B && acao != null && Baixa(0x11) && !Baixa(0x10)) { if (comidas.Add(k.vk)) { acao(); Vigiar(); } return UM; } // Ctrl+Esc tambem abria o Iniciar
                     }
                 }

@@ -46,6 +46,7 @@ namespace BarraLateral
                 if (l.AoLigar && pula) { int bv = Entrada.BemVindo(); if (bv == 1) Acao(s, "power", "Tirar a tela Bem-vindo do Windows", delegate { Roteiro("Ativar ao ligar o PC.bat"); }); else if (bv == 0) Nota(s, "A tela Bem-vindo, com a foto do perfil, ainda aparece por um instante: a Microsoft só deixa tirar nas edições Enterprise, Education e IoT."); }
                 if (l.AoLigar && pula && l.Confere == 3) Aviso(s, "Atenção: com Sem senha, qualquer pessoa que ligar o PC entra na sua conta.");
                 Chave(s, "Também cobrir depois da entrada do Windows", l.AoLigar, delegate(bool v) { l.AoLigar = v; MudouLogin(true); });
+                if (l.AoLigar && pula && l.ImagemTipo == 3) Chave(s, "Animar o fundo antes da senha", l.VivoCedo, delegate(bool v) { l.VivoCedo = v; MudouLogin(false); });
                 Titulo(s, "Bloquear sozinha sem uso"); int[] ms = { 0, 1, 3, 5, 10, 15, 30 }; string[] ns = { "Nunca", "1 min", "3 min", "5 min", "10 min", "15 min", "30 min" }; Opcoes(s, ns, Array.IndexOf(ms, l.Ociosa), delegate(int i) { l.Ociosa = ms[i]; TelaLogin.Ocio(); MudouLogin(true); }); Nota(s, "Vídeo tocando e jogo em tela cheia contam como uso.");
             }
             s = Cartao("Como desbloquear"); Opcoes(s, new[] { "Senha do Windows", "PIN da barra", "Pelo Windows", "Sem senha" }, l.Confere, delegate(int i) { l.Confere = i; MudouLogin(true); });
@@ -119,11 +120,11 @@ namespace BarraLateral
             foreach (MethodInfo m in ex.GetMethods()) { if (m.Name != "AsTask" || m.GetParameters().Length != 1) continue; string p = m.GetParameters()[0].ParameterType.Name; if (resultado == null ? p != "IAsyncAction" : p != "IAsyncOperation`1") continue; Task t = (Task)(resultado == null ? m : m.MakeGenericMethod(resultado)).Invoke(null, new[] { op }); if (!t.Wait(15000)) throw new TimeoutException("o Windows não respondeu"); return resultado == null ? null : t.GetType().GetProperty("Result").GetValue(t, null); }
             throw new MissingMethodException("AsTask");
         }
-        static void Aplicar(string arq)
+        internal static void Aplicar(string arq)
         {
             Type sf = Win("Windows.Storage.StorageFile", "Windows.Storage"), ls = Win("Windows.System.UserProfile.LockScreen", "Windows.System.UserProfile"); object x = Esperar(sf.GetMethod("GetFileFromPathAsync").Invoke(null, new object[] { arq }), sf); Esperar(ls.GetMethod("SetImageFileAsync").Invoke(null, new[] { x }), null);
         }
-        static string GuardarAtual(string pasta)
+        internal static string GuardarAtual(string pasta)
         {
             try { Uri u = Win("Windows.System.UserProfile.LockScreen", "Windows.System.UserProfile").GetProperty("OriginalImageFile").GetValue(null, null) as Uri; if (u == null || !u.IsFile || !File.Exists(u.LocalPath)) return null; string z = Path.Combine(pasta, "bloqueio-antes" + (Path.GetExtension(u.LocalPath) == "" ? ".jpg" : Path.GetExtension(u.LocalPath))); File.Copy(u.LocalPath, z, true); return z; }
             catch (Exception e) { Registro.Erro("imagem de bloqueio atual", e); return null; }

@@ -44,6 +44,22 @@ namespace BarraLateral
 
         public static readonly NotaVersao[] Todas =
         {
+            new NotaVersao("11.6", "28/12/2026 às 21:23", "Notificações no visual da barra, atalhos do seu jeito e um explorador de arquivos muito mais completo.",
+                Nota.Novo("Notificações no visual da barra", "Os avisos do Windows aparecem no estilo da Celestia Bar. São 18 temas, com transparência, tamanho e canto da tela à sua escolha.", 30),
+                Nota.Novo("Sons de notificação", "Piano, Bolha, Marimba, Suave, Passarinho, o do próprio Windows ou um arquivo seu. Tem controle de volume e dá para deixar mudo.", 30),
+                Nota.Novo("Página de atalhos", "Mude as teclas do Alt+Tab, do Win+Tab e dos outros atalhos da barra, ou crie os seus para abrir programas, controlar o som, mexer nas janelas e muito mais.", 31),
+                Nota.Novo("Ícones que mudam na hora", "Os ícones dos programas da setinha agora acompanham o programa. O do Discord, por exemplo, acende quando você fala.", 20),
+                Nota.Novo("Arraste ícones para a barra", "Puxe um ícone da setinha ou da barra do Windows e solte na Celestia Bar. Ele fica lá, sempre à vista.", 20),
+                Nota.Novo("Widgets por cima da barra", "Com a opção ligada, você arrasta um widget para cima da barra e ele fica lá.", 10),
+                Nota.Novo("Desfazer no explorador", "Ctrl+Z volta atrás quando você move, copia, renomeia ou exclui um arquivo por engano. Ctrl+Y refaz.", 8),
+                Nota.Novo("Painel de detalhes", "Mostra a imagem, o começo do texto, o tamanho da pasta e as datas do que estiver selecionado. Abre com Alt+P.", 8),
+                Nota.Novo("Lixeira, Recentes e Rede", "Agora ficam no lado esquerdo do explorador. Dá para restaurar arquivos e esvaziar a Lixeira por ali.", 8),
+                Nota.Novo("Mais jeitos de organizar", "Agrupe por tipo, data, tamanho ou letra, selecione arrastando o mouse e clique no nome da coluna para ordenar.", 8),
+                Nota.Novo("Busca com filtros", "Procure só imagens, vídeos ou documentos, pela data ou pelo tamanho. O botão fica ao lado da busca.", 8),
+                Nota.Melhor("Menu do botão direito no explorador", "Compactar em .zip, renomear vários de uma vez, copiar para outra pasta, girar fotos, imprimir e criar atalhos. Em Mais opções abre o menu completo do Windows.", 8),
+                Nota.Melhor("Transparência mais fácil de achar", "A do painel agora também está na página Painel rápido, e a da barra na página Barra.", 4),
+                Nota.Certo("Wallpaper Engine ao ligar e desligar o PC", "A imagem comum aparecia no lugar da animada. Com a opção ligada, a barra deixa ali um quadro do seu papel de parede animado.", 2),
+                Nota.Certo("Wallpaper Engine na tela de login", "Ao ligar o PC, o fundo começa com um quadro da animação e passa a se mexer quando o Wallpaper Engine abre.", 11)),
             new NotaVersao("11.5", "28/12/2026 às 13:34", "Uma versão para deixar a barra estável e com muito mais opções de visual.",
                 Nota.Novo("11 mascotes para dançar com você", "Gato, panda, raposa, coelho, pinguim, sapo, robô, fantasma, polvo e dino chegaram para acompanhar a capivara. O que você escolher dança no painel quando toca música.", 28).ComMascotes(),
                 Nota.Novo("10 widgets novos", "Mascote, disco de música, tarefas, notícias, internet, espaço nos discos, relógio mundial, progresso do ano, saudação e fase da lua. Todos ficam na área de trabalho.", 10),

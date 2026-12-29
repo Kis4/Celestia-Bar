@@ -14,6 +14,8 @@ Ela é grátis e o código está todo aqui. Você baixa a pasta, abre um arquivo
 - Busca de programas, arquivos e contas com `Ctrl` + `Espaço`.
 - Prévia das janelas quando você passa o mouse no ícone.
 - 20 widgets para a área de trabalho, como relógio, clima, música, calendário, tarefas, notícias, relógio mundial e fase da lua.
+- As notificações do Windows no visual da barra, com 18 temas e alguns sons para escolher.
+- Atalhos de teclado que você muda e cria do seu jeito.
 - 11 mascotes que dançam quando toca música.
 - 57 ícones para o botão do menu, com marcas do Windows, do Linux e desenhos modernos.
 - Temas, cores, bordas e animações para mexer à vontade.
@@ -25,20 +27,21 @@ Ela é grátis e o código está todo aqui. Você baixa a pasta, abre um arquivo
 
 ![Alguns dos widgets](imagens/widgets.jpg)
 
-## O que mudou na 11.5
+## O que mudou na 11.6
 
 **Novo**
-- Mais 10 mascotes, 10 widgets, 30 temas e os 57 ícones do menu.
-- Temas só para o painel rápido, mais bordas e mais animações.
-- Controle de transparência separado para o menu do botão direito e para as configurações.
-- Dá para desligar o balão de texto que aparece ao passar o mouse na barra.
+- As notificações do Windows podem aparecer com a cara da barra. Você escolhe o tema, o som, o tamanho e o canto da tela. Vem desligado.
+- Uma página só de atalhos. Dá para trocar as teclas do `Alt` + `Tab` e do `Win` + `Tab` e criar atalhos para abrir programas, mexer no som, nas janelas e mais.
+- Os ícones dos programas em segundo plano mudam na hora. O do Discord acende quando você fala, por exemplo.
+- Você pode puxar um ícone da setinha, ou da própria barra do Windows, e soltar na Celestia Bar.
+- Widgets podem ficar por cima da barra.
+- O explorador de arquivos ganhou bastante coisa: desfazer com `Ctrl` + `Z`, Lixeira, painel de detalhes, grupos, filtros na busca e um menu do botão direito bem mais completo.
 
 **Corrigido**
-- Clicar na prévia abre o programa certo.
-- O papel de parede do Wallpaper Engine volta a se mexer depois de muito tempo com uma janela maximizada.
-- A setinha dos apps em segundo plano abre na hora.
-- A partir desta versão, os botões novos funcionam logo depois de atualizar, sem precisar reiniciar a barra.
-- A barra aparece mais rápido quando você liga o PC e volta sozinha se fechar por erro.
+- Quem usa o Wallpaper Engine não precisa mais ver o papel de parede comum ao ligar ou desligar o PC. É só ligar a opção em **Configurações → Área de trabalho**.
+- O fundo animado na tela de login começa certo quando o PC liga.
+
+![Alguns temas de notificação](imagens/notificacoes.jpg)
 
 A lista completa fica em **Configurações → Início**.
 
@@ -65,13 +68,19 @@ Para abrir as **configurações**, clique com o botão direito num espaço vazio
 | Buscar programas, arquivos, contas ou a web | `Ctrl` + `Espaço` |
 | Abrir o menu da barra | Tecla `Windows` |
 | Trocar de janela | `Alt` + `Tab` ou `Win` + `Tab` |
+| Mudar ou criar atalhos | **Configurações → Atalhos** |
 | Ver a prévia de um programa | Passe o mouse no ícone dele |
 | Fixar um programa | Clique no `+` da barra, ou arraste o ícone de um programa aberto |
 | Ver os apps em segundo plano | Clique na setinha da barra |
+| Deixar um app em segundo plano sempre à vista | Clique na setinha e arraste o ícone para a barra |
 | Mover um ícone | Arraste |
 | Tirar um ícone ou encerrar um programa | Botão direito no ícone |
 | Mostrar a área de trabalho | Clique no ponto do fim da barra |
 | Abrir o menu original da área de trabalho | `Shift` + botão direito |
+
+Em **Configurações → Atalhos** você escolhe as teclas e o que cada uma faz:
+
+![A página de atalhos](imagens/atalhos.jpg)
 
 Para trocar o ícone do menu, vá em **Configurações → Barra → Ícone**:
 
@@ -94,7 +103,7 @@ A Celestia Bar tem um explorador de arquivos próprio, com as cores do seu tema.
 1. Abra **Configurações → Explorador**.
 2. Ligue **Abrir no lugar do original**.
 
-Na mesma página dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Arquivo `.zip` comum abre direto. Para `.rar` e `.7z`, você precisa ter o WinRAR ou o 7-Zip. Se não gostar, desligue **Abrir no lugar do original** e o do Windows volta.
+Na mesma página dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Arquivo `.zip` comum abre direto, e dá para criar um pelo botão direito. Para `.rar` e `.7z`, você precisa ter o WinRAR ou o 7-Zip. Se não gostar, desligue **Abrir no lugar do original** e o do Windows volta.
 
 ## Tela de login (opcional)
 
@@ -165,6 +174,8 @@ Para atualizar na mão, baixe o ZIP de novo, copie por cima e abra o `Instalar.b
 
 É o mesmo programa nos dois. No 11, os cantos arredondados das janelas são os do próprio Windows, por isso essa opção não aparece lá.
 
+Nas versões mais novas do 11, o Windows não deixa outros programas lerem os ícones em segundo plano. Lá a barra não consegue mostrar esses ícones nem arrastá-los.
+
 O suporte ao Windows 11 é mais recente e foi menos testado. Se algo ficar fora do lugar, abra uma **Issue** e diga qual é a sua versão. Para descobrir, aperte `Win` + `R` e digite `winver`.
 
 ## Pastas
@@ -183,7 +194,7 @@ Com o uso, aparecem também o `config.json` (suas configurações), a pasta `reg
 
 ## Privacidade
 
-Você não cria conta e a barra não coleta seus dados. Ela só usa a internet para buscar:
+Você não cria conta e a barra não coleta seus dados. Se você ligar as notificações da barra, elas são lidas no seu PC e não saem dele. A barra só usa a internet para buscar:
 
 - versões novas: esta página do GitHub
 - clima: [Open-Meteo](https://open-meteo.com), com a cidade que você escolher

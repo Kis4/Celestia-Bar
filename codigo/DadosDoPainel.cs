@@ -159,6 +159,7 @@ namespace BarraLateral
         // calmo: basta conferir a cada dois segundos e meio
         public static void Ouvir(object quem, Action<Musica> a, bool calmo) { lock (ouvintes) { ouvintes[quem] = new KeyValuePair<Action<Musica>, bool>(a, calmo); if (unica == null) unica = new Midia(Espalhar); unica.Ritmo(); } }
         public static void Parar(object quem) { lock (ouvintes) { ouvintes.Remove(quem); if (unica != null) unica.Ritmo(); } }
+        public static bool Pronta { get { return unica != null; } }
         public static void Comando(string c) { if (unica != null) unica.Pedir(c); }
         static void Espalhar(Musica m) { List<Action<Musica>> l = new List<Action<Musica>>(); lock (ouvintes) foreach (KeyValuePair<Action<Musica>, bool> o in ouvintes.Values) l.Add(o.Key); foreach (Action<Musica> a in l) a(m); }
         void Ritmo() { bool so = true; foreach (KeyValuePair<Action<Musica>, bool> o in ouvintes.Values) if (!o.Value) so = false; bool antes = ativo; calmo = so; ativo = ouvintes.Count > 0; if (ativo) ev.Set(); }

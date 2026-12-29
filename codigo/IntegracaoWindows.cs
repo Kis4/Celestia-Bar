@@ -103,7 +103,7 @@ namespace BarraLateral
         static INPUT Tecla(ushort vk, bool solta)
         {
             INPUT i = new INPUT(); i.type = 1; i.wVk = vk;
-            bool ext = vk == 0x25 || vk == 0x27 || vk == 0x5B || vk == 0x5C;
+            bool ext = vk >= 0x21 && vk <= 0x28 || vk == 0x2D || vk == 0x2E || vk == 0x5B || vk == 0x5C || vk == 0x5D;
             i.dwFlags = (ext ? 1u : 0u) | (solta ? 2u : 0u);
             return i;
         }
@@ -111,6 +111,11 @@ namespace BarraLateral
         // Uma tecla completa e, em seguida, so o "soltar" de outra
         public static void Soltar(ushort toque, ushort solta) { INPUT[] p = { Tecla(toque, false), Tecla(toque, true), Tecla(solta, true) }; SendInput(3, p, Marshal.SizeOf(typeof(INPUT))); }
 
+        // Escreve qualquer letra, com acento e tudo, sem depender do teclado da pessoa
+        public static void Escrever(string s)
+        {
+            foreach (char c in (s ?? "").Replace("\r\n", "\n")) { if (c == '\n') { Teclas(0x0D); continue; } INPUT[] p = new INPUT[2]; for (int i = 0; i < 2; i++) { p[i].type = 1; p[i].wScan = c; p[i].dwFlags = i == 0 ? 4u : 6u; } SendInput(2, p, Marshal.SizeOf(typeof(INPUT))); }
+        }
         public static void Teclas(params ushort[] vks)
         {
             INPUT[] p = new INPUT[vks.Length * 2];

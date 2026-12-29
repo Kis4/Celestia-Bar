@@ -101,7 +101,7 @@ namespace BarraLateral
             })); });
         }
         // A lista recarrega logo depois e trocaria a frase do rodape: ela volta por alguns segundos
-        void Avisar(string t) { DispatcherTimer r = new DispatcherTimer(); int n = 0; rodape.Text = t; r.Interval = TimeSpan.FromMilliseconds(400); r.Tick += delegate { if (++n > 12) { r.Stop(); Rodape(); } else if (vit.Sel.Count == 0 || n < 4) rodape.Text = t; else r.Stop(); }; r.Start(); }
+        DispatcherTimer avisando; void Avisar(string t) { if (avisando != null) avisando.Stop(); DispatcherTimer r = avisando = new DispatcherTimer(); int n = 0; rodape.Text = t; r.Interval = TimeSpan.FromMilliseconds(400); r.Tick += delegate { if (++n > 12) { r.Stop(); Rodape(); } else if (vit.Sel.Count == 0 || n < 4) rodape.Text = t; else r.Stop(); }; r.Start(); }
 
         // ---------- Tamanho das pastas ----------
         DispatcherTimer cresceu;
@@ -111,7 +111,7 @@ namespace BarraLateral
             if (cresceu == null) { cresceu = new DispatcherTimer(); cresceu.Interval = TimeSpan.FromMilliseconds(350); cresceu.Tick += delegate { cresceu.Stop(); Tema.C.Salvar(); vit.Medir(true); }; } cresceu.Stop(); cresceu.Start();
         }
         void RodaZoom(object s, MouseWheelEventArgs e) { if (!Tema.C.ArqZoom || (Keyboard.Modifiers & ModifierKeys.Control) == 0) return; e.Handled = true; Crescer(Math.Sign(e.Delta)); }
-        FrameworkElement BotoesZoom() { StackPanel s = new StackPanel(); s.Orientation = Orientation.Horizontal; s.HorizontalAlignment = HorizontalAlignment.Right; s.VerticalAlignment = VerticalAlignment.Bottom; Botao a = Ui.Mini("menos", "Diminuir (Ctrl e roda do mouse)", delegate { Crescer(-1); }), b = Ui.Mini("plus", "Aumentar (Ctrl e roda do mouse)", delegate { Crescer(1); }); foreach (Botao x in new[] { a, b }) { x.Width = 30; x.Height = 24; s.Children.Add(x); } Grid.SetRow(s, 1); return s; }
+        FrameworkElement BotoesZoom() { StackPanel s = new StackPanel(); s.Orientation = Orientation.Horizontal; s.HorizontalAlignment = HorizontalAlignment.Right; s.VerticalAlignment = VerticalAlignment.Bottom; Botao a = Ui.Mini("menos", "Diminuir (Ctrl e roda do mouse)", delegate { Crescer(-1); }), b = Ui.Mini("plus", "Aumentar (Ctrl e roda do mouse)", delegate { Crescer(1); }); foreach (Botao x in new[] { a, b }) { x.Width = 30; x.Height = 24; s.Children.Add(x); } Grid.SetRow(s, 2); return s; }
 
         // ---------- Fotos ----------
         static readonly HashSet<string> FOTOS = new HashSet<string> { ".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".ico", ".jxr" }; Action<KeyEventArgs> visor;

@@ -128,11 +128,18 @@ namespace BarraLateral
         [DataMember] public int ArqOrdem;
         [DataMember] public bool ArqInverso;
         [DataMember] public List<string> ArqFavoritos;
+        [DataMember] public int ArqGrupo;               // 0 sem grupos, 1 tipo, 2 data, 3 tamanho, 4 primeira letra
+        [DataMember] public bool ArqPainel, ArqCaixas;  // o painel de detalhes, e as caixas de selecao
+        [DataMember] public bool ArqLembrar;            // abre com as abas da ultima vez
+        [DataMember] public List<string> ArqAbas;
         [DataMember] public int BuscaTecla;             // 0 Ctrl+Espaco, 1 Alt+Espaco, 2 desligada
         [DataMember] public List<string> BuscaFora;     // programas que usam esse atalho para outra coisa
         [DataMember] public List<Num> Usos;             // quantas vezes cada item foi aberto pela busca
         [DataMember] public bool AltTab;
         [DataMember] public bool WinTab;
+        [DataMember] public List<Atalho> Atalhos;       // todos os atalhos de teclado; os tres campos de cima ficam para versoes antigas
+        [DataMember] public List<Vivo> Vivos;           // icones de outros programas postos na barra
+        [DataMember] public bool VivosPulo;             // o icone da um pulinho quando o programa o troca
         [DataMember] public bool CantosApps;
         [DataMember] public List<string> CantosFora;
         [DataMember] public bool CheiaPainel, CheiaBarra; // continuam aparecendo em tela cheia
@@ -147,6 +154,9 @@ namespace BarraLateral
         [DataMember] public bool BuscaCheia, BuscaSemBorda; // o atalho da busca vale em tela cheia, e em tela cheia sem borda
         [DataMember] public bool PapelConvive;          // sai da frente do Wallpaper Engine e parecidos
         [DataMember] public bool PapelAcorda;           // pede ao Wallpaper Engine para continuar quando a animacao nao volta
+        [DataMember] public bool PapelContinua;         // um quadro do papel animado fica no lugar do papel de parede do Windows
+        [DataMember] public string PapelAntes, PapelAntesAjuste; // a imagem que estava la, para devolver
+        [DataMember] public bool PapelBloqueio;         // e tambem na tela de bloqueio do Windows
         [DataMember] public int OpacConfig;             // opacidade so do programa de configuracoes
         [DataMember] public int OpacMenu;               // opacidade dos menus do botao direito
         [DataMember] public int MolduraLinhaTipo;       // 0 ao passar o mouse, 1 sempre acesa, 2 em degrade, 3 arco-iris
@@ -155,6 +165,8 @@ namespace BarraLateral
         [DataMember] public bool CurvaJanela, CurvaMax, CurvaCheia;
         [DataMember] public double BuscaX, BuscaY;      // lugar da busca, de 0 a 1 da tela; negativo: o de sempre
         [DataMember] public LoginConf Login;
+        [DataMember] public AvisoConf Avisos;           // as notificacoes no visual da barra
+        [DataMember] public bool WidgetsLivres;         // os widgets podem ficar por cima da barra
         [DataMember] public List<string> Ocultos;
         [DataMember] public List<Fixado> Fixados;
 
@@ -162,7 +174,7 @@ namespace BarraLateral
         [OnDeserializing] void Antes(StreamingContext c) { Padrao(); }
         void Padrao()
         {
-            Login = new LoginConf(); Duracao = 600; Animar = true; Cantos = true; Ocultos = new List<string>(); Fixados = new List<Fixado>();
+            Login = new LoginConf(); Avisos = new AvisoConf(); Duracao = 600; Animar = true; Cantos = true; Ocultos = new List<string>(); Fixados = new List<Fixado>();
             Destaque = -1; EstadoOriginal = -1; IniciarComWindows = true; Fundo = true; Relogio = true; RelogioTamanho = 100; RelogioAltura = 10; MosaicoVao = 10; MosaicoAnimar = true; MosaicoFora = new List<string>();
             Blocos = new List<string>(BLOCOS); BandejaOrdem = new List<string>(BANDEJA); Previas = true; TopoLigado = true; TopoPos = 50; TopoEspera = 160; OpacBarra = 100; OpacPaineis = 100; Opacos = new List<Opaco>();
             Numeros = new List<Num>(); CoresMinhas = new List<CorMinha>(); Botoes = new List<BotaoMeu>(); MinhaCurva = new[] { .2, .9, .2, 1.08 }; Moldura = true; MolduraLinha = MolduraBarra = true; AnimLupa = AnimCascata = AnimPulo = true; RelogioLado = 50; RelogioData = true; RelogioPeso = 800; RelogioOpac = 100; MenuDesk = true; Novidades = true; ArqExtensoes = SetaTudo = PapelConvive = PapelAcorda = ArqNovo = ArqExtrair = ArqZoom = ArqFotos = true; ArqPastaTema = true; ArqFavoritos = new List<string>();
@@ -171,13 +183,14 @@ namespace BarraLateral
         public static readonly string[] BLOCOS = { "menu", "areas", "novo", "espaco", "apps", "hora", "bandeja", "energia", "desktop" }, BANDEJA = { "esp", "mos", "vol", "mic", "ling", "rede", "bt", "bat", "config" };
         public void Conferir()
         {
-            if (Login == null) Login = new LoginConf(); if (Widgets == null) Widgets = new List<WidgetConf>(); Widgets.RemoveAll(delegate(WidgetConf w) { return w == null; }); if (Numeros == null) Numeros = new List<Num>(); if (CoresMinhas == null) CoresMinhas = new List<CorMinha>(); if (Botoes == null) Botoes = new List<BotaoMeu>(); if (ArqFavoritos == null) ArqFavoritos = new List<string>(); if (BuscaFora == null) BuscaFora = new List<string>(); if (Usos == null) Usos = new List<Num>(); if (CantosFora == null) CantosFora = new List<string>(); if (MinhaCurva == null || MinhaCurva.Length != 4) MinhaCurva = new[] { .2, .9, .2, 1.08 };
-            foreach (string b in Bandeja.Extras.Keys) if (BandejaOrdem != null && !BandejaOrdem.Contains(b)) { BandejaOrdem.Add(b); if (Ocultos != null && b != "config") Ocultos.Add(b); }
+            if (Avisos == null) Avisos = new AvisoConf(); Avisos.Conferir(); if (Login == null) Login = new LoginConf(); if (Widgets == null) Widgets = new List<WidgetConf>(); Widgets.RemoveAll(delegate(WidgetConf w) { return w == null; }); if (Numeros == null) Numeros = new List<Num>(); if (CoresMinhas == null) CoresMinhas = new List<CorMinha>(); if (Botoes == null) Botoes = new List<BotaoMeu>(); if (ArqFavoritos == null) ArqFavoritos = new List<string>(); if (BuscaFora == null) BuscaFora = new List<string>(); if (Usos == null) Usos = new List<Num>(); if (CantosFora == null) CantosFora = new List<string>(); if (MinhaCurva == null || MinhaCurva.Length != 4) MinhaCurva = new[] { .2, .9, .2, 1.08 };
+            foreach (string b in Bandeja.Extras.Keys) if (BandejaOrdem != null && !BandejaOrdem.Contains(b)) { BandejaOrdem.Add(b); if (Ocultos != null && b != "config" && !Ocultos.Contains(b)) Ocultos.Add(b); }
             foreach (BotaoMeu b in Botoes) if (BandejaOrdem != null && !BandejaOrdem.Contains("meu:" + b.Id)) BandejaOrdem.Add("meu:" + b.Id);
-            if (Ocultos == null) Ocultos = new List<string>(); if (Fixados == null) Fixados = new List<Fixado>(); if (MosaicoFora == null) MosaicoFora = new List<string>(); if (Opacos == null) Opacos = new List<Opaco>();
+            if (Ocultos == null) Ocultos = new List<string>(); Ocultos = new List<string>(new HashSet<string>(Ocultos)); if (Fixados == null) Fixados = new List<Fixado>(); if (MosaicoFora == null) MosaicoFora = new List<string>(); if (Opacos == null) Opacos = new List<Opaco>();
             if (Blocos == null || Blocos.Count == 0) Blocos = new List<string>(BLOCOS); if (BandejaOrdem == null) BandejaOrdem = new List<string>(BANDEJA); foreach (string b in BANDEJA) if (!BandejaOrdem.Contains(b)) BandejaOrdem.Add(b);
             if (Ocultos.Remove("hora")) Blocos.Remove("hora"); // na versao 3 a hora se escondia por outra lista
             if (Lado < 0 || Lado > 3) { Lado = Direita ? 2 : 0; if (TopoBorda == 2 && !Direita) TopoBorda = 3; } Direita = Lado == 2; // vindo da versao 9, tudo fica no mesmo lugar
+            Atalhos = BarraLateral.Atalhos.Conferir(Atalhos, this); if (Vivos == null) Vivos = new List<Vivo>(); Vivos.RemoveAll(delegate(Vivo v) { return v == null || string.IsNullOrEmpty(v.Chave); }); BandejaOrdem.RemoveAll(delegate(string b) { return b != null && b.StartsWith("app:") && !Vivos.Exists(delegate(Vivo v) { return "app:" + v.Chave == b; }); }); foreach (Vivo v in Vivos) if (!BandejaOrdem.Contains("app:" + v.Chave)) BandejaOrdem.Add("app:" + v.Chave);
             Duracao = Math.Max(150, Math.Min(1500, Duracao)); OpacBarra = Math.Max(30, Math.Min(100, OpacBarra)); OpacPaineis = Math.Max(30, Math.Min(100, OpacPaineis)); OpacConfig = OpacConfig == 0 ? OpacPaineis : Math.Max(30, Math.Min(100, OpacConfig)); OpacMenu = OpacMenu == 0 ? Math.Max(80, OpacPaineis) : Math.Max(30, Math.Min(100, OpacMenu)); // ate a 11.4 as duas eram uma so
         }
 
