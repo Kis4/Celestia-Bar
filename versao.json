@@ -1,24 +1,12 @@
 {
- "versao": "11.6",
- "marca": "1c11095818f9734fe625b4b92bb32a5f026ecbe8",
- "data": "28/12/2026 às 21:23",
- "novidades": "Notificações do Windows no visual da barra, página de atalhos do seu jeito, ícones que mudam na hora, ícones que você arrasta para a barra e um explorador bem mais completo. O Wallpaper Engine também pode aparecer ao ligar e desligar o PC. Suas configurações continuam iguais.",
+ "versao": "11.7",
+ "marca": "b6b9d3f1f3632597835eaadf81e0f765cf9bb80d",
+ "data": "29/12/2026 às 14:54",
+ "novidades": "Demonstração com visuais para escolher, barra e bordas que voltam sempre ao sair da tela cheia, menos memória e uma revisão completa de segurança e estabilidade. Suas configurações continuam iguais.",
  "arquivos": [
   {
    "caminho": "CelestiaBar.exe.config",
    "sha256": "004ed70a9857f8cce862d9d38e5a25e901fbfdfdf53753ce193eaa3bac2aaae2"
-  },
-  {
-   "caminho": "Configuracoes.bat",
-   "sha256": "82d19166f7d862496ae1707cda58640fc8c41d0e98801640f5e77ad8e001e109"
-  },
-  {
-   "caminho": "Encerrar.bat",
-   "sha256": "748eb6502c6dad8b3561c3d318d2a73313521d6386902954a1bb4181689b6771"
-  },
-  {
-   "caminho": "Instalar.bat",
-   "sha256": "acf4f8ab2005560830487be64b58ccc6bcb976c27b7ce079d62dc88cf16611af"
   },
   {
    "caminho": "LICENSE",
@@ -26,11 +14,11 @@
   },
   {
    "caminho": "README.md",
-   "sha256": "ba7dee5104f6c9984ddea9cf93d1726b8c5d0e781cf7ab6b54480076a9799645"
+   "sha256": "bd380cb09610bdd85beb46987758dee4dbee98e66ce663fb9d3675ed144155b6"
   },
   {
    "caminho": "codigo/Ajustes.cs",
-   "sha256": "b432ba7e4a467c822da880fb294396542b135d0b63b895985349ad242fbeebf5"
+   "sha256": "7ba3825317611bcbd1b213b986ddcd01a16a2ff9618bbc3b450d70033e88e05c"
   },
   {
    "caminho": "codigo/AlternarJanelas.cs",
@@ -54,27 +42,31 @@
   },
   {
    "caminho": "codigo/Atualizacao.cs",
-   "sha256": "534a7e2735e6d25a100d4f89f2f2f1462b1ba067ee066ab1c0ab862343b54ebf"
+   "sha256": "f177be59423d8d099d9da5431a9373481d7b2c62ebf0cec091f32eb354fd185c"
   },
   {
    "caminho": "codigo/AtualizacaoOnline.cs",
-   "sha256": "054add572eedf6ae35abca39b621fb9a1f3918feec0aa474cd8f8f0d3ea2d99d"
+   "sha256": "7c037a007f48deb42d6819e7a56cb9d262f6f4b784390c949037042f5d0b53ed"
   },
   {
    "caminho": "codigo/Barra.cs",
-   "sha256": "110dbb76de50a4181b602569eeae71831afa614b7c1587ba01c3f7db2ec6bc2f"
+   "sha256": "fbf6d9bac8a8f92ecfda1de1a783fadd4195484020d195f9706a971dc9693753"
   },
   {
    "caminho": "codigo/BarraDoWindows.cs",
-   "sha256": "6764ac2ced0be9da46c4dc8435fcfffa2eb6e319c8da7659c54feab5befd8cb1"
+   "sha256": "cb3d078794cf89fb1cf189640127c74fca190a653330707d900f70ee169d3d45"
+  },
+  {
+   "caminho": "codigo/BoasVindas.cs",
+   "sha256": "b969c45e6acb791865e1299080a58c615fdde6ea53abaaedf45769ffb001e075"
   },
   {
    "caminho": "codigo/BordasDaTela.cs",
-   "sha256": "db904b161fa280ebb65bb78ac1612654dbef14ea988bf92e5425c3d89c267a8f"
+   "sha256": "60b56304f0d306b4a5305b01babaae6bb3fbfe1197ece66c67782ea3ceb1c493"
   },
   {
    "caminho": "codigo/Busca.cs",
-   "sha256": "a63ddaa51222181c253cd0a58483b31403ce93dca4c7420c4cd6f1ee18dc88e2"
+   "sha256": "fae709bb618709a225b31a598e9debb5583e1fc3de2472d43d23e2f84d567493"
   },
   {
    "caminho": "codigo/CantosDasJanelas.cs",
@@ -82,7 +74,7 @@
   },
   {
    "caminho": "codigo/Configuracoes.cs",
-   "sha256": "976dafe07207cb5acd83257202f1fdf99cb7997c840ac3d99edfb79574c964bf"
+   "sha256": "1d7f62947c038c20ef9398a705e8aa91ecdc2a6bb07db7cb2d7cf6905caf1901"
   },
   {
    "caminho": "codigo/ConfiguracoesAtalhos.cs",
@@ -90,11 +82,11 @@
   },
   {
    "caminho": "codigo/ConfiguracoesLogin.cs",
-   "sha256": "331754e4a2cf00847e4633fe0792e7fc03a2f9401ed7056bc7f0d232b9806f91"
+   "sha256": "d13d810c4408ce48eeabbafa276579bdb833cc0c4433a04c4eb7973e55eeef22"
   },
   {
    "caminho": "codigo/ConfiguracoesPaginas.cs",
-   "sha256": "bd5e58716f48ec468cc09a26daa6a8d22360a258d09e884bef8ee600ec6cb9dc"
+   "sha256": "d8f6485f1aa0b5144fbfc8277608a3052e71659bbbfe84147d7af2b6da870ea7"
   },
   {
    "caminho": "codigo/ConfiguracoesPesquisa.cs",
@@ -110,15 +102,15 @@
   },
   {
    "caminho": "codigo/DadosDoPainel.cs",
-   "sha256": "57cdb5471fa624cf3a50b5adcf38e7096ab7aa12cc9ec4a276b71bc0a3b659ad"
+   "sha256": "f0b453b50d3e3b806739a3deeebd60bb50af3e0fdeccdddb491cdc52ba62bfad"
   },
   {
    "caminho": "codigo/Desempenho.cs",
-   "sha256": "70be40e26f311b697962d412669a495c15c6edf0b5e22fdd5f05340fdfe237a2"
+   "sha256": "5e372453050a765d9c41c87eb91a9a2e5ec47fdb90b4bc3e75e126a77270897c"
   },
   {
    "caminho": "codigo/DeteccaoDeMusica.cs",
-   "sha256": "c425e7d3cfb4ce61825d055eb1b0eceb72b5985090c2bf078a671004bda43c47"
+   "sha256": "cd025126fd58110010cdfe4d9d341392e5353510bcf67a90f512b871e9b8fb2a"
   },
   {
    "caminho": "codigo/EventosDoSistema.cs",
@@ -126,19 +118,23 @@
   },
   {
    "caminho": "codigo/Explorador.cs",
-   "sha256": "c479516444528132dcf9574898148965b8c10ccbc5d60ab967994187716f3e62"
+   "sha256": "6f6dec20ad51538c17a4c5befd642cc08e836ea5dca32d35e067d57b9a60fa52"
   },
   {
    "caminho": "codigo/ExploradorMais.cs",
-   "sha256": "4c02c3b4bd9d55328a6e6b5893348f20f09ebf32bcb0654d880441105bff09b1"
+   "sha256": "94ebf9116ce0d5c832a9a3a34d40cde7a54529094ff2c79d5b7ecef51fb9bfdb"
   },
   {
    "caminho": "codigo/ExploradorRecursos.cs",
-   "sha256": "7528f504acd8f20db0268fd932c6af233a39128957ce8bafb7f902865d806949"
+   "sha256": "31a8fb332961d85b12ef809c820b38bcd146b183a12a61b4ea125b3a3a291eef"
   },
   {
    "caminho": "codigo/ExploradorWindows.cs",
    "sha256": "02a091c53e80b79bff530fe52cc1345dff74a807bc5cdb2c5a0096adc372991d"
+  },
+  {
+   "caminho": "codigo/Ferramentas.cs",
+   "sha256": "d245dca2ea258470803bea335a65dd1a370d143c2294aeb1a9d88d3901b5dd18"
   },
   {
    "caminho": "codigo/InicioDaSessao.cs",
@@ -146,11 +142,11 @@
   },
   {
    "caminho": "codigo/IntegracaoWindows.cs",
-   "sha256": "5f66c90a44a462d5f5701475ac81023a678eadc2ce379a60e34cbc3fd7ce0e29"
+   "sha256": "e1e31a2cfe1d90eb27d58543a6849a76e42f6a7a4c42cb74445574bc9c9bfe12"
   },
   {
    "caminho": "codigo/Janelas.cs",
-   "sha256": "2c276d23a63a47420d6246090c2c17f47d4ecfa8cf463b0337317ea08819ff89"
+   "sha256": "f9847fa5ae12a2794184fd6da4d31b567ba6cbf6902670aefaf511b9aa51e7ee"
   },
   {
    "caminho": "codigo/MarcasDoMenu.cs",
@@ -158,7 +154,7 @@
   },
   {
    "caminho": "codigo/Mascote.cs",
-   "sha256": "1b8fdda6bfc05f73aa9f73ce6b13b654330668619fc132c5f7c9ae7d018756c4"
+   "sha256": "7409ee3eb84582df3a825f82930e233cad43db9a37657087d01e2c41be7865c1"
   },
   {
    "caminho": "codigo/Mascotes.cs",
@@ -166,7 +162,7 @@
   },
   {
    "caminho": "codigo/MenuDaAreaDeTrabalho.cs",
-   "sha256": "9387de58711b1e0f65958245c23903e77e5ab81f9a135c062dc92b2055c7e9ee"
+   "sha256": "9b5061836c2ebc90f54e0c199900ff35f5e47bc5aeb6e075b956d85b92704443"
   },
   {
    "caminho": "codigo/MotorDeAnimacao.cs",
@@ -174,11 +170,11 @@
   },
   {
    "caminho": "codigo/NotasDaVersao.cs",
-   "sha256": "c162fe74b5b0be02f29bbd68d7003fde4848452db3ae24135b5f3acf58549062"
+   "sha256": "3ccf9a14aaac7986772869da9fe107b1c4e875f5229c180cf83e6a5056d1fd76"
   },
   {
    "caminho": "codigo/Notificacoes.cs",
-   "sha256": "82b962474793fae1eb86cf0e96294ec01e88a7391f8301010dc00b1698685949"
+   "sha256": "ab4a282b5980f1e8d4588ca7a69538a2360b532d8dc654043c28b33b1886df89"
   },
   {
    "caminho": "codigo/NotificacoesVisual.cs",
@@ -186,7 +182,7 @@
   },
   {
    "caminho": "codigo/Organizacao.cs",
-   "sha256": "25dd11814ed173c10db1bb822e7a635c4f779c6c7305f2abfe579dd8028d4ece"
+   "sha256": "f26a16308756c0c921685d8d270ca97bfca93d2d5bb721cde890efdc2dd8978f"
   },
   {
    "caminho": "codigo/OuvidoMusical.cs",
@@ -194,23 +190,23 @@
   },
   {
    "caminho": "codigo/PaineisDaBarra.cs",
-   "sha256": "1546640f9cf9058acc4ab104316cf840571ca6d4744e0ab4f88d1b97ebae2c3d"
+   "sha256": "bb0b49e6ad7fedbbda5c38f0684e1142006d73a4bd2782acca04f1f059242a06"
   },
   {
    "caminho": "codigo/PainelDeRede.cs",
-   "sha256": "1c22b9304c8384d4a1f6cc7b30c27533de670bafbcd07f7d98ace5ff86289547"
+   "sha256": "18cc0a74fb3d9db46ac6ed7e6ca42ddbd27f4a151b2249701e24cfd1a661aeca"
   },
   {
    "caminho": "codigo/PainelRapido.cs",
-   "sha256": "20e4bc14377727d2e29d320f041a7b758c8701b340bc9237b5535e3b0cd0cfa1"
+   "sha256": "b7b986bb104a19b71fd5e205ffbc3ca80e04f0a7d8bc413936eca1840ea7d7d1"
   },
   {
    "caminho": "codigo/PapelAtras.cs",
-   "sha256": "99bcb807cfc4aeb357015064ad70bcfe079ec49e73937519fcc9d66bc29a30ac"
+   "sha256": "0e33598a1f282975c94af79fc3bea74992fb89428a3985c6348676a7f4950686"
   },
   {
    "caminho": "codigo/PapelContinuo.cs",
-   "sha256": "3e47ad5e3d455c7caf046e8f25b77cbdba2dd1f7dff9da012bafa1ad3ec0b195"
+   "sha256": "1f2f4d3b29e1a46c8d058e6eb49bd6aa2ac692dbb8e6aaec6bfc57754167b1c8"
   },
   {
    "caminho": "codigo/PapelDeParede.cs",
@@ -226,7 +222,7 @@
   },
   {
    "caminho": "codigo/Preferencias.cs",
-   "sha256": "87efe44e7b748bf5173649f69c2897cb41ac2107fc7a8e544e21d003a534f12f"
+   "sha256": "3b9a6524e438178933b43cfd5b4159e30c148627bf8204f8e19046724a5e6467"
   },
   {
    "caminho": "codigo/PreviasDeJanelas.cs",
@@ -242,11 +238,11 @@
   },
   {
    "caminho": "codigo/TeclasEArrasto.cs",
-   "sha256": "9bd73bb82f195b3a0396275adf5bc37836797aeb7c4ba107e3bb8f8d3ccbcd75"
+   "sha256": "7f9f5375cb8bd8fbe61bbc31bd36ef6601e44de58ddde49cb65f990b6611a29f"
   },
   {
    "caminho": "codigo/TelaDeLogin.cs",
-   "sha256": "5dbd4ae837c191cfd6a4b8af695a7dc1b0fd1f68855e9c22f6c5f9e5571f1252"
+   "sha256": "445f1d51cfa001f4ad086e7cb8c8f46628f2e9bc45a94532c30ee66f1a420ad0"
   },
   {
    "caminho": "codigo/TemaEControles.cs",
@@ -258,51 +254,23 @@
   },
   {
    "caminho": "codigo/Widgets.cs",
-   "sha256": "a22f0e451d441beb9b46df8f9bdf0c080023ca3163c94d282c04271624715408"
+   "sha256": "bc73cf0b1982649ad0dd6cddbaea1c9759cef71204283e64ec0fbd5f91989a23"
   },
   {
    "caminho": "codigo/WidgetsNovos.cs",
    "sha256": "97f8712ef538526016430b8cf4a1d35e0e4115e429e514600d361c8b36109044"
   },
   {
-   "caminho": "ferramentas/Barra do Windows/Esconder.bat",
-   "sha256": "0ca6670aa4e71a43245427c715b93d6ceb18c76905ac5ad1ee5d239c12f40378"
-  },
-  {
-   "caminho": "ferramentas/Barra do Windows/Remover.bat",
-   "sha256": "b01652478b1417a952d263f95473c27daa7e5adc297daa6335cde5fc5d884db1"
-  },
-  {
-   "caminho": "ferramentas/Barra do Windows/Restaurar.bat",
-   "sha256": "9bc5c5f275c2eef6c805334b936e5ed77a056405b58ddb031345389f063b4c32"
-  },
-  {
    "caminho": "ferramentas/Barra do Windows/inicio.ps1",
-   "sha256": "e42e04883e7613b3893e80775ff9ee6329e03f34c8fb0120d05b68cea8649d1f"
-  },
-  {
-   "caminho": "ferramentas/Otimizacao do PC/Desfazer.bat",
-   "sha256": "f0c4096b1a830d65674b67854777ead6d0cfe5ea9c8e99d01e5390c12b542854"
-  },
-  {
-   "caminho": "ferramentas/Otimizacao do PC/Otimizar.bat",
-   "sha256": "bbf241a6c4f61c1cf7db2b72c6b0af428735e4732326f1c8f010fdbe529b18ee"
+   "sha256": "38e890f8da16cb4a829388959e10d754db23f9d0ca9b2a8884c620d7ff9e9faa"
   },
   {
    "caminho": "ferramentas/Otimizacao do PC/otimizar.ps1",
-   "sha256": "902d9b40aa6f0d3bf84e9b21a9c89a69ebe2881039b8aaaf90b06c7da226287c"
-  },
-  {
-   "caminho": "ferramentas/Tela de login/Ativar ao ligar o PC.bat",
-   "sha256": "c74a4c175935388e7ee76f0a38a3abc29db97ea73b4eaafe1841791f79ee8151"
-  },
-  {
-   "caminho": "ferramentas/Tela de login/Desativar.bat",
-   "sha256": "45d9193646414607213538962febbea5fae32faaf82710d3a2cdbfa059d51adb"
+   "sha256": "f4a6f4dce8338b5370c69440c3224c3e912f6f71256c9cb8e888d088da583ed2"
   },
   {
    "caminho": "ferramentas/Tela de login/login.ps1",
-   "sha256": "6b31546c73152749698cf061b2fe9b840fed154779e5766734cd06d725b90944"
+   "sha256": "d519181557e204b41188385fcffe5958d555f126648b88e8f305ba6f2c0e33a7"
   },
   {
    "caminho": "fontes/LICENCA-Rubik.txt",
@@ -325,36 +293,28 @@
    "sha256": "e243abdc407e714844b2fc85f0ce1348c8642fe9be99075630a0e51bad2318d3"
   },
   {
-   "caminho": "imagens/atalhos.jpg",
-   "sha256": "784a6bfbd86d1e7d0b80940da405fc48b843f89922eeb5a8de88ac495fb395c4"
+   "caminho": "recursos/boasvindas/busca.png",
+   "sha256": "4a825b8c8fcc24bb759bfcefdab321167fdbedfc88b3dfb0649be2d9e6dcb452"
   },
   {
-   "caminho": "imagens/barra.jpg",
-   "sha256": "ddb06d9bb4c4851c742a9e345bdb3218fdb7a2fe873835e19667e69b5b971104"
+   "caminho": "recursos/boasvindas/config.png",
+   "sha256": "df971c2068bdabfa2136df6c27cea677afeaa25314bc2f17e5f8f5971b9ad121"
   },
   {
-   "caminho": "imagens/configuracoes.jpg",
-   "sha256": "27a268a902791bffa856f0537cf0e76f371b594e0d64a1e458988ec586ff7f58"
+   "caminho": "recursos/boasvindas/direito.png",
+   "sha256": "860a5602fe242bfda12dd0a21c25d18760e5105963364e520fc63b4bbdb6110e"
   },
   {
-   "caminho": "imagens/icones.jpg",
-   "sha256": "745f59168cf5ea5a136627d3b15903b3bcd5283e44f20f22b083d508efc1a034"
+   "caminho": "recursos/boasvindas/menu.png",
+   "sha256": "d827b760ad4899ff1ef29fa817c82fb885d778ac1bdecce55fdeb8d69acbf245"
   },
   {
-   "caminho": "imagens/login.jpg",
-   "sha256": "2cf522845eb9e341659f55053c17333de5a5d40365044fad06f2494e64a2f722"
+   "caminho": "recursos/boasvindas/mesa.jpg",
+   "sha256": "ae99ae8a9c30296f67bee376470b0f0e3518ed6dde74ab6ca3fa5ee467db1128"
   },
   {
-   "caminho": "imagens/mascotes.jpg",
-   "sha256": "924dcdb6765404f7d9e6bace173e6e786e6211fda624b940032ce212c911bd3f"
-  },
-  {
-   "caminho": "imagens/notificacoes.jpg",
-   "sha256": "05d55d3a9418cb6b27252c71390a8e3c1eea1205fd12ce78b1bc4e6b8fbe00fc"
-  },
-  {
-   "caminho": "imagens/widgets.jpg",
-   "sha256": "aa73b0a4e3a6863b019b050920b96bd4e0cde3712d5a138f25278b6e5e6ed3ca"
+   "caminho": "recursos/boasvindas/topo.png",
+   "sha256": "caabe27997a95c9880b5b2384e592b993982fb5e030baa3f007e997ba0ec946e"
   },
   {
    "caminho": "recursos/icone.ico",
