@@ -1,40 +1,55 @@
 <div align="center">
 
-<img src="imagens/capa.jpg" alt="Celestia Bar: uma área de trabalho com a barra, relógio, clima, música e calendário" width="100%">
+<img src="imagens/capa.jpg" alt="Celestia Bar: uma área de trabalho com a barra nova no lugar da barra do Windows" width="100%">
 
-<br><br>
+<h1>Celestia Bar</h1>
 
-**[⬇️ Baixar](https://github.com/Kis4/Celestia-Bar/releases/latest)** · [Recursos](#recursos) · [Instalar](#instalar) · [Atalhos](#atalhos) · [Se algo der errado](#se-algo-der-errado) · [Privacidade](#privacidade)
+Uma barra de tarefas nova, grátis e de código aberto para o Windows 10 e 11.
+
+[![Versão](https://img.shields.io/github/v/release/Kis4/Celestia-Bar?style=flat-square&label=vers%C3%A3o&color=8b7cf6)](https://github.com/Kis4/Celestia-Bar/releases/latest) ![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20e%2011-8b7cf6?style=flat-square) [![Licença GPL 3](https://img.shields.io/badge/licen%C3%A7a-GPL%203-8b7cf6?style=flat-square)](LICENSE)
+
+**[Baixar o instalador](https://github.com/Kis4/Celestia-Bar/releases/latest/download/CelestiaBar-Instalador.exe)**
+
+[Recursos](#recursos) · [Temas](#temas) · [Instalar](#instalar) · [Atalhos](#atalhos) · [Se algo der errado](#se-algo-der-errado) · [Privacidade](#privacidade)
 
 </div>
 
-A Celestia Bar é uma barra nova para o Windows 10 e 11. Ela fica no lugar da barra de tarefas e vem com painel rápido, busca, widgets, temas e um explorador de arquivos. É grátis, o código está todo aqui e ela não altera nenhum arquivo do Windows.
+A Celestia Bar fica no lugar da barra de tarefas e muda o visual do Windows inteiro, sem alterar nenhum arquivo do sistema. Nos nossos testes, ela usa menos de 150 MB de memória. Também funciona junto com o Wallpaper Engine.
 
 ## Recursos
 
-- **Painel rápido:** calendário, clima, música, notícias e o uso do PC, no alto da tela.
-- **Busca:** programas, arquivos, contas e a web com `Ctrl` + `Espaço`.
-- **Temas:** 49 prontos, ou as cores do seu papel de parede. Claro ou escuro.
-- **Bordas:** a moldura da tela acompanha o mouse, muda de cor e tem 11 estilos.
-- **Widgets:** 20 para a área de trabalho, como relógio, música, tarefas e fase da lua.
-- **Notificações:** os avisos do Windows no visual da barra, com 18 temas e som próprio.
-- **Atalhos:** troque as teclas ou crie os seus.
-- **Wallpaper Engine:** funciona junto, inclusive na tela de login.
-- **Leve:** nos nossos testes, usa menos de 150 MB de memória.
+<table>
+<tr>
+<td width="50%"><img src="imagens/recurso-painel.jpg" alt="O painel rápido aberto, com clima, calendário, uso do PC e música" width="100%"></td>
+<td width="50%" valign="middle"><h3>Painel rápido</h3><p>Encoste o mouse no alto da tela, deslize até o meio e ele desce.</p><p>Calendário, clima, música, notícias e o uso do PC ficam em um só lugar, separados por abas.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="middle"><h3>Widgets</h3><p>São 20 para a área de trabalho, como relógio, clima, tarefas, música e fase da lua.</p><p>Arraste cada um para onde quiser e escolha o tamanho e a transparência.</p></td>
+<td width="50%"><img src="imagens/recurso-widgets.jpg" alt="Área de trabalho com widgets de clima, relógio, calendário, música e uso do PC" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="imagens/recurso-musica.jpg" alt="Widget com a música que está tocando e um gato de fones de ouvido dançando" width="100%"></td>
+<td width="50%" valign="middle"><h3>Música com mascotes</h3><p>A capa e o nome da música aparecem no painel e nos widgets, com os botões de pausar e pular.</p><p>Quando a música começa, um dos 11 mascotes dança junto.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="middle"><h3>Notificações</h3><p>Os avisos do Windows podem aparecer no visual da barra, com 18 temas e som próprio.</p><p>Você liga em <b>Configurações → Notificações</b>.</p></td>
+<td width="50%"><img src="imagens/recurso-notificacoes.jpg" alt="Duas notificações no visual da barra" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="imagens/recurso-explorador.jpg" alt="O explorador de arquivos com uma foto selecionada e o painel de detalhes" width="100%"></td>
+<td width="50%" valign="middle"><h3>Explorador de arquivos</h3><p>Tem abas, painel de detalhes, visualizador de fotos e abre arquivos compactados.</p><p>Ele é opcional. Para usar no lugar do original, ligue em <b>Configurações → Explorador</b>.</p></td>
+</tr>
+<tr>
+<td width="50%" valign="middle"><h3>Tudo se ajusta</h3><p>Cores, ícones, bordas, animações, atalhos e posição da barra mudam com um clique.</p><p>Não precisa editar nenhum arquivo, e a pesquisa do programa acha qualquer opção.</p></td>
+<td width="50%"><img src="imagens/recurso-configuracoes.jpg" alt="O programa de configurações na página da barra" width="100%"></td>
+</tr>
+</table>
 
-![O painel rápido aberto sobre um fundo abstrato roxo e rosa](imagens/painel.jpg)
+## Temas
 
-<div align="center"><img src="imagens/painel.gif" alt="O mouse desliza no alto da tela e o painel rápido desce" width="720"></div>
+São 49 temas prontos, claros e escuros, ou as cores tiradas do seu papel de parede. A barra pode ficar em qualquer lado da tela, solta, curta ou transparente, e as bordas têm 11 estilos que acompanham o mouse.
 
-![Seis áreas de trabalho com temas, bordas e posições da barra diferentes](imagens/temas.jpg)
-
-![O programa de configurações](imagens/configuracoes.jpg)
-
-![O explorador de arquivos, com abas e painel de detalhes](imagens/explorador.jpg)
-
-![Os 11 mascotes que dançam quando toca música](imagens/mascotes.jpg)
-
-![Mais seis áreas de trabalho, com widgets, painel e notificações](imagens/temas-2.jpg)
+<img src="imagens/temas.jpg" alt="Seis áreas de trabalho com temas, bordas e posições da barra diferentes" width="100%">
 
 ## Instalar
 
@@ -55,6 +70,21 @@ A opção **Remover a barra antiga do Windows** já vem marcada. Ela só esconde
 
 ## Atalhos
 
+Os quatro que você mais vai usar:
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="imagens/atalho-painel.gif" alt="Painel rápido: demonstração animada" width="100%"><br><b>Painel rápido</b><br>Deslize o mouse no alto da tela até o meio</td>
+<td width="50%" align="center"><img src="imagens/atalho-programas.gif" alt="Seus programas: demonstração animada" width="100%"><br><b>Seus programas</b><br>Tecla <kbd>Windows</kbd> ou o primeiro ícone da barra</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="imagens/atalho-busca.gif" alt="Busca: demonstração animada" width="100%"><br><b>Busca</b><br><kbd>Ctrl</kbd> + <kbd>Espaço</kbd></td>
+<td width="50%" align="center"><img src="imagens/atalho-configuracoes.gif" alt="Configurações: demonstração animada" width="100%"><br><b>Configurações</b><br>Botão direito na área de trabalho</td>
+</tr>
+</table>
+
+A lista completa:
+
 | Quero | Como faz |
 |---|---|
 | Abrir as configurações | Botão direito na barra, ou na área de trabalho e em **Configurações da barra** |
@@ -69,22 +99,12 @@ A opção **Remover a barra antiga do Windows** já vem marcada. Ela só esconde
 
 As teclas podem ser trocadas em **Configurações → Atalhos**.
 
-<div align="center"><img src="imagens/configurar.gif" alt="Botão direito na área de trabalho abrindo o programa de configurações" width="720"></div>
+## Tela de login própria
 
-<div align="center"><img src="imagens/programas.gif" alt="Abrindo a lista de programas e a busca" width="720"></div>
-
-## Extras que vêm desligados
+É um extra opcional e vem desligado. Leia o aviso antes de ligar.
 
 <details>
-<summary><b>Explorador de arquivos no lugar do original</b></summary>
-<br>
-
-Abra **Configurações → Explorador** e ligue **Abrir no lugar do original**. Arquivo `.zip` abre direto. Para `.rar` e `.7z`, você precisa ter o WinRAR ou o 7-Zip. Se não gostar, é só desligar a mesma opção.
-
-</details>
-
-<details>
-<summary><b>Tela de login própria</b> (leia antes de ligar)</summary>
+<summary><b>Ver como é e como ligar</b></summary>
 <br>
 
 ![A tela de login](imagens/login.jpg)
@@ -108,6 +128,8 @@ Para voltar atrás, clique em **Voltar para a tela do Windows**, na mesma págin
 ## Se algo der errado
 
 **O Windows ou o antivírus reclamou.** O programa ainda é pouco conhecido e não tem assinatura digital. Confira se você baixou daqui. Se o seu antivírus bloquear mesmo assim, abra uma [Issue](https://github.com/Kis4/Celestia-Bar/issues) dizendo qual é, para eu mandar o arquivo para análise.
+
+**Um arquivo `.rar` ou `.7z` não abre no explorador.** Para esses dois, você precisa ter o WinRAR ou o 7-Zip. O `.zip` abre direto.
 
 **Quero a barra do Windows de volta.** Vá em **Configurações → Início → Barra do Windows** e desligue **Esconder a barra do Windows**.
 
