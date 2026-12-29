@@ -44,7 +44,7 @@ namespace BarraLateral
                 try { if (File.Exists(recado)) { Falha = File.ReadAllText(recado); Chegou = false; File.Delete(recado); } } catch (Exception) { } Verificar(); Nova.Ligar(Verificar); try
                 {
                     if (!Directory.Exists(codigo)) return; calma = new Timer(delegate { if (!Trabalhando) Verificar(); }); FileSystemEventHandler ev = delegate { calma.Change(1200, -1); };
-                    olho = new FileSystemWatcher(codigo, "*.cs"); olho.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size; olho.Changed += ev; olho.Created += ev; olho.Deleted += ev; olho.Renamed += delegate { calma.Change(1200, -1); }; olho.EnableRaisingEvents = true;
+                    olho = new FileSystemWatcher(codigo, "*.cs"); olho.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size; olho.Changed += ev; olho.Created += ev; olho.Deleted += ev; olho.Renamed += delegate { calma.Change(1200, -1); }; olho.Error += delegate { calma.Change(1200, -1); }; olho.EnableRaisingEvents = true;
                 }
                 catch (Exception e) { Registro.Erro("vigiar o codigo", e); }
             });

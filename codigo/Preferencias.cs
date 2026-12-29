@@ -181,8 +181,20 @@ namespace BarraLateral
             BuscaFora = new List<string>(); Protecao = Rapida = true; MusicaWeb = WidgetsLigados = SepAuto = true; Widgets = new List<WidgetConf>(); MinhaCor = "#7aa2ff"; Lado = -1; BarraFundo = BarraRotulo = true; TopoArrasto = RespeitaBarra = CurvaJanela = CurvaMax = true; BuscaX = BuscaY = -1; Usos = new List<Num>(); AltTab = WinTab = CantosApps = true; CantosFora = new List<string>();
         }
         public static readonly string[] BLOCOS = { "menu", "areas", "novo", "espaco", "apps", "hora", "bandeja", "energia", "desktop" }, BANDEJA = { "esp", "mos", "vol", "mic", "ling", "rede", "bt", "bat", "config" };
+        static int Entre(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
+        static bool Numero(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
+        // Um arquivo estragado ou mexido a mao nao pode impedir a barra de abrir
+        void Limpar()
+        {
+            foreach (List<string> l in new[] { MosaicoFora, Blocos, BandejaOrdem, ArqFavoritos, ArqAbas, BuscaFora, CantosFora, Ocultos }) if (l != null) l.RemoveAll(delegate(string s) { return string.IsNullOrEmpty(s); });
+            if (Fixados != null) Fixados.RemoveAll(delegate(Fixado f) { return f == null || !f.Separador && string.IsNullOrEmpty(f.Id); }); if (Botoes != null) Botoes.RemoveAll(delegate(BotaoMeu b) { return b == null || string.IsNullOrEmpty(b.Id); }); if (Opacos != null) Opacos.RemoveAll(delegate(Opaco o) { return o == null || string.IsNullOrEmpty(o.Chave); });
+            if (Numeros != null) Numeros.RemoveAll(delegate(Num n) { return n == null || n.K == null || !Numero(n.V); }); if (Usos != null) Usos.RemoveAll(delegate(Num n) { return n == null || n.K == null || !Numero(n.V); }); if (CoresMinhas != null) CoresMinhas.RemoveAll(delegate(CorMinha m) { return m == null || m.K == null; });
+            if (Widgets != null) foreach (WidgetConf w in Widgets) if (w != null) { if (!Numero(w.X)) w.X = .5; if (!Numero(w.Y)) w.Y = .5; } if (Array.Exists(MinhaCurva ?? new double[0], delegate(double v) { return !Numero(v); })) MinhaCurva = null; if (!Numero(BuscaX)) BuscaX = -1; if (!Numero(BuscaY)) BuscaY = -1; if (!Numero(CidadeLat) || !Numero(CidadeLon)) { CidadeLat = CidadeLon = 0; CidadeNome = null; }
+            RelogioTamanho = Entre(RelogioTamanho, 20, 300); RelogioAltura = Entre(RelogioAltura, 0, 100); RelogioLado = Entre(RelogioLado, 0, 100); RelogioPeso = Entre(RelogioPeso, 100, 900); RelogioOpac = Entre(RelogioOpac, 5, 100); MosaicoVao = Entre(MosaicoVao, 0, 100); TopoPos = Entre(TopoPos, 0, 100); TopoEspera = Entre(TopoEspera, 30, 5000); TopoBorda = Entre(TopoBorda, 0, 3);
+        }
         public void Conferir()
         {
+            Limpar();
             if (Avisos == null) Avisos = new AvisoConf(); Avisos.Conferir(); if (Login == null) Login = new LoginConf(); if (Widgets == null) Widgets = new List<WidgetConf>(); Widgets.RemoveAll(delegate(WidgetConf w) { return w == null; }); if (Numeros == null) Numeros = new List<Num>(); if (CoresMinhas == null) CoresMinhas = new List<CorMinha>(); if (Botoes == null) Botoes = new List<BotaoMeu>(); if (ArqFavoritos == null) ArqFavoritos = new List<string>(); if (BuscaFora == null) BuscaFora = new List<string>(); if (Usos == null) Usos = new List<Num>(); if (CantosFora == null) CantosFora = new List<string>(); if (MinhaCurva == null || MinhaCurva.Length != 4) MinhaCurva = new[] { .2, .9, .2, 1.08 };
             foreach (string b in Bandeja.Extras.Keys) if (BandejaOrdem != null && !BandejaOrdem.Contains(b)) { BandejaOrdem.Add(b); if (Ocultos != null && b != "config" && !Ocultos.Contains(b)) Ocultos.Add(b); }
             foreach (BotaoMeu b in Botoes) if (BandejaOrdem != null && !BandejaOrdem.Contains("meu:" + b.Id)) BandejaOrdem.Add("meu:" + b.Id);
@@ -221,7 +233,10 @@ namespace BarraLateral
         {
             try
             {
-                byte[] b; using (MemoryStream m = new MemoryStream()) { new DataContractJsonSerializer(typeof(Config)).WriteObject(m, this); b = m.ToArray(); } if (!emFila) { Gravar(b); return; }
+                byte[] b = null;
+                // outra parte do programa pode mexer numa lista bem na hora de gravar; antes disso a mudanca se perdia
+                for (int i = 0; b == null; i++) try { using (MemoryStream m = new MemoryStream()) { new DataContractJsonSerializer(typeof(Config)).WriteObject(m, this); b = m.ToArray(); } } catch (InvalidOperationException) { if (i >= 9) { if (emFila) System.Threading.ThreadPool.QueueUserWorkItem(delegate { System.Threading.Thread.Sleep(400); if (emFila) Salvar(); }); return; } System.Threading.Thread.Sleep(3); }
+                if (!emFila) { Gravar(b); return; }
                 lock (trava) { falta = b; if (gravando) return; gravando = true; }
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { while (true) { byte[] g; lock (trava) { g = falta; falta = null; if (g == null) { gravando = false; return; } } Gravar(g); } });
             }

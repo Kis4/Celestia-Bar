@@ -87,6 +87,7 @@ namespace BarraLateral
             string antes = Sistema.PapelCru(); if (!Nosso(antes)) { Tema.C.PapelAntes = antes; Tema.C.PapelAntesAjuste = Sistema.AjustePapel(); Tema.C.Salvar(); Registro.Nota("papel.txt", "o quadro da animacao ficou no lugar de: " + antes); }
             trocou = DateTime.Now; Sistema.PorPapel(arq, TelaLogin.Monitores().Count > 1 ? "22/0" : "10/0", avisa);
         }
+        public static void Tirar() { Tema.C.PapelContinua = false; if (Nosso(Sistema.PapelCru())) Devolver(); }
         static void Devolver() { Config c = Tema.C; semEle = 0; if (!Nosso(Sistema.PapelCru())) return; string p = c.PapelAntes ?? ""; if (p != "" && !File.Exists(p)) { Registro.Nota("papel.txt", "a imagem de antes nao existe mais: " + p); return; } Sistema.PorPapel(p, c.PapelAntesAjuste ?? "10/0", true); Registro.Nota("papel.txt", "a imagem de antes voltou: " + p); }
 
         // ---------- Tela de bloqueio do Windows ----------

@@ -254,6 +254,13 @@ namespace BarraLateral
         // PIN da barra: fica fora do config.json (que pode ser copiado para outros PCs) e so como resumo, nunca o numero
         static string Arq { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BarraLateral", "pin.dat"); } }
         const int VOLTAS = 60000;
+        // As tentativas erradas ficam guardadas: fechar e abrir a tela de novo nao zera a espera
+        static string Erradas { get { return Path.Combine(Path.GetDirectoryName(Arq), "tentativas.dat"); } }
+        public static void Errou(int n, DateTime ate) { try { if (n == 0) { File.Delete(Erradas); return; } Directory.CreateDirectory(Path.GetDirectoryName(Arq)); File.WriteAllText(Erradas, n + "|" + ate.ToUniversalTime().Ticks); } catch (Exception) { } }
+        public static int Errados(out DateTime ate)
+        {
+            ate = DateTime.MinValue; try { if (!File.Exists(Erradas)) return 0; string[] t = File.ReadAllText(Erradas).Split('|'); int n = int.Parse(t[0]); if (DateTime.UtcNow - File.GetLastWriteTimeUtc(Erradas) > TimeSpan.FromHours(12)) return 0; DateTime q = new DateTime(long.Parse(t[1]), DateTimeKind.Utc).ToLocalTime(); if (q > DateTime.Now) { ate = q; if (ate > DateTime.Now.AddSeconds(300)) ate = DateTime.Now.AddSeconds(300); } return Math.Max(0, Math.Min(1000, n)); } catch (Exception) { return 0; }
+        }
         public static bool TemPin { get { try { return File.Exists(Arq) && File.ReadAllText(Arq).Split('|').Length == 4; } catch (Exception) { return false; } } }
         static byte[] Resumo(SecureString s, byte[] sal, int voltas)
         {
@@ -386,7 +393,7 @@ namespace BarraLateral
         {
             if (deVerdade)
             {
-                Entrada.NaTela(); Sentinela(true); Teclado.Prender(true); if (aberto == null) aberto = new EventWaitHandle(false, EventResetMode.ManualReset, ABERTO); aberto.Reset(); if (modo != 3) { int eu = Process.GetCurrentProcess().Id; ThreadPool.QueueUserWorkItem(delegate { try { ProcessStartInfo i = new ProcessStartInfo(Sistema.Programa, "/vigialogin " + eu); i.UseShellExecute = false; i.CreateNoWindow = true; using (Process.Start(i)) { } } catch (Exception e) { Registro.Erro("guarda do login", e); } }); }
+                DateTime falta; erros = Chaveiro.Errados(out falta); if (falta > DateTime.Now) espera = falta; Entrada.NaTela(); Sentinela(true); Teclado.Prender(true); if (aberto == null) aberto = new EventWaitHandle(false, EventResetMode.ManualReset, ABERTO); aberto.Reset(); if (modo != 3) { int eu = Process.GetCurrentProcess().Id; ThreadPool.QueueUserWorkItem(delegate { try { ProcessStartInfo i = new ProcessStartInfo(Sistema.Programa, "/vigialogin " + eu); i.UseShellExecute = false; i.CreateNoWindow = true; using (Process.Start(i)) { } } catch (Exception e) { Registro.Erro("guarda do login", e); } }); }
                 try { avisado = WTSRegisterSessionNotification(h, 0); } catch (Exception) { } HwndSource.FromHwnd(h).AddHook(Ouvir); guarda = new DispatcherTimer(DispatcherPriority.Input); guarda.Interval = TimeSpan.FromMilliseconds(250); guarda.Tick += delegate { Vigiar(); }; guarda.Start(); Anotar("aberta, modo " + modo + (camada ? "" : ", sem esmaecer") + ", " + (Entrada.TemMesa ? "" : "antes da area de trabalho, ") + (int)(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds + " ms depois de a barra iniciar");
             }
             if (Tema.C.Login.ImagemTipo == 3) vivo = new PapelVivo(Dispatcher, delegate(BitmapSource a, BitmapSource b) { foreach (CenaLogin c in cenas) c.AoVivo(a, b); });
@@ -450,9 +457,9 @@ namespace BarraLateral
         }
         void Resposta(int r, bool vazia)
         {
-            conferindo = false; if (liberada) return; cena.Limpar(); if (r == 0) { if (!deVerdade) { cena.Ocupada(false); cena.Dizer(modo == 1 ? "PIN certo" : "Senha certa", false); DispatcherTimer t = new DispatcherTimer(); t.Interval = TimeSpan.FromMilliseconds(700); t.Tick += delegate { t.Stop(); Soltar(null); }; t.Start(); } else Soltar("senha certa"); return; }
-            cena.Ocupada(false); cena.Tremer(); if (vazia) { cena.Dizer("Digite a senha", false); return; } erros++; if (deVerdade) Anotar("tentativa " + erros + " recusada, motivo " + r);
-            if (r == 1 && erros >= 5) { espera = DateTime.Now.AddSeconds(Math.Min(300, 30 * (erros - 4))); Contar(); } else cena.Dizer(r == 1 ? (modo == 1 ? "PIN errado" : "Senha errada") : r == 2 ? "Conta com restrição. Entre pelo Windows" : "Não deu para conferir. Entre pelo Windows", true);
+            conferindo = false; if (liberada) return; cena.Limpar(); if (r == 0) { if (deVerdade) Chaveiro.Errou(0, DateTime.MinValue); if (!deVerdade) { cena.Ocupada(false); cena.Dizer(modo == 1 ? "PIN certo" : "Senha certa", false); DispatcherTimer t = new DispatcherTimer(); t.Interval = TimeSpan.FromMilliseconds(700); t.Tick += delegate { t.Stop(); Soltar(null); }; t.Start(); } else Soltar("senha certa"); return; }
+            cena.Ocupada(false); cena.Tremer(); if (vazia) { cena.Dizer("Digite a senha", false); return; } erros++; if (deVerdade) { Chaveiro.Errou(erros, DateTime.Now); Anotar("tentativa " + erros + " recusada, motivo " + r); }
+            if (r == 1 && erros >= 5) { espera = DateTime.Now.AddSeconds(Math.Min(300, 30 * (erros - 4))); if (deVerdade) Chaveiro.Errou(erros, espera); Contar(); } else cena.Dizer(r == 1 ? (modo == 1 ? "PIN errado" : "Senha errada") : r == 2 ? "Conta com restrição. Entre pelo Windows" : "Não deu para conferir. Entre pelo Windows", true);
         }
         void Energia(string q)
         {

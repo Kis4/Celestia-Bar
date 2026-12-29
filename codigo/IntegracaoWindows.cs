@@ -330,16 +330,16 @@ namespace BarraLateral
             {
                 ProcessStartInfo p;
                 if (arquivo) { p = new ProcessStartInfo(id); p.WorkingDirectory = Path.GetDirectoryName(id); }
-                else p = new ProcessStartInfo("explorer.exe", "\"shell:AppsFolder\\" + id + "\"");
+                else p = new ProcessStartInfo(Sistema.Do("explorer.exe"), "\"shell:AppsFolder\\" + id + "\"");
                 p.UseShellExecute = true;
-                Process.Start(p);
+                using (Process.Start(p)) { }
             }
             catch (Exception e) { Registro.Erro("abrir " + id, e); }
         }
         // Abrir um programa pode demorar segundos com o PC cheio; a barra nao espera
         public static void Fora(Action a) { Thread t = new Thread(delegate() { try { a(); } catch (Exception e) { Registro.Erro("abrir", e); } }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); }
         public static void Uri(string u) { Fora(delegate { UriJa(u); }); }
-        static void UriJa(string u) { try { ProcessStartInfo p = new ProcessStartInfo(u); p.UseShellExecute = true; Process.Start(p); } catch (Exception e) { Registro.Erro(u, e); } }
+        static void UriJa(string u) { try { ProcessStartInfo p = new ProcessStartInfo(Sistema.Do(u)); p.UseShellExecute = true; using (Process.Start(p)) { } } catch (Exception e) { Registro.Erro(u, e); } }
     }
 
     public class Estado
@@ -422,7 +422,7 @@ namespace BarraLateral
             bool mudou = true, cheia = false, rede = true, mudo = false, micMudo = false; double vol = 0, x = 0; IAudioEndpointVolume som = null, mic = null; StringBuilder s = new StringBuilder(1024);
             string b = @"Software\Microsoft\Windows\CurrentVersion\Explorer\"; ChaveViva k1 = new ChaveViva(b + "VirtualDesktops"), k2 = new ChaveViva(b + "SessionInfo\\" + System.Diagnostics.Process.GetCurrentProcess().SessionId + "\\VirtualDesktops"); k1.Armar(); k2.Armar();
             WaitHandle[] esperas = { Eventos.Vigia, k1.Ev, k2.Ev };
-            Medidor.Fio("vigia"); Stopwatch cron = new Stopwatch();
+            Medidor.Fio("vigia"); Stopwatch cron = new Stopwatch(); int caidas = Janelas.Quedas;
             while (!parar)
             {
                 if (Eventos.Mexendo) { Medidor.Adiados++; while (Eventos.Mexendo && !parar) Thread.Sleep(120); }
@@ -431,7 +431,7 @@ namespace BarraLateral
                     cron.Restart(); Medidor.Leituras++; Estado e = new Estado(); int cur; List<Guid> ids = Areas.Ler(out cur); e.Areas = Math.Max(1, ids.Count); e.Atual = cur;
                     if (volta % 5 == 0) { string m = Sistema.Marca(); if (m != marca) { marca = m; Tema.Adiantar(); } rede = System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable(); }
                     e.Marca = marca; e.Rede = rede; BarraWindows.Manter();
-                    try { if (vd == null) vd = Janelas.Areas(); js = Janelas.Ler(vd, mudou); icones = Areas.Icones(js, ids); Midia.Abertas = js; e.Cheia = cheia = Cheia.Agora; Opacidade.Aplicar(js, cheia); Janelas.Respeitar(js); CantosApps.Novas(js); } catch (Exception) { vd = null; }
+                    try { if (caidas != Janelas.Quedas) { caidas = Janelas.Quedas; vd = null; mudou = true; } if (vd == null) vd = Janelas.Areas(); js = Janelas.Ler(vd, mudou); icones = Areas.Icones(js, ids); Midia.Abertas = js; e.Cheia = cheia = Cheia.Agora; Opacidade.Aplicar(js, cheia); Janelas.Respeitar(js); CantosApps.Novas(js); } catch (Exception) { vd = null; }
                     e.Icones = icones; e.Janelas = js;
                     bool renovar = volta % 15 == 0; e.TemSom = Som(ref som, renovar || som == null && volta % 5 == 0, 0, ref vol, ref mudo); e.Vol = vol; e.Mudo = mudo; e.TemMic = Som(ref mic, renovar, 1, ref x, ref micMudo); e.MicMudo = micMudo;
                     SYSTEM_POWER_STATUS p;
@@ -470,7 +470,7 @@ namespace BarraLateral
             {
                 lock (ja)
                 {
-                    if (!ja.Add(onde + (e == null ? "" : e.Message))) return;
+                    if (ja.Count > 300 || !ja.Add(onde + (e == null ? "" : e.Message))) return; string a = Path.Combine(Diario, "erros.txt"); FileInfo f = new FileInfo(a); if (f.Exists && f.Length > 400000) { File.Copy(a, a + ".antigo", true); f.Delete(); }
                     File.AppendAllText(Path.Combine(Diario, "erros.txt"), DateTime.Now + "  " + onde + "\r\n" + e + "\r\n\r\n");
                 }
             }

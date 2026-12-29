@@ -1,209 +1,140 @@
-# Celestia Bar
+<div align="center">
 
-A Celestia Bar é uma barra para usar no lugar da barra de tarefas do Windows 10 e 11. Ela vem com busca, painéis, widgets e um programa de configurações para você deixar tudo com a sua cara.
+<img src="imagens/capa.jpg" alt="Celestia Bar: uma área de trabalho com a barra, relógio, clima, música e calendário" width="100%">
 
-Ela é grátis e o código está todo aqui. Você baixa a pasta, abre um arquivo e o próprio Windows monta o programa no seu PC. Ela não altera nenhum arquivo do sistema.
+<br><br>
 
-![A barra na área de trabalho](imagens/barra.jpg)
+**[⬇️ Baixar](https://github.com/Kis4/Celestia-Bar/releases/latest)** · [Recursos](#recursos) · [Instalar](#instalar) · [Atalhos](#atalhos) · [Se algo der errado](#se-algo-der-errado) · [Privacidade](#privacidade)
 
-**Ir direto para:** [Instalar](#instalar) · [Usar no dia a dia](#usar-no-dia-a-dia) · [Esconder a barra do Windows](#esconder-a-barra-do-windows) · [Atualizar](#atualizar) · [Remover](#remover) · [Problemas comuns](#problemas-comuns)
+</div>
 
-## O que ela tem
+A Celestia Bar é uma barra nova para o Windows 10 e 11. Ela fica no lugar da barra de tarefas e vem com painel rápido, busca, widgets, temas e um explorador de arquivos. É grátis, o código está todo aqui e ela não altera nenhum arquivo do Windows.
 
-- Barra em qualquer lado da tela, com os ícones na ordem que você quiser.
-- Busca de programas, arquivos e contas com `Ctrl` + `Espaço`.
-- Prévia das janelas quando você passa o mouse no ícone.
-- 20 widgets para a área de trabalho, como relógio, clima, música, calendário, tarefas, notícias, relógio mundial e fase da lua.
-- As notificações do Windows no visual da barra, com 18 temas e alguns sons para escolher.
-- Atalhos de teclado que você muda e cria do seu jeito.
-- 11 mascotes que dançam quando toca música.
-- 57 ícones para o botão do menu, com marcas do Windows, do Linux e desenhos modernos.
-- Temas, cores, bordas e animações para mexer à vontade.
-- Dá para usar junto com o Wallpaper Engine.
-- Um explorador de arquivos próprio, que só é usado se você ligar.
-- Uma tela de login própria, com aviso do que muda na segurança.
+## Recursos
 
-![Os 11 mascotes](imagens/mascotes.jpg)
+- **Painel rápido:** calendário, clima, música, notícias e o uso do PC, no alto da tela.
+- **Busca:** programas, arquivos, contas e a web com `Ctrl` + `Espaço`.
+- **Temas:** 49 prontos, ou as cores do seu papel de parede. Claro ou escuro.
+- **Bordas:** a moldura da tela acompanha o mouse, muda de cor e tem 11 estilos.
+- **Widgets:** 20 para a área de trabalho, como relógio, música, tarefas e fase da lua.
+- **Notificações:** os avisos do Windows no visual da barra, com 18 temas e som próprio.
+- **Atalhos:** troque as teclas ou crie os seus.
+- **Wallpaper Engine:** funciona junto, inclusive na tela de login.
+- **Leve:** nos nossos testes, usa menos de 150 MB de memória.
 
-![Alguns dos widgets](imagens/widgets.jpg)
+![O painel rápido aberto sobre um fundo abstrato roxo e rosa](imagens/painel.jpg)
 
-## O que mudou na 11.6
+<div align="center"><img src="imagens/painel.gif" alt="O mouse desliza no alto da tela e o painel rápido desce" width="720"></div>
 
-**Novo**
-- As notificações do Windows podem aparecer com a cara da barra. Você escolhe o tema, o som, o tamanho e o canto da tela. Vem desligado.
-- Uma página só de atalhos. Dá para trocar as teclas do `Alt` + `Tab` e do `Win` + `Tab` e criar atalhos para abrir programas, mexer no som, nas janelas e mais.
-- Os ícones dos programas em segundo plano mudam na hora. O do Discord acende quando você fala, por exemplo.
-- Você pode puxar um ícone da setinha, ou da própria barra do Windows, e soltar na Celestia Bar.
-- Widgets podem ficar por cima da barra.
-- O explorador de arquivos ganhou bastante coisa: desfazer com `Ctrl` + `Z`, Lixeira, painel de detalhes, grupos, filtros na busca e um menu do botão direito bem mais completo.
-
-**Corrigido**
-- Quem usa o Wallpaper Engine não precisa mais ver o papel de parede comum ao ligar ou desligar o PC. É só ligar a opção em **Configurações → Área de trabalho**.
-- O fundo animado na tela de login começa certo quando o PC liga.
-
-![Alguns temas de notificação](imagens/notificacoes.jpg)
-
-A lista completa fica em **Configurações → Início**.
-
-## Instalar
-
-Precisa ser Windows 10 ou 11 de 64 bits. O .NET Framework 4.8, que ela usa, já vem nas versões atuais dos dois.
-
-1. Aqui na página, clique em **Code → Download ZIP**.
-2. Extraia numa pasta que você não vai mudar de lugar, como `Documentos\Celestia Bar`. Só não use `Arquivos de Programas`, porque lá precisa de administrador.
-3. Abra o **`Instalar.bat`** e espere alguns segundos. A barra aparece sozinha.
-
-O Windows pode avisar que o arquivo veio da internet. Nesse caso, clique em **Mais informações → Executar assim mesmo**. Se quiser ver o que o programa faz antes de abrir, o código está na pasta `codigo`.
-
-Na primeira vez, a barra do Windows continua na tela junto com a nova. Ela só some se você mandar.
-
-## Usar no dia a dia
+![Seis áreas de trabalho com temas, bordas e posições da barra diferentes](imagens/temas.jpg)
 
 ![O programa de configurações](imagens/configuracoes.jpg)
 
-Para abrir as **configurações**, clique com o botão direito num espaço vazio da barra ou abra o `Configuracoes.bat`. Se não achar alguma coisa, use a pesquisa no canto de cima: escreva "cor" ou "relógio", por exemplo, e ela leva você até a opção.
+![O explorador de arquivos, com abas e painel de detalhes](imagens/explorador.jpg)
+
+![Os 11 mascotes que dançam quando toca música](imagens/mascotes.jpg)
+
+![Mais seis áreas de trabalho, com widgets, painel e notificações](imagens/temas-2.jpg)
+
+## Instalar
+
+Você precisa do Windows 10 ou 11 de 64 bits. Não precisa ser administrador.
+
+1. Baixe o **[CelestiaBar-Instalador.exe](https://github.com/Kis4/Celestia-Bar/releases/latest/download/CelestiaBar-Instalador.exe)**.
+2. Abra, veja se as opções estão do seu gosto e clique em **Instalar**.
+3. A barra aparece e mostra uma demonstração rápida. Escolha um visual e pronto.
+
+A opção **Remover a barra antiga do Windows** já vem marcada. Ela só esconde a barra antiga: se a Celestia Bar fechar, a do Windows volta sozinha.
+
+> [!NOTE]
+> O instalador ainda não tem assinatura digital, que é paga. Por isso o Windows pode mostrar uma tela azul dizendo que não conhece o programa. Se você baixou desta página, clique em **Mais informações** e depois em **Executar assim mesmo**. Para conferir o arquivo, compare com o `SHA256SUMS.txt` que fica junto dele.
+
+**Para atualizar**, clique no botão que aparece na barra quando sai uma versão nova. Suas configurações continuam como estão.
+
+**Para remover**, abra a lista de aplicativos do Windows, procure por Celestia Bar e clique em **Desinstalar**. Tudo volta a ser como era.
+
+## Atalhos
 
 | Quero | Como faz |
 |---|---|
-| Buscar programas, arquivos, contas ou a web | `Ctrl` + `Espaço` |
-| Abrir o menu da barra | Tecla `Windows` |
+| Abrir as configurações | Botão direito na barra, ou na área de trabalho e em **Configurações da barra** |
+| Abrir o painel rápido | Deslize o mouse no alto da tela até o meio |
+| Ver meus programas | Tecla `Windows` ou o primeiro ícone da barra |
+| Buscar qualquer coisa | `Ctrl` + `Espaço` |
 | Trocar de janela | `Alt` + `Tab` ou `Win` + `Tab` |
-| Mudar ou criar atalhos | **Configurações → Atalhos** |
-| Ver a prévia de um programa | Passe o mouse no ícone dele |
-| Fixar um programa | Clique no `+` da barra, ou arraste o ícone de um programa aberto |
-| Ver os apps em segundo plano | Clique na setinha da barra |
-| Deixar um app em segundo plano sempre à vista | Clique na setinha e arraste o ícone para a barra |
-| Mover um ícone | Arraste |
-| Tirar um ícone ou encerrar um programa | Botão direito no ícone |
+| Fixar um programa | Arraste o ícone dele na barra, ou clique no `+` |
+| Ver os programas em segundo plano | Clique na setinha da barra |
 | Mostrar a área de trabalho | Clique no ponto do fim da barra |
-| Abrir o menu original da área de trabalho | `Shift` + botão direito |
+| Abrir o menu antigo da área de trabalho | `Shift` + botão direito |
 
-Em **Configurações → Atalhos** você escolhe as teclas e o que cada uma faz:
+As teclas podem ser trocadas em **Configurações → Atalhos**.
 
-![A página de atalhos](imagens/atalhos.jpg)
+<div align="center"><img src="imagens/configurar.gif" alt="Botão direito na área de trabalho abrindo o programa de configurações" width="720"></div>
 
-Para trocar o ícone do menu, vá em **Configurações → Barra → Ícone**:
+<div align="center"><img src="imagens/programas.gif" alt="Abrindo a lista de programas e a busca" width="720"></div>
 
-![Os ícones do menu](imagens/icones.jpg)
+## Extras que vêm desligados
 
-## Esconder a barra do Windows
+<details>
+<summary><b>Explorador de arquivos no lugar do original</b></summary>
+<br>
 
-Dá para fazer de dois jeitos, e nos dois você consegue voltar atrás.
+Abra **Configurações → Explorador** e ligue **Abrir no lugar do original**. Arquivo `.zip` abre direto. Para `.rar` e `.7z`, você precisa ter o WinRAR ou o 7-Zip. Se não gostar, é só desligar a mesma opção.
 
-**Esconder.** Em **Configurações → Início → Barra do Windows**, ligue **Esconder a barra do Windows**. Se a Celestia Bar fechar, a barra original volta sozinha. Comece por este.
+</details>
 
-**Tirar de vez.** Abra `ferramentas\Barra do Windows\Remover.bat`. Aqui a barra original não volta nem se a Celestia Bar fechar. O script também pede permissão de administrador para a Celestia Bar abrir mais rápido junto com o Windows. Se não quiser, é só recusar essa parte.
-
-**Trazer de volta.** Abra `ferramentas\Barra do Windows\Restaurar.bat` e siga o que aparecer na tela.
-
-## Explorador novo (adicional)
-
-A Celestia Bar tem um explorador de arquivos próprio, com as cores do seu tema. Ele vem **desligado**, então o do Windows continua funcionando normalmente até você trocar.
-
-1. Abra **Configurações → Explorador**.
-2. Ligue **Abrir no lugar do original**.
-
-Na mesma página dá para ligar ou desligar a extração de arquivos, o zoom das pastas e o visualizador de fotos. Arquivo `.zip` comum abre direto, e dá para criar um pelo botão direito. Para `.rar` e `.7z`, você precisa ter o WinRAR ou o 7-Zip. Se não gostar, desligue **Abrir no lugar do original** e o do Windows volta.
-
-## Tela de login (opcional)
+<details>
+<summary><b>Tela de login própria</b> (leia antes de ligar)</summary>
+<br>
 
 ![A tela de login](imagens/login.jpg)
 
-> **Leia antes de ligar.** Esta tela é mais bonita, mas **protege menos que a do Windows**. Para ela aparecer ao ligar o PC, o Windows passa a entrar sozinho na sua conta e guarda sua senha cifrada no computador. Quem for administrador do PC consegue ler essa senha. Use só no seu PC de casa, nunca no do trabalho ou num que outras pessoas usam.
+> [!WARNING]
+> Esta tela é mais bonita, mas **protege menos que a do Windows**. Para ela aparecer ao ligar o PC, o Windows passa a entrar sozinho na sua conta e guarda a sua senha cifrada no computador. Quem for administrador do PC consegue ler essa senha. Use só no seu PC de casa.
 
-### 1. Usar ao bloquear pela barra
+**Para usar só ao bloquear pela barra,** abra **Configurações → Tela de login**, escolha como desbloquear e teste em **Ver em tela cheia**. O `Win` + `L` continua abrindo a tela do Windows.
 
-1. Abra **Configurações → Tela de login** e veja se **Usar esta tela ao bloquear pela barra** está ligado. Ele já vem assim e só vale para o botão de bloquear da barra. Se não quiser, desligue.
-2. Em **Como desbloquear**, escolha:
-   - **Senha do Windows:** a senha da sua conta, conferida pelo próprio Windows e nunca guardada pela barra.
-   - **PIN da barra:** um PIN só desta tela, criado ali mesmo.
-   - **Pelo Windows:** abre a tela do Windows, que aceita PIN, digital e rosto. É a mais protegida.
-   - **Sem senha:** só visual. Qualquer pessoa entra.
-3. Escolha modelo, imagem e cores, e teste em **Ver em tela cheia** antes de continuar. O fundo também pode ser o papel animado do Wallpaper Engine, se ele estiver aberto.
+**Para usar também ao ligar o PC,** faça antes a parte de cima e confirme que você consegue entrar. Depois:
 
-O `Win` + `L` continua abrindo a tela do Windows.
+1. Em **Configurações → Tela de login**, clique em **Pôr esta tela no lugar da do Windows**.
+2. Aceite o pedido de administrador, leia o aviso, digite `S` e aperte `Enter`.
+3. Na janela **Contas de Usuário**, clique na sua conta e desmarque "Os usuários devem digitar um nome de usuário e uma senha para usar este computador". Clique em **OK** e digite a senha da conta. É a senha, não o PIN.
+4. Reinicie o PC.
 
-### 2. Usar ao ligar o PC
+Para voltar atrás, clique em **Voltar para a tela do Windows**, na mesma página. Se ficar preso na tela, clique em **Entrar pelo Windows**.
 
-Faça a parte 1 primeiro e confirme que você consegue entrar.
+</details>
 
-1. Abra `ferramentas\Tela de login\Ativar ao ligar o PC.bat` e aceite o pedido de administrador.
-2. O script explica o que vai mudar e pergunta se quer continuar. Digite `S` e aperte `Enter`.
-3. Uma janela do Windows, **Contas de Usuário**, se abre. Clique na sua conta e **desmarque** "Os usuários devem digitar um nome de usuário e uma senha para usar este computador". Clique em **OK**.
-4. O Windows pede a senha da conta duas vezes. É a **senha**, não o PIN. Em conta Microsoft, é a senha dessa conta.
-5. Volte à janela do script, siga o que ela disser e reinicie o PC.
+## Se algo der errado
 
-Você só digita a senha na janela do Windows. A Celestia Bar não a vê.
+**O Windows ou o antivírus reclamou.** O programa ainda é pouco conhecido e não tem assinatura digital. Confira se você baixou daqui. Se o seu antivírus bloquear mesmo assim, abra uma [Issue](https://github.com/Kis4/Celestia-Bar/issues) dizendo qual é, para eu mandar o arquivo para análise.
 
-### Voltar para a tela do Windows
+**Quero a barra do Windows de volta.** Vá em **Configurações → Início → Barra do Windows** e desligue **Esconder a barra do Windows**.
 
-Abra `ferramentas\Tela de login\Desativar.bat`. Se você ficar preso na tela de login, clique em **Entrar pelo Windows**.
+**Faltam ícones da setinha no Windows 11.** Nas versões mais novas do 11, o Windows não deixa outros programas lerem esses ícones. O suporte ao 11 é mais recente e foi menos testado.
 
-## Atualizar
-
-De tempos em tempos a barra olha aqui no GitHub se saiu versão nova. Quando sai, aparece um botão na barra e em **Configurações → Início**. Clique nele e espere: a barra fecha, atualiza e abre de novo.
-
-- Suas configurações e o arquivo `codigo\Personalizado.cs` não são mexidos.
-- Se der algo errado, você continua com a versão que já tinha.
-- Se você mudou outros arquivos da pasta `codigo`, eles são trocados pelos novos. Os antigos ficam em `registros\antes-da-atualizacao`.
-- O que mudou em cada versão fica em **Configurações → Início**.
-- Não quer que ela procure? Desligue **Avisar quando sair uma versão nova**.
-
-Para atualizar na mão, baixe o ZIP de novo, copie por cima e abra o `Instalar.bat`.
-
-## Remover
-
-1. Se ligou a tela de login ao iniciar o PC, abra `ferramentas\Tela de login\Desativar.bat`.
-2. Se usou a otimização, abra `ferramentas\Otimizacao do PC\Desfazer.bat`.
-3. Abra `ferramentas\Barra do Windows\Restaurar.bat`.
-4. Em **Configurações → Explorador**, desligue **Abrir no lugar do original**, se estiver ligado.
-5. Em **Configurações → Início**, desligue **Abrir a barra quando o PC ligar**. Depois abra `Encerrar.bat`.
-6. Apague a pasta do programa e a pasta `%LOCALAPPDATA%\BarraLateral`.
-
-## Problemas comuns
-
-**A barra não abre.** Abra o `Instalar.bat` de novo e veja o que ele diz. O erro completo fica em `registros\compilacao.txt`.
-
-**O antivírus reclamou.** Alguns estranham porque o programa é montado no seu PC e não tem assinatura digital, que é paga. Se ficar na dúvida, o código está aqui para você conferir.
-
-**Quero a barra do Windows de volta.** Abra `ferramentas\Barra do Windows\Restaurar.bat`.
-
-**Achei um erro.** Abra uma **Issue** aqui no GitHub e conte o que aconteceu. Se puder, mande junto o `registros\erros.txt`, mas dê uma olhada antes: ele pode ter nomes de pastas suas.
-
-## Windows 10 e Windows 11
-
-É o mesmo programa nos dois. No 11, os cantos arredondados das janelas são os do próprio Windows, por isso essa opção não aparece lá.
-
-Nas versões mais novas do 11, o Windows não deixa outros programas lerem os ícones em segundo plano. Lá a barra não consegue mostrar esses ícones nem arrastá-los.
-
-O suporte ao Windows 11 é mais recente e foi menos testado. Se algo ficar fora do lugar, abra uma **Issue** e diga qual é a sua versão. Para descobrir, aperte `Win` + `R` e digite `winver`.
-
-## Pastas
-
-| Pasta | O que tem |
-|---|---|
-| `codigo` | O programa, em C#. Suas mudanças vão em `Personalizado.cs` |
-| `recursos`, `fontes` | Ícone, imagens e a fonte Rubik |
-| `ferramentas\Barra do Windows` | Esconder, tirar ou restaurar a barra original |
-| `ferramentas\Tela de login` | Ligar ou desligar a tela de login ao iniciar o PC |
-| `ferramentas\Otimizacao do PC` | Ajustes opcionais de desempenho, com como desfazer |
-
-Se você já usava uma versão antiga, não precisa mover nada. A barra passa os arquivos para as pastas novas e guarda os originais em `registros\antes-da-organizacao`.
-
-Com o uso, aparecem também o `config.json` (suas configurações), a pasta `registros` (erros e desempenho) e a pasta `visuais` (os visuais que você salvou). Isso tudo fica só no seu PC.
+**Achei um erro.** Abra uma [Issue](https://github.com/Kis4/Celestia-Bar/issues) e conte o que aconteceu. Se puder, mande junto o `registros\erros.txt` da pasta do programa. Dê uma olhada nele antes, porque pode ter nomes de pastas suas.
 
 ## Privacidade
 
-Você não cria conta e a barra não coleta seus dados. Se você ligar as notificações da barra, elas são lidas no seu PC e não saem dele. A barra só usa a internet para buscar:
+Você não cria conta e a barra não coleta nada. As configurações ficam só no seu PC. A internet é usada para buscar:
 
-- versões novas: esta página do GitHub
-- clima: [Open-Meteo](https://open-meteo.com), com a cidade que você escolher
-- notícias: Google Notícias e G1
-- músicas: Apple iTunes e YouTube, com o título do que está tocando, para achar a capa e saber se o vídeo é música
-- ícones de sites e as pesquisas que você fizer: Google
+- versões novas, nesta página do GitHub
+- clima, no [Open-Meteo](https://open-meteo.com), com a cidade que você escolher
+- notícias, no Google Notícias e no G1
+- capas e nomes de músicas, no Apple iTunes e no YouTube, com o título do que está tocando
+- ícones de sites e as pesquisas que você fizer, no Google
+
+## Para quem programa
+
+O programa é todo em C#, sem nada para instalar: ele é montado pelo compilador que já vem com o Windows. Para montar tudo a partir do código, abra o PowerShell na pasta do projeto e rode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File instalador\montar.ps1
+```
+
+O instalador e a versão portátil saem na pasta `saida`. As suas mudanças podem ficar em `codigo\Personalizado.cs`, que as atualizações nunca trocam.
 
 ## Licença
 
-[GPL 3](LICENSE). Pode usar, mudar e passar para frente. Se distribuir uma versão modificada, ela precisa continuar com o código aberto e com a mesma licença.
-
-A fonte [Rubik](https://github.com/googlefonts/rubik) usa a licença SIL Open Font 1.1.
+[GPL 3](LICENSE). Pode usar, mudar e passar para frente. Se distribuir uma versão modificada, ela precisa continuar com o código aberto e com a mesma licença. A fonte [Rubik](https://github.com/googlefonts/rubik) usa a licença SIL Open Font 1.1.

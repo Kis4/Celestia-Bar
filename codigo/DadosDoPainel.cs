@@ -35,10 +35,12 @@ namespace BarraLateral
             if (w != null && (w.Status == WebExceptionStatus.TrustFailure || w.Status == WebExceptionStatus.SecureChannelFailure)) return "O Windows não aceitou a conexão segura para buscar " + oque + ". Confira a data e a hora do PC."; if (w != null && w.Status == WebExceptionStatus.Timeout) return "O serviço demorou demais para responder. Tento de novo na próxima vez que o painel abrir.";
             return "Não consegui ler a resposta sobre " + oque + ". O detalhe está em registros, no arquivo erros.txt.";
         }
+        // So TLS 1.2 e, onde o Windows aceita, 1.3. As versoes antigas podem ser quebradas por quem esta na mesma rede
+        static SecurityProtocolType Seguro { get { try { if (Onze.Sim) return (SecurityProtocolType)(3072 | 12288); } catch (Exception) { } return (SecurityProtocolType)3072; } }
         static byte[] Baixar(string url, DecompressionMethods como)
         {
-            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; HttpWebRequest r = (HttpWebRequest)WebRequest.Create(url); r.UserAgent = "Mozilla/5.0 (Windows NT 10.0) CelestiaBar/11"; r.Timeout = r.ReadWriteTimeout = 12000; r.AutomaticDecompression = como;
-            using (WebResponse w = r.GetResponse()) using (Stream s = w.GetResponseStream()) using (MemoryStream m = new MemoryStream()) { byte[] b = new byte[16384]; int n; while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > 6000000) throw new IOException("resposta grande demais"); } return m.ToArray(); }
+            ServicePointManager.SecurityProtocol = Seguro; HttpWebRequest r = (HttpWebRequest)WebRequest.Create(url); r.UserAgent = "Mozilla/5.0 (Windows NT 10.0) CelestiaBar/11"; r.Timeout = r.ReadWriteTimeout = 12000; r.AutomaticDecompression = como;
+            using (WebResponse w = r.GetResponse()) if (url.StartsWith("https:", StringComparison.OrdinalIgnoreCase) && w.ResponseUri.Scheme != "https") throw new IOException("o site mandou para um endereço sem proteção"); else using (Stream s = w.GetResponseStream()) using (MemoryStream m = new MemoryStream()) { byte[] b = new byte[16384]; int n; while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > 6000000) throw new IOException("resposta grande demais"); } return m.ToArray(); }
         }
         public static T Json<T>(byte[] b) { using (MemoryStream m = new MemoryStream(b)) return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(m); }
     }

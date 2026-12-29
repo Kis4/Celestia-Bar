@@ -34,7 +34,7 @@ namespace BarraLateral
         }
         static bool DoVivo(IntPtr j, List<Pedaco> l)
         {
-            bool ok = PapelVivo.Pecas(j, delegate(RECT r, IntPtr bits, int larg, int alt) { foreach (Pedaco p in l) { int[] n = new int[p.W * p.H]; for (int i = 0; i < p.H; i++) { int yy = Math.Max(0, Math.Min(alt - 1, p.Y + i - r.Top)), xx = Math.Max(0, Math.Min(larg - p.W, p.X - r.Left)); Marshal.Copy(new IntPtr(bits.ToInt64() + ((long)yy * larg + xx) * 4), n, i * p.W, p.W); } p.P = n; } });
+            bool ok = PapelVivo.Pecas(j, delegate(RECT r, IntPtr bits, int larg, int alt) { foreach (Pedaco p in l) { if (larg < p.W || alt < 1) continue; int[] n = new int[p.W * p.H]; for (int i = 0; i < p.H; i++) { int yy = Math.Max(0, Math.Min(alt - 1, p.Y + i - r.Top)), xx = Math.Max(0, Math.Min(larg - p.W, p.X - r.Left)); Marshal.Copy(new IntPtr(bits.ToInt64() + ((long)yy * larg + xx) * 4), n, i * p.W, p.W); } p.P = n; } });
             foreach (Pedaco p in l) if (p.P == null) ok = false; return ok;
         }
         static void DaImagem(RECT m, List<Pedaco> l)

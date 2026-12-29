@@ -149,12 +149,15 @@ namespace BarraLateral
             s.Children.Add(g); CartaoVersao(); s = Cartao("Esta janela"); Medida(s, "Opacidade das configurações", 30, 100, 1, c.OpacConfig, "%", delegate(double v) { c.OpacConfig = (int)v; Opacar(); }, delegate { Dispatcher.BeginInvoke(new Action(Renascer)); }); Nota(s, "Vale só para este programa.");
             CartaoNotas(); s = Cartao("Ao ligar o PC");
             Chave(s, "Abrir a barra quando o PC ligar", c.IniciarComWindows, delegate(bool v) { c.IniciarComWindows = v; c.Salvar(); Sistema.Inicio(v); });
-            Nota(s, "Ela aparece alguns segundos depois de você entrar na sua conta.");
+            if (Ferramentas.Cedo == 1) { Nota(s, "Ela abre no primeiro instante, antes dos outros programas."); Acao(s, "redo", "Voltar ao início comum", delegate { Ferramentas.AbrirCedo(false); }); }
+            else { Nota(s, "Ela aparece alguns segundos depois de você entrar na sua conta."); if (c.IniciarComWindows && Ferramentas.Tem(Organizacao.BARRA, "inicio.ps1")) { Acao(s, "power", "Abrir antes dos outros programas", delegate { Ferramentas.AbrirCedo(true); }); Nota(s, "O Windows pede permissão de administrador."); } }
+            Ferramentas.VerCedo(delegate { Montar(true); });
             s = Cartao("Barra do Windows");
             Chave(s, "Esconder a barra do Windows", c.EsconderBarra, delegate(bool v) { barra.EsconderWindows(v); });
             Nota(s, "Os ícones dos programas em segundo plano abrem pela setinha da Celestia Bar.");
-            Nota(s, "Se a Celestia Bar fechar ou travar, a do Windows volta sozinha. Para tirá-la de vez, use o arquivo Remover, na pasta ferramentas, em Barra do Windows. O Restaurar desfaz.");
-            s = Cartao("Programa");
+            Nota(s, "Se a Celestia Bar fechar ou travar, a do Windows volta sozinha.");
+            if (c.EsconderBarra) { Chave(s, "Não deixar ela aparecer nunca", c.SemBarra, delegate(bool v) { c.SemBarra = v; if (!v) BarraWindows.Mostrar(c); barra.EsconderWindows(true); }); Nota(s, "Ligue se a barra do Windows ainda aparece por um instante em algum monitor."); }
+            s = Cartao("Programa"); if (BoasVindas.Tem) Acao(s, "sol", "Ver a apresentação dos recursos", barra.Apresentar);
             Acao(s, "folder", "Abrir a pasta do programa", delegate { Apps.Uri(Registro.Pasta); });
             Acao(s, "x", "Fechar a barra", delegate { barra.Close(); });
         }

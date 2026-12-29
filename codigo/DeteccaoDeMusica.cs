@@ -117,7 +117,7 @@ namespace BarraLateral
                 {
                     Faixas r = Web.Json<Faixas>(Web.Baixar("https://itunes.apple.com/search?media=music&entity=song&limit=8&country=" + p + "&term=" + Uri.EscapeDataString(Limpar(busca)))); if (r != null && r.results != null) foreach (Faixa f in r.results) if (Bate(busca, f)) { v.F = f; break; } if (v.F != null) break;
                 }
-                if (v.F != null && !string.IsNullOrEmpty(v.F.artworkUrl100)) try { v.Capa = Imagem(Web.Baixar(v.F.artworkUrl100.Replace("100x100", "300x300"))); } catch (Exception) { }
+                if (v.F != null && DaApple(v.F.artworkUrl100)) try { v.Capa = Imagem(Web.Baixar(v.F.artworkUrl100.Replace("100x100", "300x300"))); } catch (Exception) { }
             }
             catch (Exception) { v.Falhou = true; }
             v.Pronto = true;
@@ -144,6 +144,7 @@ namespace BarraLateral
         }
         // Quando o YouTube recusa, insistir nao ajuda: 1 minuto, depois 4, 16 e no maximo meia hora
         public static double Espera(int vezes) { return Math.Min(1800, 60 * Math.Pow(4, Math.Min(vezes, 5))); }
+        static bool DaApple(string s) { Uri u; return !string.IsNullOrEmpty(s) && Uri.TryCreate(s, UriKind.Absolute, out u) && u.Scheme == "https" && u.Host.EndsWith(".mzstatic.com", StringComparison.OrdinalIgnoreCase); }
         static string Solto(string s) { return Regex.Replace(s, @"\\(u([0-9a-fA-F]{4})|.)", delegate(Match m) { return m.Groups[2].Success ? ((char)Convert.ToInt32(m.Groups[2].Value, 16)).ToString() : m.Groups[1].Value; }); }
         static readonly Regex VIDEOS = new Regex("\"videoRenderer\":\\{\"videoId\":\"([\\w-]{11})\".*?\"title\":\\{\"runs\":\\[\\{\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.Singleline), GENERO = new Regex("itemprop=\"genre\" content=\"([^\"]+)\""), CATEGORIA = new Regex("\"playerMicroformatRenderer\".*?\"category\":\"([^\"]+)\"", RegexOptions.Singleline), CANAL = new Regex("\"ownerChannelName\":\"((?:[^\"\\\\]|\\\\.)*)\""), AUTOR = new Regex("\"author\":\"((?:[^\"\\\\]|\\\\.)*)\"");
         public static string AcharVideo(string pagina, string titulo)

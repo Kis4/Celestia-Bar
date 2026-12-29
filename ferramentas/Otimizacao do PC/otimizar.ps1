@@ -1,5 +1,5 @@
 ﻿# Ajustes do Windows para a interface continuar rápida com o PC no limite.
-# Tudo o que muda é anotado em copia.json, e o arquivo "Desfazer.bat" devolve como estava.
+# Tudo o que muda é anotado em copia.json, e o botão "Desfazer a otimização", em Configurações > Desempenho, devolve como estava.
 param([switch]$Desfazer)
 $ErrorActionPreference = 'Stop'
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -8,6 +8,7 @@ $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution
 $prio = 'HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl'
 $alto = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 
+function Fim { Write-Host ''; Read-Host '  Enter para fechar' | Out-Null; exit }
 function Diga($t) { Write-Host "  $t" }
 function Passo($nome, [scriptblock]$fazer) {
     Write-Host ""; Write-Host $nome -ForegroundColor Cyan
@@ -22,7 +23,7 @@ $programas = @(
 )
 
 if ($Desfazer) {
-    if (-not (Test-Path $copia)) { Diga 'Não há nada para desfazer.'; exit }
+    if (-not (Test-Path $copia)) { Diga 'Não há nada para desfazer.'; Fim }
     $c = Get-Content $copia -Raw -Encoding UTF8 | ConvertFrom-Json
     Passo 'Prioridade dos programas' {
         foreach ($p in $c.Programas) {
@@ -37,10 +38,10 @@ if ($Desfazer) {
     Passo 'Compressão da memória' { if ($c.CompressaoMudou) { Disable-MMAgent -MemoryCompression; Diga 'Voltou ao que era. Vale depois de reiniciar.' } else { Diga 'Não tinha sido mudada.' } }
     Passo 'Prioridade da janela em uso' { if ($c.SeparacaoMudou) { Set-ItemProperty -Path $prio -Name Win32PrioritySeparation -Value ([int]$c.Separacao) -Type DWord; Diga 'Voltou ao que era.' } else { Diga 'Não tinha sido mudada.' } }
     Move-Item $copia (Join-Path $aqui ('copia-desfeita-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json'))
-    Write-Host ''; Write-Host 'Pronto. Reinicie o PC para tudo voltar.' -ForegroundColor Green; exit
+    Write-Host ''; Write-Host 'Pronto. Reinicie o PC para tudo voltar.' -ForegroundColor Green; Fim
 }
 
-if (Test-Path $copia) { Write-Host 'O PC já foi otimizado. Para refazer, use antes o "Desfazer".' -ForegroundColor Yellow; exit }
+if (Test-Path $copia) { Write-Host 'O PC já foi otimizado. Para refazer, use antes o "Desfazer a otimização".' -ForegroundColor Yellow; Fim }
 $c = [ordered]@{ Quando = (Get-Date).ToString('s'); Programas = @(); Plano = ''; PaginaMudou = $false; Paginas = @(); CompressaoMudou = $false; SeparacaoMudou = $false; Separacao = $null }
 # grava a cada passo: se algo parar no meio, o que já mudou pode ser desfeito
 function Gravar { $script:c | ConvertTo-Json -Depth 6 | Set-Content -Path $copia -Encoding UTF8 }
@@ -82,4 +83,5 @@ Passo '5. Prioridade da janela em uso' {
 }
 Gravar
 Write-Host ''; Write-Host 'Pronto. Reinicie o PC para tudo valer.' -ForegroundColor Green
-Write-Host 'Para voltar atrás, abra "Desfazer.bat".'
+Write-Host 'Para voltar atrás, use "Desfazer a otimização" em Configurações > Desempenho.'
+Fim

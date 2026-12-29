@@ -38,7 +38,7 @@ namespace BarraLateral
         public static Func<int, bool> Baixa = delegate(int k) { return (NatJ.GetAsyncKeyState(k) & 0x8000) != 0; };
         static int dono; static volatile bool preso; // dono: o modificador que segura a troca de janelas aberta
         // Com a tela de login fechada, nenhum atalho que troca de janela ou abre programa passa
-        public static void Prender(bool v) { preso = v; Ligar(); }
+        static int ultima; public static void Prender(bool v) { preso = v; Ligar(); if (v && fio != 0) PostThreadMessage(fio, 0x8001, IntPtr.Zero, IntPtr.Zero); }
         static bool Proibida(uint k, bool alt)
         {
             bool c = Baixa(0x11); return k == 0x5B || k == 0x5C || k == 0x5D || k == 0x5F || alt && (k == 9 || k == 0x1B || k == 0x20 || k == 0x73 || k == 0x0D) || c && (k == 0x1B || k == 0x20) || k >= 0xA6 && k <= 0xAC || k >= 0xB4 && k <= 0xB7;
@@ -51,7 +51,11 @@ namespace BarraLateral
             Thread t = new Thread(delegate()
             {
                 Medidor.Fio("teclado"); uint eu = GetCurrentThreadId(); fio = eu; guarda = Ouvir; gancho = SetWindowsHookEx(13, guarda, GetModuleHandle(null), 0); ok.Set();
-                MSG m; while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
+                MSG m; // o Windows solta o gancho sem avisar quando o PC engasga, e ai os atalhos paravam e a tela de login deixava teclas passarem: ele e renovado sempre
+                using (Timer novo = new Timer(delegate { PostThreadMessage(eu, 0x8001, IntPtr.Zero, IntPtr.Zero); }, null, 30000, 30000)) while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0)
+                {
+                    if (m.m != 0x8001 || !preso && Captar != null || (dono != 0 || comidas.Count > 0 || baixa) && unchecked(Environment.TickCount - ultima) < 5000) continue; IntPtr g = SetWindowsHookEx(13, guarda, GetModuleHandle(null), 0); if (g == IntPtr.Zero) continue; UnhookWindowsHookEx(gancho); gancho = g;
+                }
                 UnhookWindowsHookEx(gancho);
             });
             t.IsBackground = true; t.Priority = ThreadPriority.Highest; t.Start(); ok.WaitOne(2000);
@@ -93,6 +97,7 @@ namespace BarraLateral
         }
         static IntPtr Ouvir(int n, IntPtr w, IntPtr l)
         {
+            ultima = Environment.TickCount;
             if (n >= 0)
             {
                 TECLA k = (TECLA)Marshal.PtrToStructure(l, typeof(TECLA)); int m = w.ToInt32(); bool desce = m == 0x100 || m == 0x104;

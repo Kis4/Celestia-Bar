@@ -52,11 +52,13 @@ namespace BarraLateral
     {
         static bool semAreas;
         // Sem o servico de areas de trabalho virtuais, trata tudo como uma area so
-        public static IVirtualDesktopManager Areas() { if (semAreas) return null; try { return (IVirtualDesktopManager)new VirtualDesktopManager(); } catch (COMException) { semAreas = true; return null; } }
+        public static IVirtualDesktopManager Areas() { if (semAreas) return null; try { return (IVirtualDesktopManager)new VirtualDesktopManager(); } catch (COMException e) { if (e.ErrorCode == unchecked((int)0x80040154)) semAreas = true; return null; } }
+        // Quando o explorer reinicia, o servico das areas de trabalho cai e todas as janelas sumiam da barra. Cada queda pede uma ligacao nova
+        public static volatile int Quedas; static bool Caiu(int r) { if (r != unchecked((int)0x800706BA) && r != unchecked((int)0x800706BE) && r != unchecked((int)0x80010108) && r != unchecked((int)0x80010012) && r != unchecked((int)0x800401FD)) return false; Quedas++; return true; }
         public static bool Onde(IVirtualDesktopManager vd, IntPtr h, out bool aqui, out Guid id)
         {
             aqui = true; id = Guid.Empty; if (vd == null) return true;
-            return vd.IsWindowOnCurrentVirtualDesktop(h, out aqui) == 0 && vd.GetWindowDesktopId(h, out id) == 0;
+            int q = vd.IsWindowOnCurrentVirtualDesktop(h, out aqui); if (q == 0) q = vd.GetWindowDesktopId(h, out id); if (q == 0) return true; if (!Caiu(q)) return false; aqui = true; id = Guid.Empty; return true;
         }
         class Dados { public string Chave, Exe, AppId; public int Vezes; }
         static readonly Dictionary<IntPtr, Dados> cache = new Dictionary<IntPtr, Dados>();
@@ -179,9 +181,11 @@ namespace BarraLateral
         static readonly HashSet<string> CASCA = new HashSet<string> { "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", "TopLevelWindowForOverflowXamlIsland", "Shell_InputSwitchTopLevelWindow", "MultitaskingViewFrame", "ForegroundStaging", "TaskSwitcherWnd", "#32768", "#32771" };
         static string Classe(IntPtr h) { StringBuilder s = new StringBuilder(64); Nat.GetClassName(h, s, 64); return s.ToString(); }
         // Maximizada com a moldura dela nao e tela cheia, mesmo que passe das bordas do monitor
-        static bool Ocupando(IntPtr h, RECT t) { RECT r; if (h == IntPtr.Zero || !Nat.IsWindowVisible(h) || NatJ.IsIconic(h) || !NatJ.GetWindowRect(h, out r) || !Cobre(r, t)) return false; return !(NatJ.IsZoomed(h) && (Nat.GetWindowLongPtr(h, -16).ToInt64() & 0xC00000) == 0xC00000); }
+        static bool Ocupando(IntPtr h, RECT t) { RECT r; if (h == IntPtr.Zero || !Nat.IsWindowVisible(h) || NatJ.IsIconic(h) || !NatJ.GetWindowRect(h, out r)) return false; bool moldura = (Nat.GetWindowLongPtr(h, -16).ToInt64() & 0xC00000) == 0xC00000;
+            if (!moldura) { r.Left -= 2; r.Top -= 2; r.Right += 2; r.Bottom += 2; } return Cobre(r, t) && !(moldura && NatJ.IsZoomed(h)); } // alguns jogos sem borda deixam um pixel de fora de proposito
         // Camadas que os jogos e gravadores deixam por cima de tudo: invisiveis, ou que os cliques atravessam
-        static bool Fantasma(IntPtr h) { long ex = Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64(); int o; return (ex & (Nat.TOOLWINDOW | Nat.NOACTIVATE | 0x20)) != 0 || Nat.GetWindowTextLength(h) == 0 || Nat.DwmGetWindowAttribute(h, 14, out o, 4) == 0 && o != 0; }
+        [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint cor, out byte alfa, out uint f);
+        static bool Fantasma(IntPtr h) { long ex = Nat.GetWindowLongPtr(h, Nat.EXSTYLE).ToInt64(); int o; uint cor, fl; byte alfa; if ((ex & 0x80000) != 0 && GetLayeredWindowAttributes(h, out cor, out alfa, out fl) && (fl & 2) != 0 && alfa < 8) return true; return (ex & (Nat.TOOLWINDOW | Nat.NOACTIVATE | 0x20)) != 0 || Nat.GetWindowTextLength(h) == 0 || Nat.DwmGetWindowAttribute(h, 14, out o, 4) == 0 && o != 0; }
         static uint pidVisto; static string exeVisto; static readonly uint EU = (uint)Process.GetCurrentProcess().Id;
         static string Exe1(uint pid) { if (pid != pidVisto || exeVisto == null) { exeVisto = NomeExe(pid) ?? ""; pidVisto = pid; } return exeVisto; }
         public static bool TelaCheia()
@@ -264,7 +268,7 @@ namespace BarraLateral
             if (negados.Count > 0)
             {
                 // programa aberto como administrador: o Windows so deixa outro administrador encerrar
-                string a = "/F"; foreach (uint id in negados) a += " /PID " + id; try { ProcessStartInfo s = new ProcessStartInfo("taskkill.exe", a); s.Verb = "runas"; s.UseShellExecute = true; s.WindowStyle = ProcessWindowStyle.Hidden; using (Process p = Process.Start(s)) if (p != null) p.WaitForExit(5000); } catch (System.ComponentModel.Win32Exception) { }
+                string a = "/F"; foreach (uint id in negados) a += " /PID " + id; try { ProcessStartInfo s = new ProcessStartInfo(Sistema.Do("taskkill.exe"), a); s.Verb = "runas"; s.UseShellExecute = true; s.WindowStyle = ProcessWindowStyle.Hidden; using (Process p = Process.Start(s)) if (p != null) p.WaitForExit(5000); } catch (System.ComponentModel.Win32Exception) { }
             }
             // o explorer tambem e a area de trabalho: fecha a janela e, se ela estiver travada, reinicia o explorer
             if (pastas.Count > 0) { Thread.Sleep(700); foreach (IntPtr h in pastas) if (NatJ.IsWindow(h) && NatJ.IsHungAppWindow(h)) { uint pid; Nat.GetWindowThreadProcessId(h, out pid); if (pid > 4) Acabar(pid); break; } }
@@ -287,7 +291,7 @@ namespace BarraLateral
             }); t.IsBackground = true; t.Start();
         }
         // Programa aberto como administrador: so outro administrador pode falar com ele. O Windows pergunta antes
-        public static void Admin(string a) { try { ProcessStartInfo s = new ProcessStartInfo("taskkill.exe", a); s.Verb = "runas"; s.UseShellExecute = true; s.WindowStyle = ProcessWindowStyle.Hidden; using (Process p = Process.Start(s)) if (p != null) p.WaitForExit(5000); } catch (System.ComponentModel.Win32Exception) { } }
+        public static void Admin(string a) { try { ProcessStartInfo s = new ProcessStartInfo(Sistema.Do("taskkill.exe"), a); s.Verb = "runas"; s.UseShellExecute = true; s.WindowStyle = ProcessWindowStyle.Hidden; using (Process p = Process.Start(s)) if (p != null) p.WaitForExit(5000); } catch (System.ComponentModel.Win32Exception) { } }
     }
 
     // Fechar uma janela e acompanhar ate ela sair. Programa pesado demora, pergunta se quer salvar atras de tudo, ou trava: em cada caso a pessoa precisa ver o que houve
@@ -330,7 +334,7 @@ namespace BarraLateral
         readonly Dictionary<IntPtr, Antes> antes = new Dictionary<IntPtr, Antes>();
         readonly Dictionary<IntPtr, RECT> alvo = new Dictionary<IntPtr, RECT>(); readonly Dictionary<IntPtr, int> tentou = new Dictionary<IntPtr, int>();
         readonly HashSet<IntPtr> recusa = new HashSet<IntPtr>();
-        readonly Thread fio; volatile bool sair; IntPtr arrasta; IVirtualDesktopManager vd; readonly uint eu = (uint)Process.GetCurrentProcess().Id;
+        readonly Thread fio; volatile bool sair; IntPtr arrasta; IVirtualDesktopManager vd; int viu; readonly uint eu = (uint)Process.GetCurrentProcess().Id;
 
         public Mosaico() { fio = new Thread(Rodar); fio.IsBackground = true; fio.SetApartmentState(ApartmentState.MTA); fio.Start(); }
         public void Sair() { sair = true; Eventos.Mosaico.Set(); fio.Join(1500); }
@@ -357,7 +361,7 @@ namespace BarraLateral
 
         void Passo()
         {
-            if (vd == null) vd = Janelas.Areas();
+            if (viu != Janelas.Quedas) { viu = Janelas.Quedas; vd = null; } if (vd == null) vd = Janelas.Areas();
             IntPtr mon = Nat.MonitorFromWindow(IntPtr.Zero, 1); MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); Nat.GetMonitorInfo(mon, ref mi);
             IntPtr frente = Nat.GetForegroundWindow();
             // Jogo ou video em tela cheia: nao mexe em nada
@@ -454,18 +458,18 @@ namespace BarraLateral
     // Percebe na hora quando algo entra ou sai da tela cheia. Um aviso do Windows adianta a conferida; sem aviso nenhum, ela acontece do mesmo jeito.
     public static class Cheia
     {
-        public static volatile bool Agora; static Action mudou; static Thread fio; static volatile bool sair; static readonly AutoResetEvent ev = new AutoResetEvent(false);
+        public static volatile bool Agora; public static Action Conferir; static Action mudou; static Thread fio; static volatile bool sair; static readonly AutoResetEvent ev = new AutoResetEvent(false);
         public static void Ligar(Action a) { mudou = a; if (fio != null) return; fio = new Thread(Rodar); fio.IsBackground = true; fio.Priority = ThreadPriority.AboveNormal; fio.Start(); }
         public static void Avisar() { ev.Set(); }
         public static void Desligar() { sair = true; ev.Set(); }
         static void Rodar()
         {
-            Medidor.Fio("tela cheia"); int perto = 0;
+            Medidor.Fio("tela cheia"); int perto = 0, voltas = 0;
             while (!sair)
             {
                 // logo depois de um aviso confere varias vezes: um jogo leva alguns instantes para sair da frente
                 if (ev.WaitOne(perto > 0 ? 40 : Agora ? 150 : 400)) perto = 25; else if (perto > 0) perto--; if (sair) return;
-                try { bool v = Janelas.TelaCheia(); if (v == Agora) continue; Agora = v; perto = 25; mudou(); } catch (Exception e) { Registro.Erro("tela cheia", e); Thread.Sleep(1000); }
+                try { if (++voltas % 5 == 0 && Conferir != null) Conferir(); bool v = Janelas.TelaCheia(); if (v == Agora) continue; Agora = v; perto = 25; mudou(); } catch (Exception e) { Registro.Erro("tela cheia", e); Thread.Sleep(1000); }
             }
         }
     }

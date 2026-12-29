@@ -58,7 +58,7 @@ namespace BarraLateral
         [StructLayout(LayoutKind.Sequential)] struct HOR { public uint versao, flags; }
         [DllImport("kernel32.dll")] static extern bool HeapSetInformation(IntPtr h, int c, ref HOR i, IntPtr t); // devolve ao Windows o que as reservas internas guardam sem usar
         public static double Parado { get { ULTIMO u = new ULTIMO(); u.tam = 8; return GetLastInputInfo(ref u) ? unchecked((uint)Environment.TickCount - u.quando) / 1000.0 : 0; } }
-        public const int TETO = 135; static long pisoMb; public static int MB;
+        public const int TETO = 118; static long pisoMb; public static int MB;
         // Confere de tempos em tempos; so age se a memoria cresceu de verdade desde a ultima limpeza. Muito alta, ja solta o que da sem parar a tela, mesmo com a pessoa mexendo
         static void Conferir() { using (Process p = Process.GetCurrentProcess()) MB = (int)(p.PrivateMemorySize64 / 1048576); if (MB > TETO && MB > pisoMb + 5) { Recolher(); if (MB > TETO + 7) GC.Collect(2, GCCollectionMode.Forced, false); } }
          public static Action Soltos; public static int Recolhidas, PiorRecolha; static Timer recolhe; static DateTime pedida = DateTime.MaxValue; static DateTime ultima = DateTime.MinValue; static bool folga;
@@ -96,6 +96,12 @@ namespace BarraLateral
         // Janelas transparentes pequenas saem mais rapido desenhadas pelo processador: a placa de video obrigaria a copiar cada quadro de volta, e trava quando um jogo a ocupa
         public static void Janela(IntPtr h) { try { HwndSource s = HwndSource.FromHwnd(h); if (s == null) return; s.CompositionTarget.RenderMode = s.UsesPerPixelOpacity || !Tema.C.Placa ? RenderMode.SoftwareOnly : RenderMode.Default; s.RemoveHook(Firme); s.AddHook(Firme); if (Fixa(h)) Onze.Reto(h); } catch (Exception e) { Registro.Erro("modo de desenho", e); } }
 
+        // So de existir uma janela desenhada pela placa, o driver dela ocupa uns 50 MB. Por isso ela so entra em cena com o explorador aberto, que e a janela grande
+        static int naPlaca;
+        public static void NaPlaca(System.Windows.Window w)
+        {
+            if (!Tema.C.Placa || w.AllowsTransparency) return; naPlaca++; System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.Default; w.Closed += delegate { if (--naPlaca == 0) System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly; };
+        }
         // Compila todo o programa com antecedencia, para o primeiro clique em qualquer coisa ja ser rapido
         static bool preparado;
         public static void Preparar()

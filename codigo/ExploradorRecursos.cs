@@ -17,6 +17,15 @@ using Microsoft.Win32;
 
 namespace BarraLateral
 {
+    // A marca "veio da internet" que o navegador poe num arquivo baixado
+    public static class Internet
+    {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)] static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string n, uint a, uint s, IntPtr g, uint c, uint f, IntPtr m);
+        static string Nome(string p) { return (p.StartsWith("\\\\") ? p : "\\\\?\\" + p) + ":Zone.Identifier"; }
+        public static string Ler(string p) { try { using (Microsoft.Win32.SafeHandles.SafeFileHandle h = CreateFile(Nome(p), 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero)) { if (h.IsInvalid) return null; using (FileStream f = new FileStream(h, FileAccess.Read)) { byte[] b = new byte[4096]; int n = f.Read(b, 0, b.Length); string s = Encoding.UTF8.GetString(b, 0, n); return Regex.IsMatch(s, @"ZoneId\s*=\s*[34]") ? s : null; } } } catch (Exception) { return null; } }
+        public static void Por(string p, string marca) { try { using (Microsoft.Win32.SafeHandles.SafeFileHandle h = CreateFile(Nome(p), 0x40000000, 0, IntPtr.Zero, 2, 0, IntPtr.Zero)) { if (h.IsInvalid) return; using (FileStream f = new FileStream(h, FileAccess.Write)) { byte[] b = Encoding.UTF8.GetBytes(marca); f.Write(b, 0, b.Length); } } } catch (Exception) { } }
+    }
+
     // Usa o WinRAR ou o 7-Zip do PC, sem mostrar as janelas deles. Um .zip comum abre ate sem nenhum dos dois
     public static class Compactado
     {
@@ -36,10 +45,35 @@ namespace BarraLateral
         {
             Thread t = new Thread(delegate()
             {
-                bool nova = false; string e; try { nova = !Directory.Exists(destino); Directory.CreateDirectory(destino); e = Fazer(arq, destino, senha, andou); } catch (Exception x) { Registro.Erro("extrair", x); e = x.Message; }
+                bool nova = false; string e; try { nova = !Directory.Exists(destino); Directory.CreateDirectory(destino); string marca = Internet.Ler(arq); e = marca == null ? Fazer(arq, destino, senha, andou) : Marcado(arq, destino, senha, andou, marca); } catch (Exception x) { Registro.Erro("extrair", x); e = x.Message; }
                 if (e != null && nova) try { Directory.Delete(destino); } catch (Exception) { } // so apaga se ficou vazia
                 fim(e);
             }); t.IsBackground = true; t.Start();
+        }
+        // O arquivo veio da internet: o que sai dele leva o mesmo aviso, senao um programa baixado abriria sem o Windows perguntar nada.
+        // Sai primeiro numa pasta escondida ao lado, recebe a marca e so entao vai para o lugar
+        static string Marcado(string arq, string destino, string senha, Action<int> andou, string marca)
+        {
+            string meio = Path.Combine(destino, ".extraindo-" + Guid.NewGuid().ToString("N").Substring(0, 8)); DirectoryInfo d = Directory.CreateDirectory(meio); try { d.Attributes |= FileAttributes.Hidden; } catch (Exception) { }
+            try { string e = Fazer(arq, meio, senha, andou); if (e != null && e != FALTA) return e; Juntar(d, destino, marca, 0); return e; }
+            finally { try { Apagar(d); } catch (Exception x) { Registro.Erro("limpar a extracao", x); } }
+        }
+        static void Juntar(DirectoryInfo de, string para, string marca, int fundo)
+        {
+            if (fundo > 200) throw new IOException("Pastas demais, uma dentro da outra.");
+            foreach (FileInfo f in de.GetFiles())
+            {
+                if ((f.Attributes & FileAttributes.ReparsePoint) != 0) continue; bool so = f.IsReadOnly; if (so) f.IsReadOnly = false; Internet.Por(f.FullName, marca); string livre = Path.Combine(para, f.Name); for (int k = 1; File.Exists(livre) || Directory.Exists(livre); k++) livre = Path.Combine(para, Path.GetFileNameWithoutExtension(f.Name) + "_" + k + f.Extension); File.Move(f.FullName, livre); if (so) File.SetAttributes(livre, File.GetAttributes(livre) | FileAttributes.ReadOnly);
+            }
+            foreach (DirectoryInfo s in de.GetDirectories())
+            {
+                if ((s.Attributes & FileAttributes.ReparsePoint) != 0) continue; string alvo = Path.Combine(para, s.Name); for (int k = 1; File.Exists(alvo); k++) alvo = Path.Combine(para, s.Name + "_" + k); if (Directory.Exists(alvo) && (File.GetAttributes(alvo) & FileAttributes.ReparsePoint) != 0) throw new IOException("A pasta " + s.Name + " é um atalho para outro lugar, então parei por segurança."); Directory.CreateDirectory(alvo); Juntar(s, alvo, marca, fundo + 1);
+            }
+        }
+        // Um atalho de pasta e apagado sem entrar nele: o que esta do outro lado nao e nosso
+        static void Apagar(DirectoryInfo d)
+        {
+            foreach (FileInfo f in d.GetFiles()) { if (f.IsReadOnly) f.IsReadOnly = false; f.Delete(); } foreach (DirectoryInfo s in d.GetDirectories()) if ((s.Attributes & FileAttributes.ReparsePoint) != 0) s.Delete(); else Apagar(s); d.Attributes = FileAttributes.Directory; d.Delete();
         }
         static string Fazer(string arq, string destino, string senha, Action<int> andou)
         {
@@ -73,7 +107,7 @@ namespace BarraLateral
                 Assembly a = Assembly.Load("System.IO.Compression.FileSystem, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"); object z = a.GetType("System.IO.Compression.ZipFile").GetMethod("Open", new[] { typeof(string), Assembly.Load("System.IO.Compression, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089").GetType("System.IO.Compression.ZipArchiveMode"), typeof(Encoding) }).Invoke(null, new object[] { arq, 0, Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage) });
                 using ((IDisposable)z)
                 {
-                    System.Collections.ICollection l = (System.Collections.ICollection)z.GetType().GetProperty("Entries").GetValue(z, null); string raiz = Path.GetFullPath(destino).TrimEnd('\\') + "\\"; int n = 0, ult = -1; Dictionary<string, bool> feitos = new Dictionary<string, bool>();
+                    System.Collections.ICollection l = (System.Collections.ICollection)z.GetType().GetProperty("Entries").GetValue(z, null); string raiz = Path.GetFullPath(destino).TrimEnd('\\') + "\\"; int n = 0, ult = -1; decimal tudo = 0; foreach (object e in l) tudo += (long)e.GetType().GetProperty("Length").GetValue(e, null); try { DriveInfo dr = new DriveInfo(Path.GetPathRoot(raiz)); if (tudo > dr.AvailableFreeSpace) return "Aberto, este .zip ocupa " + Disco.Tamanho((long)Math.Min(tudo, long.MaxValue)) + ", e não cabe no espaço livre."; } catch (ArgumentException) { }
                     foreach (object e in l)
                     {
                         string nome = (string)e.GetType().GetProperty("FullName").GetValue(e, null), p = Path.GetFullPath(Path.Combine(raiz, nome.Replace('/', '\\'))); if (!p.StartsWith(raiz, StringComparison.OrdinalIgnoreCase)) return "Este .zip tenta gravar fora da pasta escolhida, então parei por segurança."; n++;

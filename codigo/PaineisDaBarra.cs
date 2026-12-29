@@ -204,7 +204,7 @@ int l = Tema.C.Lado; if (Tema.C.Deitada)
             Confirmar(p, "power", "Desligar", delegate { Desligar("/s /t 0"); });
             p.Corpo.Children.Add(Ui.Linha(Icones.Traco("x", 19), "Fechar esta barra", delegate { p.Barra.Close(); }));
         }
-        public static void Desligar(string a) { ProcessStartInfo i = new ProcessStartInfo("shutdown.exe", a); i.CreateNoWindow = true; i.UseShellExecute = false; Process.Start(i); }
+        public static void Desligar(string a) { ProcessStartInfo i = new ProcessStartInfo(Sistema.Do("shutdown.exe"), a); i.CreateNoWindow = true; i.UseShellExecute = false; using (Process.Start(i)) { } }
         static void Confirmar(Painel p, string icone, string nome, Action a)
         {
             bool certeza = false; Botao b = Ui.Linha(Icones.Traco(icone, 19), nome, null); TextBlock t = (TextBlock)((DockPanel)b.Child).Children[1];

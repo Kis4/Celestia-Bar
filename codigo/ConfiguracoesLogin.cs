@@ -41,9 +41,9 @@ namespace BarraLateral
             Chave(s, "Usar esta tela ao bloquear pela barra", l.Ligada, delegate(bool v) { l.Ligada = v; TelaLogin.Ocio(); MudouLogin(true); }); Nota(s, "Vale para o Bloquear do botão de energia, da bandeja e da busca (Ctrl+Espaço). O Win+L continua abrindo a tela do Windows.");
             if (l.Ligada)
             {
-                bool pula = TelaLogin.WindowsPula; Titulo(s, "Ao ligar o PC"); Aviso(s, l.AoLigar && pula ? "Ligado: o Windows entra sozinho e quem pede a senha é esta tela." : "Hoje quem pede a senha é a tela do Windows. O botão abaixo abre um script que explica o que muda antes de fazer qualquer coisa.");
-                if (!(l.AoLigar && pula)) Acao(s, "lock", "Pôr esta tela no lugar da do Windows", delegate { Roteiro("Ativar ao ligar o PC.bat"); }); if (pula) Acao(s, "redo", "Voltar para a tela do Windows", delegate { Roteiro("Desativar.bat"); });
-                if (l.AoLigar && pula) { int bv = Entrada.BemVindo(); if (bv == 1) Acao(s, "power", "Tirar a tela Bem-vindo do Windows", delegate { Roteiro("Ativar ao ligar o PC.bat"); }); else if (bv == 0) Nota(s, "A tela Bem-vindo, com a foto do perfil, ainda aparece por um instante: a Microsoft só deixa tirar nas edições Enterprise, Education e IoT."); }
+                bool pula = TelaLogin.WindowsPula; Titulo(s, "Ao ligar o PC"); Aviso(s, l.AoLigar && pula ? "Ligado: o Windows entra sozinho e quem pede a senha é esta tela." : "Hoje quem pede a senha é a tela do Windows. O botão abaixo pede permissão ao Windows e explica o que muda antes de fazer qualquer coisa.");
+                if (!(l.AoLigar && pula)) Acao(s, "lock", "Pôr esta tela no lugar da do Windows", delegate { Roteiro(true); }); if (pula) Acao(s, "redo", "Voltar para a tela do Windows", delegate { Roteiro(false); });
+                if (l.AoLigar && pula) { int bv = Entrada.BemVindo(); if (bv == 1) Acao(s, "power", "Tirar a tela Bem-vindo do Windows", delegate { Roteiro(true); }); else if (bv == 0) Nota(s, "A tela Bem-vindo, com a foto do perfil, ainda aparece por um instante: a Microsoft só deixa tirar nas edições Enterprise, Education e IoT."); }
                 if (l.AoLigar && pula && l.Confere == 3) Aviso(s, "Atenção: com Sem senha, qualquer pessoa que ligar o PC entra na sua conta.");
                 Chave(s, "Também cobrir depois da entrada do Windows", l.AoLigar, delegate(bool v) { l.AoLigar = v; MudouLogin(true); });
                 if (l.AoLigar && pula && l.ImagemTipo == 3) Chave(s, "Animar o fundo antes da senha", l.VivoCedo, delegate(bool v) { l.VivoCedo = v; MudouLogin(false); });
@@ -72,10 +72,9 @@ namespace BarraLateral
             Acao(Cartao(null), "redo", "Voltar a tela de login ao padrão", delegate { string antes = l.BloqueioAntes; c.Login = new LoginConf(); c.Login.BloqueioAntes = antes; foreach (Medida1 m in Aj.Todas) if (m.Grupo == "Login") Aj.Mudar(m.K, m.Padrao); TelaLogin.Ocio(); MudouLogin(true); });
         }
 
-        void Roteiro(string arq)
+        void Roteiro(bool ligar)
         {
-            string a = Organizacao.Ferramenta(Organizacao.LOGIN, arq); if (a == null) { estadoBloqueio = "Não encontrei o arquivo " + arq + " na pasta ferramentas, em Tela de login."; Montar(true); return; }
-            try { System.Diagnostics.ProcessStartInfo i = new System.Diagnostics.ProcessStartInfo(a); i.UseShellExecute = true; i.WorkingDirectory = Path.GetDirectoryName(a); System.Diagnostics.Process.Start(i); } catch (Exception e) { Registro.Erro("roteiro do login", e); }
+            if (Ferramentas.Tem(Organizacao.LOGIN, "login.ps1")) { Ferramentas.Login(ligar); return; } estadoBloqueio = "Não encontrei o arquivo login.ps1 na pasta ferramentas, em Tela de login."; Montar(true);
         }
         void Pin(Panel s)
         {

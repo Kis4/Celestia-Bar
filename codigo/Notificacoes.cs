@@ -72,7 +72,7 @@ namespace BarraLateral
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int p); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
         [StructLayout(LayoutKind.Sequential)] struct MSGE { public IntPtr h; public uint m; public IntPtr w, l; public uint t; public int x, y; }
         [DllImport("user32.dll")] static extern int GetMessage(out MSGE m, IntPtr h, uint a, uint b); [DllImport("user32.dll")] static extern bool PostThreadMessage(uint th, uint m, IntPtr w, IntPtr l); [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
-        static Barra barra; static Proc guarda; static uint fioGancho; static Thread leitor; static volatile bool vivo; static readonly AutoResetEvent chegou = new AutoResetEvent(false);
+        static Barra barra; static Proc guarda; static uint fioGancho; static Thread leitor; static volatile bool vivo; static volatile int vez; static readonly AutoResetEvent chegou = new AutoResetEvent(false);
         static IntPtr quadrinho; static RECT lugar; static volatile bool aVista, devolve; const int LONGE = 20000;
         public static string Problema; // por que nao esta funcionando, em palavras simples
 
@@ -80,7 +80,7 @@ namespace BarraLateral
         // Liga ou desliga de acordo com as configuracoes
         public static void Mudar()
         {
-            if (barra == null) return; if (!C.Ligado) { Parar(); return; } Silenciar(true); if (vivo) return; vivo = true; Problema = null;
+            if (barra == null) return; if (!C.Ligado) { Parar(); return; } Silenciar(true); if (vivo) return; vez++; vivo = true; Problema = null;
             leitor = new Thread(Ler); leitor.IsBackground = true; leitor.SetApartmentState(ApartmentState.MTA); leitor.Start(); Thread g = new Thread(Escutar); g.IsBackground = true; g.Start();
         }
         static void Parar() { Silenciar(false); if (!vivo) return; vivo = false; chegou.Set(); if (fioGancho != 0) PostThreadMessage(fioGancho, 0x12, IntPtr.Zero, IntPtr.Zero); fioGancho = 0; if (pilha != null) { pilha.Close(); pilha = null; } SonsDeAviso.Parar(); }
@@ -106,7 +106,7 @@ namespace BarraLateral
         // Ele e uma janela so, sempre a mesma. Muda de lugar uns 40 ms antes de aparecer, e nessa hora vai para fora da tela
         static void Escutar()
         {
-            fioGancho = GetCurrentThreadId(); guarda = delegate(IntPtr k, uint ev, IntPtr h, int obj, int filho, uint th, uint t)
+            int minha = vez; fioGancho = GetCurrentThreadId(); if (!vivo || minha != vez) return; guarda = delegate(IntPtr k, uint ev, IntPtr h, int obj, int filho, uint th, uint t)
             {
                 if (obj != 0 || !vivo) return; StringBuilder s = new StringBuilder(40); Nat.GetClassName(h, s, 40); if (s.ToString() != "Windows.UI.Core.CoreWindow") return;
                 if (h != quadrinho && !string.IsNullOrEmpty(C.Janela)) { StringBuilder n = new StringBuilder(100); GetWindowText(h, n, 100); if (n.ToString() == C.Janela) quadrinho = h; } // ja conhecido de outra vez: nem a primeira notificacao pisca no canto
@@ -165,7 +165,7 @@ namespace BarraLateral
             try
             {
                 if (string.IsNullOrEmpty(s) || s.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null; int f = app == null ? -1 : app.IndexOf('!'); string p = null;
-                if (s.StartsWith("ms-appdata:///", StringComparison.OrdinalIgnoreCase) && f > 0) { string r = s.Substring(14); string raiz = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", app.Substring(0, f)); p = Path.GetFullPath(Path.Combine(raiz, r.StartsWith("local/", StringComparison.OrdinalIgnoreCase) ? "LocalState\\" + r.Substring(6) : r.StartsWith("temp/", StringComparison.OrdinalIgnoreCase) ? "TempState\\" + r.Substring(5) : r)); if (!p.StartsWith(raiz, StringComparison.OrdinalIgnoreCase)) return null; }
+                if (s.StartsWith("ms-appdata:///", StringComparison.OrdinalIgnoreCase) && f > 0) { string r = s.Substring(14); string raiz = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", app.Substring(0, f)); p = Path.GetFullPath(Path.Combine(raiz, r.StartsWith("local/", StringComparison.OrdinalIgnoreCase) ? "LocalState\\" + r.Substring(6) : r.StartsWith("temp/", StringComparison.OrdinalIgnoreCase) ? "TempState\\" + r.Substring(5) : r)); if (!p.StartsWith(raiz + "\\", StringComparison.OrdinalIgnoreCase)) return null; }
                 else if (s.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) p = new Uri(s).LocalPath; else if (s.Length > 3 && s[1] == ':') p = s; return p == null || p.StartsWith("\\\\") || !File.Exists(p) ? null : p; // nada de endereco de rede: abrir a imagem mandaria o nome do usuario para fora
             }
             catch (Exception) { return null; }
@@ -173,10 +173,10 @@ namespace BarraLateral
 
         static void Ler()
         {
-            Medidor.Fio("notificacoes"); try { if (!Preparar()) { Registro.Nota("notificacoes.txt", "sem permissao"); Falhou(); return; } Novas(true); } catch (Exception e) { Registro.Erro("lista de notificacoes", e); Problema = "Este Windows não entrega as notificações para outros programas."; Falhou(); return; }
-            while (vivo)
+            int minha = vez; Medidor.Fio("notificacoes"); try { if (!Preparar()) { Registro.Nota("notificacoes.txt", "sem permissao"); Falhou(); return; } Novas(true); } catch (Exception e) { Registro.Erro("lista de notificacoes", e); Problema = "Este Windows não entrega as notificações para outros programas."; Falhou(); return; }
+            while (vivo && minha == vez)
             {
-                chegou.WaitOne(aVista ? 400 : -1); if (!vivo) return;
+                chegou.WaitOne(aVista ? 400 : -1); if (minha != vez) { chegou.Set(); return; } if (!vivo) return;
                 try
                 {
                     IntPtr h = suspeito; suspeito = IntPtr.Zero; if (TelaLogin.Fechada) continue; List<Aviso> l = Novas(false); for (int i = 0; l.Count == 0 && h != IntPtr.Zero && h != quadrinho && i < 3; i++) { Thread.Sleep(60); l = Novas(false); }
@@ -226,6 +226,7 @@ namespace BarraLateral
             object o = null; try { Guid i = typeof(IAtivacao).GUID; if (CoCreateInstance(ref c, IntPtr.Zero, 4, ref i, out o) != 0 || o == null) return false; CoAllowSetForegroundWindow(o, IntPtr.Zero); return ((IAtivacao)o).Activate(app, args, IntPtr.Zero, 0) >= 0; } catch (Exception e) { Registro.Erro("abrir pela notificacao", e); return false; } finally { if (o != null) Marshal.ReleaseComObject(o); }
         }
         // Um endereco (https, ms-settings, o do proprio aplicativo). Caminho de arquivo ou de rede nao e aberto
-        public static void Endereco(string s) { Uri u; if (!Uri.TryCreate(s, UriKind.Absolute, out u) || u.IsFile || u.IsUnc || u.Scheme.Length < 2) return; try { ProcessStartInfo i = new ProcessStartInfo(u.AbsoluteUri); i.UseShellExecute = true; using (Process.Start(i)) { } } catch (Exception) { } }
+        static readonly string[] PERIGO = { "shell", "search", "search-ms", "ms-msdt", "ms-officecmd", "ms-appinstaller", "javascript", "vbscript", "data", "file", "ms-word", "ms-excel", "ms-powerpoint", "ms-its", "its", "mk", "res", "ldap", "telnet" }; // enderecos usados em golpes para rodar coisas sem o usuario querer
+        public static void Endereco(string s) { Uri u; if (!Uri.TryCreate(s, UriKind.Absolute, out u) || u.IsFile || u.IsUnc || u.Scheme.Length < 2 || Array.IndexOf(PERIGO, u.Scheme.ToLowerInvariant()) >= 0) return; try { ProcessStartInfo i = new ProcessStartInfo(u.AbsoluteUri); i.UseShellExecute = true; using (Process.Start(i)) { } } catch (Exception) { } }
     }
 }

@@ -56,7 +56,7 @@ $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 if (-not $admin) {
     $a = "-NoProfile -ExecutionPolicy Bypass -File `"$($MyInvocation.MyCommand.Path)`" -Usuario `"$Usuario`""
     if ($Tirar) { $a += ' -Tirar' } else { $a += " -Exe `"$Exe`"" }
-    try { $p = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList $a } catch { exit 1 }
+    try { $p = Start-Process "$PSHOME\powershell.exe" -Verb RunAs -Wait -PassThru -ArgumentList $a } catch { exit 1 }
     exit $p.ExitCode
 }
 
@@ -101,7 +101,7 @@ try {
             Diga '  2. DESMARQUE "Os usuários devem digitar um nome de usuário e uma senha para usar este computador";'
             Diga '  3. clique em OK e digite a senha da conta duas vezes. É a senha, não o PIN. Se a conta não tem senha, deixe vazio.'
             Read-Host '  Enter para abrir' | Out-Null
-            Start-Process netplwiz -Wait
+            Start-Process "$env:SystemRoot\System32\netplwiz.exe" -Wait
             $ok = (Valor $logon 'AutoAdminLogon') -eq '1'
             if (-not $ok) { Read-Host '  Se a janela ainda está aberta, termine nela. Depois aperte Enter' | Out-Null; $ok = (Valor $logon 'AutoAdminLogon') -eq '1' }
             if (-not $ok) { Write-Host ''; Diga 'A caixinha continua marcada.' 'Yellow'; if ((Read-Host '  Tentar de novo? (S/N)') -notmatch '^[sS]') { break } }

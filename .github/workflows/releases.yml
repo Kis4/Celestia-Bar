@@ -1,0 +1,55 @@
+# Publica as versoes que ainda nao tem Release. Os textos ficam em .github/releases, um arquivo por versao.
+# A tag de cada versao precisa existir. So a mais nova leva o instalador, montado aqui mesmo a partir do codigo.
+name: Releases
+on:
+  push:
+    branches: [main]
+    paths: ['.github/releases/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  publicar:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Montar a versao mais nova
+        id: montar
+        shell: pwsh
+        run: |
+          $v = (Get-ChildItem .github/releases/v*.md | Sort-Object { [version]$_.BaseName.Substring(1) } | Select-Object -Last 1).BaseName
+          "nova=$v" >> $env:GITHUB_OUTPUT
+          gh release view $v *> $null
+          if ($LASTEXITCODE -eq 0) { "falta=nao" >> $env:GITHUB_OUTPUT; exit 0 }
+          "falta=sim" >> $env:GITHUB_OUTPUT
+          git checkout --quiet $v
+          powershell -NoProfile -ExecutionPolicy Bypass -File instalador/montar.ps1
+          if ($LASTEXITCODE) { exit 1 }
+          if ((Get-ChildItem saida -File).Name -notcontains "CelestiaBar-$($v.Substring(1))-portatil.zip") { throw "A tag $v nao e da mesma versao do codigo" }
+      - name: Comprovar a origem dos arquivos
+        if: steps.montar.outputs.falta == 'sim'
+        uses: actions/attest-build-provenance@v2
+        with: { subject-path: 'saida/*' }
+      - name: Publicar o que falta
+        shell: pwsh
+        run: |
+          $nova = '${{ steps.montar.outputs.nova }}'
+          foreach ($a in Get-ChildItem .github/releases/v*.md | Sort-Object { [version]$_.BaseName.Substring(1) }) {
+            $v = $a.BaseName
+            gh release view $v *> $null
+            if ($LASTEXITCODE -eq 0) { continue }
+            $t = [IO.File]::ReadAllText($a.FullName)
+            if ($v -eq $nova) {
+              $t += "`n## Conferir o arquivo`n`n``````text`n" + [IO.File]::ReadAllText("$pwd/saida/SHA256SUMS.txt").Trim() + "`n```````n"
+              $arquivos = (Get-ChildItem saida -File).FullName; $marca = '--latest'
+            } else { $arquivos = @(); $marca = '--latest=false' }
+            [IO.File]::WriteAllText("$env:RUNNER_TEMP/notas.md", $t)
+            gh release create $v @arquivos --verify-tag --title "Celestia Bar $($v.Substring(1))" --notes-file "$env:RUNNER_TEMP/notas.md" $marca
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          exit 0

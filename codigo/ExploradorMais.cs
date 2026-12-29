@@ -82,7 +82,7 @@ namespace BarraLateral
         void Paineis() { bool v = Tema.C.ArqPainel; colPainel.Width = new GridLength(v ? 270 : 0); painel.Visibility = v ? Visibility.Visible : Visibility.Collapsed; ditoPainel = null; Detalhar(); }
         void Detalhar()
         {
-            if (painel == null || !Tema.C.ArqPainel) { vezPainel++; return; } List<ItemArq> s = vit.Sel; string marca = string.Join("|", s.ConvertAll(delegate(ItemArq x) { return x.Caminho + x.Tam; }).ToArray()) + A.Pasta; if (marca == ditoPainel) return; ditoPainel = marca; int eu = ++vezPainel; StackPanel p = new StackPanel(); p.Margin = new Thickness(16);
+            if (painel == null || !Tema.C.ArqPainel) { vezPainel++; return; } List<ItemArq> s = vit.Sel; string marca = string.Join("|", s.ConvertAll(delegate(ItemArq x) { return x.Caminho + x.Tam; }).ToArray()) + A.Pasta + (s.Count == 0 ? "|" + vit.Itens.Count : ""); if (marca == ditoPainel) return; ditoPainel = marca; int eu = ++vezPainel; StackPanel p = new StackPanel(); p.Margin = new Thickness(16);
             ScrollViewer r = new ScrollViewer(); r.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden; r.Focusable = false; r.Content = p; painel.Child = r; if (s.Count != 1)
             {
                 TextBlock t = Ui.Texto(s.Count == 0 ? Nome(A.Pasta) : s.Count + " itens selecionados", 17, Tema.Tinta, true); p.Children.Add(t); if (s.Count == 0) { p.Children.Add(Ui.Nota(vit.Itens.Count + (vit.Itens.Count == 1 ? " item. " : " itens. ") + "Escolha um arquivo para ver os detalhes dele aqui.")); return; } List<string> l = Caminhos(); Somar(p, l, eu); return;
@@ -140,7 +140,7 @@ namespace BarraLateral
                 bool disco = p.Length == 3 && p[1] == ':'; if (disco) try { if (new DriveInfo(p).DriveType == DriveType.Removable) l.Add(new Opcao("Ejetar", "up", delegate { Casca.Ejetar(p); })); } catch (Exception) { } if (tirar != null) l.Add(new Opcao("Tirar dos favoritos", "x", tirar)); if (p != PC && !Casca.Especial(p)) { l.Add(new Opcao("Propriedades", "gear", delegate { Disco.Propriedades(hwnd, p); })); l.Add(new Opcao("Mais opções", "mais", delegate { MenuCompleto(q.X, q.Y, System.IO.Path.GetDirectoryName(p) ?? p, new List<string> { p }); })); } MenuModerno.Mostrar(q.X, q.Y, l);
             };
         }
-        static void MapearRede() { Apps.Fora(delegate { try { using (System.Diagnostics.Process.Start("rundll32.exe", "shell32.dll,SHHelpShortcuts_RunDLL Connect")) { } } catch (Exception e) { Registro.Erro("conectar rede", e); } }); }
+        static void MapearRede() { Apps.Fora(delegate { try { using (System.Diagnostics.Process.Start(Sistema.Do("rundll32.exe"), "shell32.dll,SHHelpShortcuts_RunDLL Connect")) { } } catch (Exception e) { Registro.Erro("conectar rede", e); } }); }
         void Esvaziar() { Casca.Esvaziar(hwnd, delegate { Atualizar(); }); }
 
         // ---------- Janelas e abas ----------

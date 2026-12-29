@@ -19,6 +19,13 @@ namespace BarraLateral
 
         public static readonly string Programa = Assembly.GetExecutingAssembly().Location, Arquivo = System.IO.Path.GetFileName(Programa), Nome = System.IO.Path.GetFileNameWithoutExtension(Programa).Replace(".anterior", "");
 
+        // Caminho completo de um programa do Windows. Chamado so pelo nome, um arquivo com o mesmo nome na pasta da barra abriria no lugar dele
+        public static string Do(string nome)
+        {
+            if (string.IsNullOrEmpty(nome) || nome.IndexOfAny(new[] { '\\', '/', ':', '"' }) >= 0) return nome; string s = Environment.SystemDirectory, w = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            foreach (string f in System.IO.Path.HasExtension(nome) ? new[] { nome } : new[] { nome + ".exe", nome + ".cpl", nome + ".msc" }) foreach (string d in new[] { s, w, System.IO.Path.Combine(s, "WindowsPowerShell\\v1.0") }) { string c = System.IO.Path.Combine(d, f); if (System.IO.File.Exists(c)) return c; } return nome;
+        }
+
         public static void Inicio(bool ligar)
         {
             try

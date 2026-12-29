@@ -16,14 +16,18 @@ using System.Windows.Threading;
 
 [assembly: System.Reflection.AssemblyTitle("Celestia Bar")]
 [assembly: System.Reflection.AssemblyProduct("Celestia Bar")]
-[assembly: System.Reflection.AssemblyVersion("11.6.0.0")]
+[assembly: System.Reflection.AssemblyCompany("Celestia Bar")]
+[assembly: System.Reflection.AssemblyDescription("Barra para o Windows 10 e 11, de codigo aberto. https://github.com/Kis4/Celestia-Bar")]
+[assembly: System.Reflection.AssemblyCopyright("Kis4 e colaboradores. Licenca GPL-3.0")]
+[assembly: System.Reflection.AssemblyVersion("11.7.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("11.7.0.0")]
 
 namespace BarraLateral
 {
     public class Programa
     {
         public const string UNICA = "BarraLateral_Unica";
-        static readonly string[] SINAIS = { "BarraLateral_Fechar", "BarraLateral_Config", "BarraLateral_Esconder", "BarraLateral_Restaurar", "BarraLateral_Remover", "BarraLateral_LoginLigar", "BarraLateral_LoginTirar" };
+        static readonly string[] SINAIS = { "BarraLateral_Fechar", "BarraLateral_Config", "BarraLateral_Esconder", "BarraLateral_Restaurar", "BarraLateral_Remover", "BarraLateral_LoginLigar", "BarraLateral_LoginTirar", "BarraLateral_Apresentar" };
 
         // Sem argumento: abre a barra ou, se ela ja estiver aberta, as configuracoes.
         // /inicio, /fechar, /esconder, /restaurar e /guarda sao usados pelos atalhos e pela propria barra.
@@ -32,13 +36,15 @@ namespace BarraLateral
         {
             string a = args.Length > 0 ? args[0].ToLowerInvariant() : "";
             if (a == "/guarda") { int pid; if (args.Length > 1 && int.TryParse(args[1], out pid)) BarraWindows.Guardar(pid, UNICA); return; }
-            if (a == "/assinar") { try { Atualiza.Assinar(System.Reflection.Assembly.GetExecutingAssembly().Location, null); } catch (Exception e) { Registro.Erro("assinar", e); } return; } // chamado pelo Compilar e abrir.bat
+            if (a == "/assinar") { try { Atualiza.Assinar(System.Reflection.Assembly.GetExecutingAssembly().Location, null); } catch (Exception e) { Registro.Erro("assinar", e); } return; } // chamado pelo instalador
             if (a == "/vigiar") { int v; int w = 0; if (args.Length > 2) int.TryParse(args[2], out w); if (args.Length > 1 && int.TryParse(args[1], out v)) Atualiza.Vigiar(v, w); return; }
             if (a == "/vigialogin") { int l; if (args.Length > 1 && int.TryParse(args[1], out l)) TelaLogin.Guardar(l); return; }
             if (a == "/guardaentrada") { Entrada.Guardar(UNICA, TelaLogin.ABERTO); return; }
             if (a == "/menuwindows") { int mx, my, r = 1; if (args.Length > 3 && int.TryParse(args[1], out mx) && int.TryParse(args[2], out my)) try { r = Casca.MenuAqui(mx, my, args[3]); } catch (Exception e) { Registro.Erro("menu do Windows", e); } Environment.Exit(r); }
             bool entrada = a == "/entrada"; if (entrada) { Entrada.Desarmar(); a = "/inicio"; } // o Windows abriu a barra no lugar da area de trabalho
             if (a == "/trocar") Atualiza.Chegou = true; Relogio.Start();
+            // Aberta antes como administrador, a barra e intocavel para esta copia: sai sem alarde em vez de cair com erro
+            try { using (new Mutex(false, UNICA)) foreach (string n in SINAIS) using (new EventWaitHandle(false, EventResetMode.AutoReset, n)) { } } catch (UnauthorizedAccessException e) { Registro.Erro("a barra ja esta aberta como administrador", e); return; }
             EventWaitHandle[] sinais = new EventWaitHandle[SINAIS.Length];
             for (int i = 0; i < sinais.Length; i++) sinais[i] = new EventWaitHandle(false, EventResetMode.AutoReset, SINAIS[i]);
             using (Mutex m = new Mutex(false, UNICA))
@@ -47,7 +53,7 @@ namespace BarraLateral
                 if (!minha)
                 {
                     if (entrada) { Entrada.Guardar(UNICA, TelaLogin.ABERTO); return; }
-                    int s = a == "/fechar" ? 0 : a == "/esconder" ? 2 : a == "/restaurar" ? 3 : a == "/remover" ? 4 : a == "/login-ligar" ? 5 : a == "/login-tirar" ? 6 : a == "/inicio" ? -1 : 1;
+                    int s = a == "/fechar" ? 0 : a == "/esconder" ? 2 : a == "/restaurar" ? 3 : a == "/remover" ? 4 : a == "/login-ligar" ? 5 : a == "/login-tirar" ? 6 : a == "/apresentar" ? 7 : a == "/inicio" || a == "/instalado" || a == "/devolver" ? -1 : 1;
                     if (s >= 0) sinais[s].Set();
                     if (s == 0) { try { minha = m.WaitOne(8000); } catch (AbandonedMutexException) { minha = true; } if (minha) m.ReleaseMutex(); EsperarSaida(); }
                     if (s == 3)
@@ -67,6 +73,8 @@ namespace BarraLateral
                     if (a == "/fechar") { EsperarSaida(); return; }
                     Config c = Config.Ler(); if (a == "/restaurar") { c.EsconderBarra = c.SemBarra = false; c.Salvar(); BarraWindows.Mostrar(c); return; }
                     if (a == "/login-ligar" || a == "/login-tirar") { TelaLogin.AoIniciar(c, a == "/login-ligar"); return; }
+                    if (a == "/devolver") { Tema.C = c; PapelContinuo.Tirar(); Avisos.Devolver(c); c.Avisos.Ligado = c.Login.Ligada = c.Login.AoLigar = c.EsconderBarra = c.SemBarra = c.IniciarComWindows = false; c.Salvar(); Config.Descarregar(); BarraWindows.Mostrar(c); Entrada.Desarmar(); Sistema.Inicio(false); return; } // o desinstalador pede: tudo do Windows volta a ser como era
+                    Barra.Volta = a == "/instalado" || a == "/apresentar"; if (a == "/instalado") { c.EsconderBarra = Array.IndexOf(args, "mostrar") < 0; c.SemBarra &= c.EsconderBarra; c.IniciarComWindows = Array.IndexOf(args, "naoiniciar") < 0; c.Salvar(); } // as escolhas feitas no instalador
                     if (a == "/esconder" || a == "/remover") { c.EsconderBarra = true; c.SemBarra |= a == "/remover"; c.Salvar(); }
                     foreach (EventWaitHandle e in sinais) e.Reset(); if (a == "/trocar") c = Assentar(c); BarraWindows.Cedo(c);
                     bool tranca = a == "/inicio" && c.Login.Ligada && c.Login.AoLigar && (entrada || TelaLogin.SessaoNova()); if (tranca) Preto.Abrir();
@@ -104,14 +112,14 @@ namespace BarraLateral
         static void Depois(double ms, Action a) { System.Windows.Threading.DispatcherTimer t = new System.Windows.Threading.DispatcherTimer(); t.Interval = TimeSpan.FromMilliseconds(ms); t.Tick += delegate { t.Stop(); a(); }; t.Start(); }
         static void Rodar(EventWaitHandle[] sinais, Config c, bool inicio)
         {
-            Fluidez.Inicio(); Config.Enfileirar(); if (!c.Placa) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly; Application app = new Application(); app.ShutdownMode = ShutdownMode.OnMainWindowClose; app.SessionEnding += delegate { Entrada.Armar(); PapelContinuo.Encerrando(); Depois(90000, delegate { Entrada.Desarmar(); TelaLogin.Anotar("o desligamento foi cancelado"); }); Tema.C.Salvar(); Config.Descarregar(); }; // desligando: grava antes de sair
+            Fluidez.Inicio(); Config.Enfileirar(); RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly; Application app = new Application(); app.ShutdownMode = ShutdownMode.OnMainWindowClose; app.SessionEnding += delegate { Entrada.Armar(); PapelContinuo.Encerrando(); Depois(90000, delegate { Entrada.Desarmar(); TelaLogin.Anotar("o desligamento foi cancelado"); }); Tema.C.Salvar(); Config.Descarregar(); }; // desligando: grava antes de sair
             app.DispatcherUnhandledException += delegate(object s, DispatcherUnhandledExceptionEventArgs e) { Registro.Erro("barra", e.Exception); e.Handled = true; };
             AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Exception x = e.ExceptionObject as Exception; if (x != null) Registro.Erro("fatal", x); };
             try { System.Runtime.ProfileOptimization.SetProfileRoot(Registro.Diario); System.Runtime.ProfileOptimization.StartProfile("inicio.cache"); } catch (Exception) { } // abre mais rapido a partir da segunda vez
             foreach (Fixado f in c.Fixados) if (string.IsNullOrWhiteSpace(f.Nome) && f.Arquivo) f.Nome = System.IO.Path.GetFileNameWithoutExtension(f.Id);
             Medidor.Olhar(Dispatcher.CurrentDispatcher); Medidor.Trecho("ler o tema", delegate { Tema.C = c; Aj.Ler(); Tema.Aplicar(); Sistema.Inicio(c.IniciarComWindows); });
             Barra b = null; Medidor.Trecho("criar a barra", delegate { b = new Barra(); }); app.MainWindow = b;
-            Action[] fazer = { b.Close, delegate { Central.Abrir(b); }, delegate { b.EsconderWindows(true); }, delegate { Tema.C.SemBarra = false; b.EsconderWindows(false); }, delegate { Tema.C.SemBarra = true; b.EsconderWindows(true); }, delegate { TelaLogin.AoIniciar(Tema.C, true); Central.Redesenhar(); }, delegate { TelaLogin.AoIniciar(Tema.C, false); Central.Redesenhar(); } };
+            Action[] fazer = { b.Close, delegate { Central.Abrir(b); }, delegate { b.EsconderWindows(true); }, delegate { Tema.C.SemBarra = false; b.EsconderWindows(false); }, delegate { Tema.C.SemBarra = true; b.EsconderWindows(true); }, delegate { TelaLogin.AoIniciar(Tema.C, true); Central.Redesenhar(); }, delegate { TelaLogin.AoIniciar(Tema.C, false); Central.Redesenhar(); }, delegate { b.Apresentar(); } };
             for (int i = 0; i < sinais.Length; i++) { int n = i; Action f = delegate { if (n == 0 || n > 4 || !TelaLogin.Fechada) fazer[n](); }; ThreadPool.RegisterWaitForSingleObject(sinais[i], delegate { b.Dispatcher.BeginInvoke(f); }, null, -1, false); }
             bool mostrou = false; Action mostrar = delegate { if (mostrou) return; mostrou = true; Entrada.Mesa(); if (TelaLogin.Fechada) b.Topmost = false; Medidor.Trecho("mostrar a barra", b.Show); TelaLogin.PorCima(); }; TelaLogin.Saiu = delegate { if (mostrou) b.Voltar(); }; // nasce por baixo da tela de login e so sobe quando ela sai
             if (inicio) { TelaLogin.Pronta = mostrar; TelaLogin.Trancar(); Fluidez.Preparar(); Action olha = null; olha = delegate { if (mostrou) return; if (!TelaLogin.Fechada) mostrar(); else Depois(2000, olha); }; Depois(6000, olha); } else { Entrada.Desarmar(); mostrar(); } // trancada, a barra so nasce depois da senha
@@ -170,6 +178,7 @@ namespace BarraLateral
             src.AddHook(Mensagem); Icones.Escala = Math.Max(1, dpi * 1.2);
             Medidor.Trecho("  reservar o espaco", Registrar); Medidor.Trecho("  montar", Montar); Medidor.Trecho("  posicionar", Posicionar); mosaico = new Mosaico(); Medidor.Trecho("  papel e barra do Windows", Segundo);
             Medidor.Fio("tela da barra"); Medidor.Trecho("  avisos", Eventos.Ligar); Medidor.Ligar(); Ritmo(); relogio.Start();
+            Cheia.Conferir = delegate { if (Caida() || emCheia != Cheia.Agora || moldura != null && moldura.Caida()) Dispatcher.BeginInvoke(new Action(Firmar)); };
             Cheia.Ligar(delegate { Dispatcher.BeginInvoke(new Action(delegate { TelaCheia(Cheia.Agora); }), DispatcherPriority.Send); }); vigia = new Vigia(delegate(Estado e) { Dispatcher.BeginInvoke(new Action(delegate { Medidor.Obra("atualizar a barra", delegate { Receber(e); }); })); });
             Apps.Carregar(delegate { Dispatcher.BeginInvoke(new Action(PrimeiraVez)); });
             Medidor.Trecho("  painel rapido", delegate { topo = new Topo(this, dpi); }); Medidor.Trecho("  previas", delegate { previa = new Previa(this, dpi); }); Medidor.Trecho("  teclas", Teclas); Vidrar();
@@ -289,7 +298,7 @@ namespace BarraLateral
             {
                 long n = w.ToInt64();
                 if (n == 1) Posicionar();
-                else if (n == 2) Eventos.Acordar(); // quem decide se ha algo em tela cheia e a leitura das janelas
+                else if (n == 2) { Cheia.Avisar(); Eventos.Acordar(); } // o Windows avisa que algo entrou ou saiu da tela cheia; quem decide e a leitura das janelas
                 ok = true;
             }
             else if (m == 0x218 && (w.ToInt64() == 4 || w.ToInt64() == 0x12)) TelaLogin.Dormir(); // vai suspender, ou acabou de acordar
@@ -336,10 +345,17 @@ namespace BarraLateral
             {
                 cheia = some; if (some) { Fechar(); Topmost = false; if (busca == null || !busca.Aberta) Nat.SetWindowPos(hwnd, new IntPtr(1), 0, 0, 0, 0, 0x13 | 0x80); } else Reaparecer();
             }
-            else if (sim) Reaparecer(); // a barra foi mantida em tela cheia: por cima do programa que acabou de abrir
+            else if (sim) { Reaparecer(); if (moldura != null) moldura.Subir(); } // a barra foi mantida em tela cheia: por cima do programa que acabou de abrir
             Arredondar(); Widgets.Cheia(sim); CantosApps.Avisar(); Eventos.Acordar(); if (some) return;
             int eu = voltas; foreach (int ms in new[] { 120, 500, 1500 }) Depois(ms, delegate { if (eu == voltas && !cheia && (!Nat.IsWindowVisible(hwnd) || (Nat.GetWindowLongPtr(hwnd, Nat.EXSTYLE).ToInt64() & 8) == 0)) Reaparecer(); }); // um jogo que troca a resolucao pode derrubar a barra de novo enquanto fecha
         }
+        // Rede de seguranca: se um jogo, ou o proprio Windows, derrubou ou escondeu a barra e as bordas sem haver nada em tela cheia, elas voltam sozinhas
+        void Firmar()
+        {
+            if (!registrada || TelaLogin.Fechada || !IsLoaded) return; if (emCheia != Cheia.Agora) { TelaCheia(Cheia.Agora); return; } if (cheia) return;
+            if (Caida()) { Registro.Nota("tela-cheia.txt", "a barra tinha sumido e voltou"); Reaparecer(); } if (moldura != null && moldura.Caida()) moldura.Subir();
+        }
+        bool Caida() { return registrada && !cheia && !TelaLogin.Fechada && (!Nat.IsWindowVisible(hwnd) || (Nat.GetWindowLongPtr(hwnd, Nat.EXSTYLE).ToInt64() & 8) == 0); }
         void Reaparecer() { Topmost = true; Nat.SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x13 | 0x40); Posicionar(); }
         public void ReverCheia() { TelaCheia(Cheia.Agora); AjustarTopo(false); }
         void Arredondar()
@@ -517,6 +533,9 @@ string novaDe, contada = "";
         // Troca a borda da barra; tudo o que se prende a ela vai junto
         public void Mover(int lado) { if (lado == Tema.C.Lado) return; Tema.C.Lado = lado; Tema.C.Direita = lado == 2; Refazer(true); }
 
+        // A volta rapida pelos recursos: sozinha so na primeira vez; depois, pelo Inicio das configuracoes
+        public void Apresentar() { BoasVindas.Abrir(this); }
+        public static bool Volta; // o instalador acabou de rodar: mostra mesmo para quem tinha configuracoes guardadas de antes
         void PrimeiraVez()
         {
             if (!Tema.C.Iniciada && Apps.Lista.Count > 0)
@@ -524,8 +543,9 @@ string novaDe, contada = "";
                 // comeca com o explorador e o navegador padrao de quem instalou
                 string pa = Sistema.NavegadorPadrao(); foreach (AppInfo a in Apps.Lista) if (a.Id == "Microsoft.Windows.Explorer") { Fixar(a.Nome, a.Id, false); break; }
                 if (pa != null) foreach (AppInfo a in Apps.Lista) if (a.Nome.IndexOf(pa, StringComparison.OrdinalIgnoreCase) >= 0 && a.Nome.Length < pa.Length + 12 && a.Nome.IndexOf("Priv", StringComparison.OrdinalIgnoreCase) < 0) { Fixar(a.Nome, a.Id, false); break; }
-                Tema.C.Iniciada = true; Tema.C.Salvar();
+                Tema.C.Iniciada = Volta = true; Tema.C.Salvar();
             }
+            if (Volta) { Volta = false; Depois(1500, Apresentar); }
         }
         public void Fixar(string nome, string id, bool arquivo) { Fixar(nome, id, arquivo, -1); }
         public void Fixar(string nome, string id, bool arquivo, int lugar)
@@ -723,7 +743,7 @@ string novaDe, contada = "";
             if (marca == null) marca = e.Marca; else if (marca != e.Marca) { marca = e.Marca; if (Tema.C.Modo == 2 || Tema.C.Tema == 1 || !Tema.C.Fundo || Tema.C.FundoTipo == 1) Dispatcher.BeginInvoke(new Action(Talvez)); }
             if (DateTime.Now < ate && esperado >= 0 && e.Atual != esperado) e.Atual = Math.Min(est.Atual, e.Areas - 1); else if (esperado >= 0 && e.Atual == esperado) esperado = -1;
             if (DateTime.Now < volAte) { e.Vol = est.Vol; e.Mudo = est.Mudo; }
-            est = e; Pontos(); Fixados(); Status(); if (painel != null) painel.Avisar();
+            est = e; Firmar(); Pontos(); Fixados(); Status(); if (painel != null) painel.Avisar();
         }
         string icVol;
         void Status()

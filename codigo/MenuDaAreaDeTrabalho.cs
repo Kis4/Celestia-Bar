@@ -58,7 +58,7 @@ namespace BarraLateral
         }
         void Voltar() { if (antes != IntPtr.Zero && antes != hwnd && NatJ.IsWindow(antes)) Frente.Trazer(antes); }
         void Rodar(Opcao o) { Sumir(); Voltar(); if (o.Fazer != null) Dispatcher.BeginInvoke(o.Fazer, DispatcherPriority.Background); }
-        void Sumir() { if (!aberto) return; aberto = false; if (AoFechar != null) AoFechar(); cortina.Ir(0, Tema.Ms * .12, Tema.Suave, delegate { if (!aberto) { Hide(); casca.Child = null; } }); }
+        void Sumir() { foco = null; if (!aberto) return; aberto = false; if (AoFechar != null) AoFechar(); cortina.Ir(0, Tema.Ms * .12, Tema.Suave, delegate { if (!aberto) { Hide(); casca.Child = null; } }); }
         void Teclas(object s, KeyEventArgs e)
         {
             if (e.Key == Key.Escape) { e.Handled = true; Sumir(); Voltar(); }
@@ -189,7 +189,7 @@ namespace BarraLateral
             try
             {
                 string prog = c, arg = ""; if (c[0] == '"' && c.IndexOf('"', 1) > 0) { int k = c.IndexOf('"', 1); prog = c.Substring(1, k - 1); arg = c.Substring(k + 1).Trim(); } else if (!File.Exists(c) && !Directory.Exists(c) && !c.Contains("://") && c.IndexOf(' ') > 0) { int k = c.IndexOf(' '); prog = c.Substring(0, k); arg = c.Substring(k + 1); }
-                ProcessStartInfo p = new ProcessStartInfo(prog, arg); p.UseShellExecute = true; if (File.Exists(prog)) p.WorkingDirectory = System.IO.Path.GetDirectoryName(prog); using (Process.Start(p)) { }
+                ProcessStartInfo p = new ProcessStartInfo(Sistema.Do(prog), arg); p.UseShellExecute = true; p.WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); if (File.Exists(prog)) p.WorkingDirectory = System.IO.Path.GetDirectoryName(prog); using (Process.Start(p)) { }
             }
             catch (Exception e) { Registro.Erro("comando " + c, e); }
         }

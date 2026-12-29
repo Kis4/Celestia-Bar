@@ -2,9 +2,9 @@
 param([string]$Exe, [string]$Usuario, [switch]$Tirar)
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
-    $a = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$($MyInvocation.MyCommand.Path)`""
+    $a = "-NoProfile -ExecutionPolicy Bypass -File `"$($MyInvocation.MyCommand.Path)`""
     if ($Tirar) { $a += ' -Tirar' } else { $a += " -Exe `"$Exe`" -Usuario `"$Usuario`"" }
-    try { Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList $a } catch { exit 1 }
+    try { Start-Process "$PSHOME\powershell.exe" -Verb RunAs -Wait -ArgumentList $a } catch { exit 1 }
     exit
 }
 if ($Tirar) { Unregister-ScheduledTask -TaskName BarraLateral -Confirm:$false -ErrorAction SilentlyContinue; exit }

@@ -36,28 +36,26 @@ namespace BarraLateral
             else { Aviso(s, Nova.Erro != null ? Nova.Erro : Nova.Vista != DateTime.MinValue ? "Você tem a versão mais nova." : "Tudo em dia."); Acao(s, "redo", "Procurar atualização", delegate { procurando = true; Montar(true); System.Threading.ThreadPool.QueueUserWorkItem(delegate { Nova.Procurar(); Atualiza.Verificar(); Dispatcher.BeginInvoke(new Action(delegate { procurando = false; if (unica == this && procura.Text == "") Montar(true); })); }); }); }
             Chave(s, "Avisar quando sair uma versão nova", Tema.C.Novidades, delegate(bool v) { Tema.C.Novidades = v; Tema.C.Salvar(); });
         }
-        // Cada versao com a data e a hora; a atual aberta, as antigas num clique
-        // Fechada, uma versao mostra so as primeiras mudancas; o resto fica atras do "Ver mais"
-        static bool procurando; string notaAberta, notaInteira; const int RESUMIDA = 3;
+        // So a versao atual, em poucas linhas. O resto dela e as versoes antigas ficam atras de um clique
+        static bool procurando; string notaAberta; bool antigas; const int RESUMIDA = 4;
         void CartaoNotas()
         {
-            StackPanel s = Cartao("Notas da atualização"); foreach (NotaVersao z in NotaVersao.Todas)
+            NotaVersao nova = NotaVersao.Todas[0]; StackPanel s = Cartao("Novidades da " + nova.Versao); LinhasDaNota(s, nova, notaAberta == nova.Versao);
+            WrapPanel w = new WrapPanel(); w.Margin = new Thickness(0, 8, 0, 0); s.Children.Add(w);
+            if (nova.Mudancas.Length > RESUMIDA) w.Children.Add(Fichinha(notaAberta == nova.Versao ? "Mostrar menos" : "Ver tudo", delegate { notaAberta = notaAberta == nova.Versao ? null : nova.Versao; Montar(true); }));
+            w.Children.Add(Fichinha(antigas ? "Esconder versões antigas" : "Versões antigas", delegate { antigas = !antigas; notaAberta = null; Montar(true); })); if (!antigas) return;
+            WrapPanel v = new WrapPanel(); v.Margin = new Thickness(0, 6, 0, 0); s.Children.Add(v); foreach (NotaVersao z in NotaVersao.Todas) { NotaVersao n = z; if (n == nova) continue; Botao b = Fichinha(n.Versao, delegate { notaAberta = notaAberta == n.Versao ? null : n.Versao; Montar(true); }); b.Ativo = notaAberta == n.Versao; v.Children.Add(b); }
+            foreach (NotaVersao z in NotaVersao.Todas) if (z != nova && z.Versao == notaAberta) LinhasDaNota(s, z, true);
+        }
+        static Botao Fichinha(string t, Action a) { Botao b = Ui.Ficha(t, false, a); b.Height = 28; b.Margin = new Thickness(0, 0, 8, 6); return b; }
+        void LinhasDaNota(StackPanel s, NotaVersao n, bool toda)
+        {
+            TextBlock r = Ui.Texto(n.Quando + ". " + n.Resumo, 13, Tema.Fraca, false); r.Margin = new Thickness(0, 2, 0, 6); s.Children.Add(r); int k = 0;
+            foreach (BarraLateral.Nota x in n.Mudancas)
             {
-                NotaVersao n = z; bool primeira = n == NotaVersao.Todas[0], ab = notaAberta == null ? primeira : notaAberta == n.Versao; Botao b = Ui.Linha(Icones.Traco(ab ? "certo" : "cal", 18), "Versão " + n.Versao + "  ·  " + n.Quando, delegate { notaAberta = ab ? "" : n.Versao; Montar(true); }); b.Ativo = ab; s.Children.Add(b);
-                if (!ab) continue; StackPanel l = new StackPanel(); l.Margin = new Thickness(12, 8, 8, 14); l.Children.Add(Ui.Texto(n.Resumo, 15, Tema.Tinta, false));
-                bool longa = n.Mudancas.Length > RESUMIDA + 1, toda = !longa || notaInteira == n.Versao; int postas = 0;
-                for (int t = 0; t < BarraLateral.Nota.Tipos.Length && (toda || postas < RESUMIDA); t++)
-                {
-                    BarraLateral.Nota[] desta = Array.FindAll(n.Mudancas, delegate(BarraLateral.Nota q) { return q.Tipo == t; }); if (desta.Length == 0) continue; TextBlock tt = Ui.Texto(BarraLateral.Nota.Tipos[t], 16, Tema.Ac, true); tt.Margin = new Thickness(0, 18, 0, 2); l.Children.Add(tt);
-                    foreach (BarraLateral.Nota x in desta)
-                    {
-                        if (!toda && postas >= RESUMIDA) break; postas++;
-                        BarraLateral.Nota q = x; DockPanel d = new DockPanel(); d.Margin = new Thickness(0, 8, 0, 4); if (q.Pagina >= 0) { Botao ir = Ui.Ficha("Abrir", false, delegate { Pagina(q.Pagina); }); ir.Height = 30; ir.Margin = new Thickness(14, 0, 0, 0); ir.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(ir, Dock.Right); d.Children.Add(ir); }
-                        StackPanel tx = new StackPanel(); tx.Children.Add(Ui.Texto(q.Titulo, 14.5, Tema.Tinta, true)); TextBlock ex = Ui.Texto(q.Texto, 13.5, Tema.Fraca, false); ex.Margin = new Thickness(0, 2, 0, 0); tx.Children.Add(ex); if (q.Mascotes) tx.Children.Add(BarraLateral.Nota.Turma()); d.Children.Add(tx); l.Children.Add(d);
-                    }
-                }
-                if (longa) { Botao vm = Ui.Ficha(toda ? "Ver menos" : "Ver mais " + (n.Mudancas.Length - RESUMIDA) + " mudanças", false, delegate { notaInteira = toda ? null : n.Versao; Montar(true); }); vm.Margin = new Thickness(0, 12, 0, 0); vm.HorizontalAlignment = HorizontalAlignment.Left; l.Children.Add(vm); }
-                s.Children.Add(l);
+                if (!toda && k++ >= RESUMIDA) break; BarraLateral.Nota q = x; DockPanel d = new DockPanel(); TextBlock tp = Ui.Texto(BarraLateral.Nota.Tipos[q.Tipo], 12, q.Tipo == 2 ? Tema.Fraca : Tema.Ac, true); tp.Width = 70; tp.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(tp, Dock.Left); d.Children.Add(tp); TextBlock tx = Ui.Texto(q.Texto, 13.5, Tema.Tinta, false); tx.VerticalAlignment = VerticalAlignment.Center; d.Children.Add(tx);
+                if (q.Pagina > 0) { Botao b = new Botao(d, null, delegate { Pagina(q.Pagina); }); b.CornerRadius = new CornerRadius(8); b.Padding = new Thickness(8, 3, 8, 3); b.Margin = new Thickness(-8, 0, -8, 0); s.Children.Add(b); } else { d.Margin = new Thickness(0, 3, 0, 3); s.Children.Add(d); }
+                if (q.Mascotes) s.Children.Add(BarraLateral.Nota.Turma());
             }
         }
         void AparenciaBarra()
@@ -90,8 +88,10 @@ namespace BarraLateral
         {
             Config c = Tema.C; StackPanel s = Cartao("Fluidez"); Chave(s, "Abrir tudo rápido", c.Rapida, delegate(bool v) { c.Rapida = v; c.Salvar(); }); Nota(s, "Painéis, menu e busca abrem em no máximo um quarto de segundo, mesmo com a duração das animações maior.");
             Chave(s, "Proteger a interface quando o PC estiver no limite", c.Protecao, delegate(bool v) { c.Protecao = v; c.Salvar(); }); Nota(s, "Com o processador acima de 88%, programas pesados em segundo plano cedem a vez. O programa em uso nunca é mexido, e tudo volta ao normal depois.");
-            Chave(s, "Usar a placa de vídeo nas janelas opacas", c.Placa, delegate(bool v) { c.Placa = v; c.Salvar(); }); Nota(s, "Desligado, a barra usa bem menos memória. A mudança vale na próxima vez que ela abrir.");
+            Chave(s, "Usar a placa de vídeo no explorador", c.Placa, delegate(bool v) { c.Placa = v; c.Salvar(); }); Nota(s, "Desligado, a barra usa menos memória quando o explorador está aberto. Vale para as próximas janelas dele.");
             Nota(s, "Agora: processador " + Fluidez.Cpu + "%, RAM " + Fluidez.Ram + "%. Memória reservada para a barra: " + Fluidez.Reservado + " MB.");
+            if (!Ferramentas.Tem(Organizacao.OTIMIZA, "otimizar.ps1")) return; s = Cartao("Otimizar o PC"); bool feito = Ferramentas.Otimizado; Nota(s, feito ? "O PC já foi otimizado. O que mudou está anotado e pode voltar a ser como era." : "Ajusta a prioridade da barra, a memória virtual, a compressão da memória e o plano de energia. O Windows pede permissão de administrador, e dá para desfazer aqui mesmo.");
+            Acao(s, feito ? "redo" : "pulso", feito ? "Desfazer a otimização" : "Otimizar agora", delegate { Ferramentas.Otimizar(!feito); });
         }
 
         // ---------- Busca, Alt+Tab, Win+Tab, cantos e tela cheia ----------
@@ -191,7 +191,7 @@ namespace BarraLateral
         {
             StackPanel s = Cartao("Medidas dos painéis"); Ajustes(s, "Painéis"); Padroes(s, "Painéis"); s = Cartao("Código-fonte"); Nota(s, "Todo o programa está em texto, na pasta codigo. O arquivo Personalizado.cs é seu: tem exemplos prontos e as próximas versões não vão substituí-lo.");
             Acao(s, "term", "Editar o Personalizado.cs", delegate { Bandeja.Rodar("notepad.exe \"" + System.IO.Path.Combine(Registro.Pasta, "codigo", "Personalizado.cs") + "\""); }); Acao(s, "folder", "Abrir a pasta do código", delegate { Arquivos.Abrir(System.IO.Path.Combine(Registro.Pasta, "codigo")); });
-            Acao(s, "redo", "Recompilar e abrir de novo", delegate { try { ProcessStartInfo p = new ProcessStartInfo(Organizacao.Instalador); p.WorkingDirectory = Registro.Pasta; p.UseShellExecute = true; using (Process.Start(p)) { } } catch (Exception e) { Registro.Erro("recompilar", e); } }); Nota(s, "Se houver um erro no código, a janela preta mostra a linha e a versão anterior continua valendo.");
+            Acao(s, "redo", "Recompilar e abrir de novo", barra.Atualizar); Nota(s, "Se houver um erro no código, a versão anterior continua valendo e o motivo aparece em Início.");
         }
         void CartaoCores()
         {
@@ -295,7 +295,7 @@ namespace BarraLateral
             if (e == 4)
             {
                 Aviso(s, "O serviço de mídia do Windows está desligado neste PC. Sem ele, a barra descobre a música pelo título da aba, sem capa nem tempo.");
-                Acao(s, "music", "Ligar o serviço (pede permissão de administrador)", delegate { try { ProcessStartInfo p = new ProcessStartInfo("reg.exe", "add HKLM\\SYSTEM\\CurrentControlSet\\Services\\NPSMSvc /v Start /t REG_DWORD /d 3 /f"); p.Verb = "runas"; p.UseShellExecute = true; p.WindowStyle = ProcessWindowStyle.Hidden; using (Process q = Process.Start(p)) if (q != null) q.WaitForExit(8000); Montar(true); MessageBox.Show(this, Midia.Servico() == 4 ? "O Windows não deixou mudar o serviço." : "Pronto. Reinicie o PC para a capa e os controles aparecerem.", Title); } catch (System.ComponentModel.Win32Exception) { } });
+                Acao(s, "music", "Ligar o serviço (pede permissão de administrador)", delegate { try { ProcessStartInfo p = new ProcessStartInfo(Sistema.Do("reg.exe"), "add HKLM\\SYSTEM\\CurrentControlSet\\Services\\NPSMSvc /v Start /t REG_DWORD /d 3 /f"); p.Verb = "runas"; p.UseShellExecute = true; p.WindowStyle = ProcessWindowStyle.Hidden; using (Process q = Process.Start(p)) if (q != null) q.WaitForExit(8000); Montar(true); MessageBox.Show(this, Midia.Servico() == 4 ? "O Windows não deixou mudar o serviço." : "Pronto. Reinicie o PC para a capa e os controles aparecerem.", Title); } catch (System.ComponentModel.Win32Exception) { } });
             }
             else if (e == -1) Aviso(s, "Este Windows não tem o serviço de mídia. A barra descobre a música pelo título da aba, e pausar, voltar e avançar apertam o botão da própria página. O tempo da música não aparece."); else if (Midia.Falta) Aviso(s, "O serviço de mídia do Windows não respondeu. Por enquanto a barra usa o título da aba, sem o tempo da música. Se o serviço foi ligado agora, reinicie o PC.");
         }

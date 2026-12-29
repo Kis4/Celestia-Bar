@@ -50,7 +50,7 @@ namespace BarraLateral
         // So entra na pasta do programa, e nunca por cima do que e da pessoa
         static bool Pode(string c)
         {
-            if (string.IsNullOrEmpty(c) || c.Contains("..") || c.Contains(":") || c.Contains("\\") || c.StartsWith("/")) return false; string b = c.ToLowerInvariant(); if (b == "codigo/personalizado.cs" || b.EndsWith(".exe") || b.EndsWith(".json") || b.EndsWith(".dll")) return false;
+            if (string.IsNullOrEmpty(c) || c.Contains("..") || c.Contains(":") || c.Contains("\\") || c.StartsWith("/")) return false; string b = c.ToLowerInvariant(); foreach (string k in b.Split('/')) if (k.Length == 0 || k.Length > 100 || k.EndsWith(".") || k.EndsWith(" ") || k.StartsWith(" ") || k.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || System.Text.RegularExpressions.Regex.IsMatch(k, @"^(con|prn|aux|nul|com\d|lpt\d)(\.|$)")) return false; if (b == "codigo/personalizado.cs" || b.EndsWith(".exe") || b.EndsWith(".json") || b.EndsWith(".dll") || b.EndsWith(".config") || b.EndsWith(".com") || b.EndsWith(".scr") || b.EndsWith(".lnk")) return false;
             if (!Oficial && !b.StartsWith("codigo/") && !b.StartsWith("recursos/") && !b.StartsWith("fontes/")) return false; int i = b.IndexOf('/'); return i < 0 || Array.IndexOf(new[] { "codigo", "recursos", "fontes", "barra do windows", "tela de login", "otimizacao", "ferramentas", "imagens" }, b.Substring(0, i)) >= 0;
         }
         static string Resumo(byte[] b) { using (SHA256 h = SHA256.Create()) { StringBuilder s = new StringBuilder(); foreach (byte x in h.ComputeHash(b)) s.Append(x.ToString("x2")); return s.ToString(); } }

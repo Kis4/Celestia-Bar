@@ -32,7 +32,7 @@ namespace BarraLateral
         [DllImport("user32.dll")] static extern IntPtr LoadCursor(IntPtr i, IntPtr n);
 
         // lado: 0 esquerda, 1 em cima, 2 direita, 3 embaixo
-        class Lado { public int Id; public bool Barra; public IntPtr H; public bool Reservado; public int X, Y, W, A; public Tela T; public int[] Px; public double Alt, Vel, Cx, Alvo; public bool Vivo, Visto, Muda; public RECT Ult; public int De, Ate; public bool Inteiro = true; }
+        class Lado { public int Id; public bool Barra; public IntPtr H; public bool Reservado; public int X, Y, W, A; public Tela T; public int[] Px; public double Alt, Vel, Cx, Alvo; public bool Vivo, Visto, Muda; public RECT Ult; public int Pedidos; public int De, Ate; public bool Inteiro = true; }
         readonly Lado[] lados = new Lado[4]; static WndProc proc; static Moldura viva; uint fio, msgBarra; readonly ManualResetEvent pronto = new ManualResetEvent(false); volatile bool sair, mudou = true; double dpi; int larguraBarra, ladoBarra; bool ver; Color cFundo, cAc; double cOpac = 1; int modo, tipo; Color cAc2; bool linha; readonly IntPtr barra;
 
         public Moldura(IntPtr hBarra, double d)
@@ -45,6 +45,13 @@ namespace BarraLateral
         public static volatile bool Quieta; // com um painel saindo da barra, a onda do lado dela descansa
         public Action Apareceu; // as bordas subiram na pilha: quem fica por cima delas precisa voltar
         public void Tocar() { PostThreadMessage(fio, 0x8002, IntPtr.Zero, IntPtr.Zero); }
+        // Sobe de novo na pilha, por cima de quem entrou em tela cheia
+        public void Subir() { PostThreadMessage(fio, 0x8003, IntPtr.Zero, IntPtr.Zero); }
+        // Alguma borda que deveria estar a vista foi escondida ou perdeu o lugar no alto? Chamado de fora, so le
+        public bool Caida()
+        {
+            if (!ver) return false; for (int i = 0; i < 4; i++) { Lado l = lados[i]; if (l == null || !l.Visto || l.H == IntPtr.Zero) continue; if (!Nat.IsWindowVisible(l.H) || (Nat.GetWindowLongPtr(l.H, Nat.EXSTYLE).ToInt64() & 8) == 0) return true; } return false;
+        }
         public void Fechar() { sair = true; PostThreadMessage(fio, 0x8001, IntPtr.Zero, IntPtr.Zero); }
 
         void Rodar()
@@ -56,13 +63,13 @@ namespace BarraLateral
                 if (!anda) { if (GetMessage(out m, IntPtr.Zero, 0, 0) <= 0) break; Tratar(ref m, ref anda); }
                 while (PeekMessage(out m, IntPtr.Zero, 0, 0, 1)) Tratar(ref m, ref anda);
                 if (sair) break; if (mudou) { mudou = false; try { Posicionar(); } catch (Exception e) { Registro.Erro("bordas", e); } }
-                if (!anda) { s.Reset(); monitor.Parar(); continue; }
+                if (anda && !ver) { anda = false; foreach (Lado l in lados) if (l != null) { l.Alt = l.Vel = l.Alvo = 0; l.Vivo = l.Muda = false; l.Inteiro = true; } Passar(false); } if (!anda) { s.Reset(); monitor.Parar(); continue; }
                 if (!s.IsRunning) { s.Start(); antes = 0; } double q = s.Elapsed.TotalSeconds, dt = Math.Min(.05, q - antes); antes = q; if (dt <= 0) dt = .001;
                 try { anda = Passo(dt); } catch (Exception e) { Registro.Erro("bordas", e); anda = false; } if (!anda) Passar(false); if (anda && parado) { Thread.Sleep(45); antes = s.Elapsed.TotalSeconds; } else monitor.Esperar();
             }
             monitor.Parar(); foreach (Lado l in lados) if (l != null) Soltar(l);
         }
-        void Tratar(ref MSG m, ref bool anda) { if (m.m == 0x8002) { if (!anda && modo != 2 && ver) { anda = true; Passar(true); } } DispatchMessage(ref m); }
+        void Tratar(ref MSG m, ref bool anda) { if (m.m == 0x8002) { if (!anda && modo != 2 && ver) { anda = true; Passar(true); } } else if (m.m == 0x8003 && ver) foreach (Lado l in lados) if (l != null && l.Visto) { ShowWindow(l.H, 8); Nat.SetWindowPos(l.H, new IntPtr(-1), 0, 0, 0, 0, 0x13); } DispatchMessage(ref m); }
         // Enquanto a onda esta alta, os cliques passam por ela e chegam na janela de baixo
         void Passar(bool sim) { foreach (Lado l in lados) if (l != null) { long x = Nat.GetWindowLongPtr(l.H, Nat.EXSTYLE).ToInt64(); Nat.SetWindowLongPtr(l.H, Nat.EXSTYLE, new IntPtr(sim ? x | 0x20 : x & ~0x20L)); } }
         static IntPtr Receber(IntPtr h, uint m, IntPtr w, IntPtr l) { return viva.Janela(h, m, w, l); }
@@ -86,15 +93,17 @@ namespace BarraLateral
                 Lado l = lados[i]; bool b = i == da; if (!liga) { if (l != null) Soltar(l); continue; } if (l != null && l.Barra != b) { Soltar(l); l = null; } // do lado da barra a borda e a propria barra, e so a onda e desenhada
                 if (l == null) { l = lados[i] = new Lado(); l.Id = i; l.Barra = b; l.H = CreateWindowEx(0x80000 | 0x80 | 0x08000000 | 0x8, "BarraLateralBorda", "", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); if (!b) { APPBARDATA n = Dados(l); Nat.SHAppBarMessage(0, ref n); l.Reservado = true; } }
                 // reserva a faixa, para as janelas maximizadas pararem antes da borda
-                APPBARDATA d = Dados(l); RECT q = t; Faixa(ref q, i, e); d.rc = q; if (!b && (l.Ult.Left != q.Left || l.Ult.Top != q.Top || l.Ult.Right != q.Right || l.Ult.Bottom != q.Bottom)) { l.Ult = q; Nat.SHAppBarMessage(3, ref d); }
+                APPBARDATA d = Dados(l); RECT q = t; Faixa(ref q, i, e); d.rc = q; bool falta = Perdida(mi.rcWork, t, i, e); if (!falta) l.Pedidos = 0; if (!b && (falta && l.Pedidos++ < 3 || l.Ult.Left != q.Left || l.Ult.Top != q.Top || l.Ult.Right != q.Right || l.Ult.Bottom != q.Bottom)) { l.Ult = q; Nat.SHAppBarMessage(3, ref d); }
                 // em cima e embaixo cuidam tambem dos cantos; os lados cobrem so o meio, para nada ser pintado duas vezes
                 if (i == 1 || i == 3) { l.X = x1; l.W = x2 - x1; l.A = S; l.Y = i == 1 ? y1 : y2 - S; } else { l.X = i == 0 ? x1 : x2 - S; l.W = S; l.Y = y1 + S; l.A = y2 - y1 - S * 2; }
                 if (l.T == null || l.T.W != l.W || l.T.H != l.A) { if (l.T != null) l.T.Dispose(); l.T = new Tela(l.W, l.A); l.Px = new int[l.W * l.A]; }
                 l.Inteiro = true;
             }
-            foreach (Lado l in lados) if (l != null) { if (ver) { Desenhar(l); if (!l.Visto) { l.Visto = novo = true; ShowWindow(l.H, 8); Nat.SetWindowPos(l.H, new IntPtr(-1), 0, 0, 0, 0, 0x13); } } else if (l.Visto) { l.Visto = false; ShowWindow(l.H, 0); } }
+            foreach (Lado l in lados) if (l != null) { if (ver) { if (!l.Visto && !l.Vivo) { l.Alt = l.Vel = 0; } Desenhar(l); if (!l.Visto) { l.Visto = novo = true; ShowWindow(l.H, 8); Nat.SetWindowPos(l.H, new IntPtr(-1), 0, 0, 0, 0, 0x13); } } else if (l.Visto) { l.Visto = false; ShowWindow(l.H, 0); } }
             if (novo && Apareceu != null) Apareceu();
         }
+        // O Windows esqueceu a faixa desta borda: as janelas maximizadas passariam por baixo dela
+        static bool Perdida(RECT w, RECT t, int lado, int e) { return lado == 0 ? w.Left < t.Left + e : lado == 1 ? w.Top < t.Top + e : lado == 2 ? w.Right > t.Right - e : w.Bottom > t.Bottom - e; }
         static void Faixa(ref RECT r, int lado, int e) { if (lado == 0) r.Right = r.Left + e; else if (lado == 1) r.Bottom = r.Top + e; else if (lado == 2) r.Left = r.Right - e; else r.Top = r.Bottom - e; }
 
         bool parado; POINT ultCursor;

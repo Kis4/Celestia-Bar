@@ -27,7 +27,6 @@ namespace BarraLateral
             string a = Path.Combine(Registro.Pasta, PASTA, pasta, nome); if (File.Exists(a)) return a;
             foreach (string[] p in PASTAS) if (p[1] == pasta) foreach (string[] n in NOMES) if (n[1] == nome) { a = Path.Combine(Registro.Pasta, p[0], n[0]); if (File.Exists(a)) return a; } return null;
         }
-        public static string Instalador { get { foreach (string n in RAIZ[0]) { string a = Path.Combine(Registro.Pasta, n); if (File.Exists(a) && n != RAIZ[0][0]) return a; } return Path.Combine(Registro.Pasta, File.Exists(Path.Combine(Registro.Pasta, RAIZ[0][1])) ? RAIZ[0][1] : RAIZ[0][0]); } }
 
         // So depois de a barra estar no ar: se a versao nova nao abrisse, a antiga ainda acharia tudo no lugar dela
         public static void Arrumar() { Thread t = new Thread(delegate() { Thread.Sleep(8000); try { Agora(Registro.Pasta, Registro.Diario); } catch (Exception e) { Registro.Erro("arrumar a pasta", e); } }); t.IsBackground = true; t.Priority = ThreadPriority.Lowest; t.Start(); }
@@ -41,8 +40,13 @@ namespace BarraLateral
                 if (Directory.GetFileSystemEntries(de).Length == 0) try { Directory.Delete(de); } catch (IOException) { } // aberta em algum programa: sai na proxima vez
             }
             foreach (string[] r in RAIZ) { string f = Path.Combine(raiz, r[0]); if (File.Exists(f) && Levar(f, Path.Combine(raiz, r[1]), Path.Combine(guarda, r[0]), false)) n++; }
+            // Os arquivos .bat viraram botoes nas configuracoes. Saem da pasta, com uma copia guardada
+            foreach (string[] r in RAIZ) n += Tirar(raiz, r[1], guarda); n += Tirar(raiz, "Configuracoes.bat", guarda);
+            foreach (string[] p in PASTAS) if (Directory.Exists(Path.Combine(raiz, PASTA, p[1])) && Directory.GetFiles(Path.Combine(raiz, PASTA, p[1]), "*.ps1").Length > 0) foreach (string[] x in NOMES) n += Tirar(Path.Combine(raiz, PASTA, p[1]), x[1], Path.Combine(guarda, p[1]));
             if (n > 0) Registro.Nota("organizacao.txt", n + " arquivos no lugar novo; os originais estao em registros\\antes-da-organizacao"); return n;
         }
+        static string Garantir(string d) { Directory.CreateDirectory(d); return d; }
+        static int Tirar(string pasta, string nome, string guarda) { string f = Path.Combine(pasta, nome); try { if (!File.Exists(f)) return 0; File.Copy(f, Path.Combine(Garantir(guarda), nome), true); File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); return 1; } catch (IOException) { return 0; } catch (UnauthorizedAccessException) { return 0; } }
         static string Novo(string[][] l, string nome) { foreach (string[] x in l) if (string.Equals(x[0], nome, StringComparison.OrdinalIgnoreCase)) return x[1]; return nome; }
 
         // Guarda uma copia, escreve no lugar novo e so entao tira do antigo

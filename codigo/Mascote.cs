@@ -58,7 +58,7 @@ namespace BarraLateral
             {
                 BitmapDecoder d = BitmapDecoder.Create(f, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad); if (!(d is GifBitmapDecoder) || d.Frames.Count < 2) { BitmapSource b = Icones.Arquivo(arq); quadros.Add(b); Source = b; return; }
                 int w = d.Frames[0].PixelWidth, h = d.Frames[0].PixelHeight; double soma = 0; BitmapSource baseq = null; try { w = Math.Max(w, Convert.ToInt32(d.Metadata.GetQuery("/logscrdesc/Width"))); h = Math.Max(h, Convert.ToInt32(d.Metadata.GetQuery("/logscrdesc/Height"))); } catch (Exception) { }
-                double z = Math.Min(1, 300.0 / Math.Max(w, h)); int pw = Math.Max(1, (int)(w * z)), ph = Math.Max(1, (int)(h * z));
+                double z = Math.Min(1, 300.0 / Math.Max(w, h)); int total = Math.Min(160, d.Frames.Count); double peso = w * z * h * z * 4 * total; if (peso > 16e6) z *= Math.Sqrt(16e6 / peso); int pw = Math.Max(1, (int)(w * z)), ph = Math.Max(1, (int)(h * z));
                 for (int i = 0; i < d.Frames.Count && i < 160; i++)
                 {
                     BitmapFrame q = d.Frames[i]; BitmapMetadata m = q.Metadata as BitmapMetadata; double esp = Ler(m, "/grctlext/Delay", 10) * 10, l = Ler(m, "/imgdesc/Left", 0), t = Ler(m, "/imgdesc/Top", 0); int descarte = (int)Ler(m, "/grctlext/Disposal", 0); if (esp < 20) esp = 100;

@@ -40,7 +40,7 @@ namespace BarraLateral
 
         public static void Ligar(Barra b, double d) { barra = b; dpi = d; if (olho == null) olho = new System.Threading.Timer(delegate { Espiar(); }, null, 1000, 200); relogio.Tick -= Tique; relogio.Tick += Tique; Refazer(); }
         // O aviso de "area de trabalho na frente" chega ate dois segundos depois quando ela e aberta por Win+D. Perguntar quem esta na frente nao custa nada
-        static System.Threading.Timer olho; static IntPtr ultima; static void Espiar() { if (hs.Length == 0 || cheia) return; IntPtr f = Nat.GetForegroundWindow(); if (f == ultima || f == IntPtr.Zero) return; ultima = f; Frente(f); }
+        static System.Threading.Timer olho; static IntPtr ultima; static void Espiar() { try { if (hs.Length == 0 || cheia) return; IntPtr f = Nat.GetForegroundWindow(); if (f == ultima || f == IntPtr.Zero) return; ultima = f; Frente(f); } catch (Exception e) { Registro.Erro("widgets", e); } }
         // Recria tudo: mudou o tema, a lista ou a tela
         public static void Refazer()
         {
@@ -63,16 +63,16 @@ namespace BarraLateral
         public static void Tirar(WidgetConf c) { List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Remove(c); Tema.C.Widgets = l; Tema.C.Salvar(); Refazer(); }
 
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr d, string c, string t);
-        static int giros;
+        static int giros; static volatile bool coberta;
         static void Tique(object s, EventArgs e)
         {
-            relogio.Stop(); if (abertos.Count == 0 || cheia) return; IntPtr f = Nat.GetForegroundWindow(); bool coberto = f != IntPtr.Zero && IsZoomed(f); double espera = 60; bool leu = false;
-            foreach (Widget w in abertos) { double t = w.Intervalo; if (t <= 0) continue; if (!coberto) { if ((w.C.Tipo == "pc" || w.C.Tipo == "rede") && !leu) { leu = true; Pc.Ler(); } w.Passar(); } espera = Math.Min(espera, coberto ? Math.Max(2, t) : t); }
+            relogio.Stop(); if (abertos.Count == 0) return; if (cheia) { bool conta = false; foreach (Widget w in abertos) if (w.Contando) { conta = true; w.Passar(); } if (conta) { relogio.Interval = TimeSpan.FromSeconds(1); relogio.Start(); } return; } IntPtr f = Nat.GetForegroundWindow(); bool coberto = coberta = f != IntPtr.Zero && IsZoomed(f); double espera = 60; bool leu = false;
+            foreach (Widget w in abertos) { double t = w.Intervalo; if (t <= 0) continue; if (!coberto || w.Contando) { if ((w.C.Tipo == "pc" || w.C.Tipo == "rede") && !leu) { leu = true; Pc.Ler(); } w.Passar(); } espera = Math.Min(espera, coberto ? Math.Max(2, t) : t); }
             DateTime n = DateTime.Now; if (++giros % 5 == 0) Assentar(); if (espera >= 60) espera = 60.05 - n.Second - n.Millisecond / 1000.0; relogio.Interval = TimeSpan.FromSeconds(Math.Max(.2, espera)); relogio.Start();
         }
         static string Classe(IntPtr h) { StringBuilder b = new StringBuilder(32); Nat.GetClassName(h, b, 32); return b.ToString(); }
         // Chamado pelo fio de avisos: "mostrar a area de trabalho" traz a area para cima de tudo, e os widgets vao junto
-        public static void Frente(IntPtr h) { if (hs.Length == 0) return; string c = Classe(h); Barra b = barra; if (b != null && (segura || Tema.C.WidgetsLivres || c == "WorkerW" || c == "Progman")) b.Dispatcher.BeginInvoke(new Action(Teimar), DispatcherPriority.Send); }
+        public static void Frente(IntPtr h) { if (hs.Length == 0) return; string c = Classe(h); Barra b = barra; if (coberta && b != null && !IsZoomed(h)) { coberta = false; b.Dispatcher.BeginInvoke(new Action(delegate { Tique(null, null); })); } if (b != null && (segura || Tema.C.WidgetsLivres || c == "WorkerW" || c == "Progman")) b.Dispatcher.BeginInvoke(new Action(Teimar), DispatcherPriority.Send); }
         // O Windows avisa antes de terminar de subir a area de trabalho, e as janelas ainda trocam de ordem depois disso: confere algumas vezes ate tudo parar
         static readonly int[] PASSOS = { 30, 90, 180, 400, 800, 1500, 3000 }; static int passo; static readonly DispatcherTimer confere = new DispatcherTimer(DispatcherPriority.Send);
         static void Teimar() { passo = 0; Assentar(); confere.Tick -= DeNovo; confere.Tick += DeNovo; confere.Stop(); confere.Interval = TimeSpan.FromMilliseconds(PASSOS[0]); confere.Start(); }
@@ -133,7 +133,7 @@ namespace BarraLateral
         IntPtr Msg(IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok) { if (m == 0x21 && !Escreve) { ok = true; return new IntPtr(3); } return IntPtr.Zero; }
         // Volta a ser vista por inteiro: desfaz uma minimizacao, confere o lugar e desenha de novo
         public void Acordar() { if (fim) return; Fluidez.Erguer(H); Lugar(); casca.InvalidateVisual(); }
-        public void Encerrar() { if (fim) return; fim = true; if (limpa != null) limpa(); Midia.Parar(this); Close(); }
+        public void Encerrar() { if (fim) return; Gravar(null, null); fim = true; if (limpa != null) limpa(); Midia.Parar(this); Close(); }
 
         RECT Area() { RECT a, m; Janelas.Livre(H, out a, out m); return Tema.C.WidgetsLivres ? m : a; }
         public bool Arrastando { get { return arrasta; } }
@@ -160,7 +160,7 @@ namespace BarraLateral
         Color tinta, fraca, ac, alto;
         public void Montar()
         {
-            bool d = C.Destaque && !C.SemFundo; tinta = d ? Tema.On : Tema.Tinta; fraca = d ? Tema.Mix(Tema.On, 72, Tema.Ac) : Tema.Fraca; ac = d ? Tema.On : Tema.Ac; alto = d ? Tema.Mix(Tema.On, 18, Tema.Ac) : Tema.Alto; FontFamily = Tema.Fonte; if (limpa != null) { limpa(); limpa = null; } Midia.Parar(this); passar = null; cada = 0; caixa = null;
+            Gravar(null, null); bool d = C.Destaque && !C.SemFundo; tinta = d ? Tema.On : Tema.Tinta; fraca = d ? Tema.Mix(Tema.On, 72, Tema.Ac) : Tema.Fraca; ac = d ? Tema.On : Tema.Ac; alto = d ? Tema.Mix(Tema.On, 18, Tema.Ac) : Tema.Alto; FontFamily = Tema.Fonte; if (limpa != null) { limpa(); limpa = null; } Midia.Parar(this); passar = null; cada = 0; caixa = null; focado = null;
             casca.Background = C.SemFundo ? Tema.B(Color.FromArgb(1, 0, 0, 0)) : Tema.B(Tema.Vidrar(d ? Tema.Ac : Tema.Fundo, C.Opac)); casca.CornerRadius = new CornerRadius(24); casca.Padding = new Thickness(C.SemFundo ? 6 : 20); casca.Cursor = Tema.C.WidgetsPresos ? null : Cursors.SizeAll;
             FrameworkElement e; switch (C.Tipo) { case "hora": e = Hora(); break; case "ponteiros": e = Ponteiros(); break; case "clima": e = MontarClima(); break; case "musica": e = Musica(); break; case "pc": e = Computador(); break; case "mes": e = Mes(); break; case "nota": e = Nota(); break; case "foto": e = Foto(); break; case "conta": e = Conta(); break; case "mascote": e = Bicho(); break; case "vitrola": e = Vitrola(); break; case "tarefas": e = Tarefas(); break; case "noticias": e = Manchetes(); break; case "rede": e = Internet(); break; case "discos": e = Unidades(); break; case "mundo": e = Mundo(); break; case "passou": e = Progresso(); break; case "ola": e = Ola(); break; case "lua": e = FaseDaLua(); break; default: e = Foco(); break; }
             casca.LayoutTransform = new ScaleTransform(C.Tamanho / 100.0, C.Tamanho / 100.0); casca.Child = e; Passar();
@@ -189,10 +189,10 @@ namespace BarraLateral
             {
                 s.Children.Clear(); OmTudo a = Clima.Atual; if (a == null || a.current == null) { TextBlock v = Ui.Texto(Clima.TemCidade ? "Buscando o clima..." : "Escolha sua cidade em Painel rápido, nas configurações.", 15, fraca, false); s.Children.Add(v); return; }
                 Grid g = new Grid(); FrameworkElement i = Topo.Tr(Clima.Icone(a.current.weather_code, a.current.is_day == 1), 58, ac); i.HorizontalAlignment = HorizontalAlignment.Right; StackPanel t = new StackPanel(); TextBlock gr = Txt(44, tinta, true), no = Txt(15, fraca, false), ci = Txt(14, fraca, false); gr.Text = Math.Round(a.current.temperature_2m) + "°"; no.Text = Clima.Nome(a.current.weather_code); ci.Text = (Tema.C.CidadeNome ?? "").Split(',')[0]; t.Children.Add(ci); t.Children.Add(gr); t.Children.Add(no); g.Children.Add(t); g.Children.Add(i); s.Children.Add(g);
-                if (a.daily == null || a.daily.time == null || a.daily.temperature_2m_max == null) return; Grid f = new Grid(); f.Margin = new Thickness(0, 14, 0, 0); for (int k = 1; k <= 4 && k < a.daily.time.Length; k++)
+                if (a.daily == null || a.daily.time == null || a.daily.temperature_2m_max == null) return; int dias = Math.Min(a.daily.time.Length, a.daily.temperature_2m_max.Length); Grid f = new Grid(); f.Margin = new Thickness(0, 14, 0, 0); for (int k = 1; k <= 4 && k < dias; k++)
                 {
                     f.ColumnDefinitions.Add(new ColumnDefinition()); StackPanel q = new StackPanel(); DateTime dia; DateTime.TryParse(a.daily.time[k], CultureInfo.InvariantCulture, DateTimeStyles.None, out dia); TextBlock n = Txt(13, fraca, false), m = Txt(14, tinta, true); n.HorizontalAlignment = m.HorizontalAlignment = HorizontalAlignment.Center; n.Text = dia.ToString("ddd", PT).TrimEnd('.'); m.Text = a.daily.temperature_2m_max[k].HasValue ? Math.Round(a.daily.temperature_2m_max[k].Value) + "°" : "";
-                    q.Children.Add(n); FrameworkElement ic = Topo.Tr(Clima.Icone(a.daily.weather_code != null && a.daily.weather_code[k].HasValue ? a.daily.weather_code[k].Value : 3, true), 22, ac); ic.Margin = new Thickness(0, 6, 0, 6); q.Children.Add(ic); q.Children.Add(m); Grid.SetColumn(q, k - 1); f.Children.Add(q);
+                    q.Children.Add(n); FrameworkElement ic = Topo.Tr(Clima.Icone(a.daily.weather_code != null && k < a.daily.weather_code.Length && a.daily.weather_code[k].HasValue ? a.daily.weather_code[k].Value : 3, true), 22, ac); ic.Margin = new Thickness(0, 6, 0, 6); q.Children.Add(ic); q.Children.Add(m); Grid.SetColumn(q, k - 1); f.Children.Add(q);
                 } s.Children.Add(f);
             };
             pinta(); cada = 60; passar = delegate { if ((DateTime.Now - buscou).TotalMinutes < (Clima.Atual == null ? 1 : 20)) return; buscou = DateTime.Now; if (Clima.TemCidade) Clima.Atualizar(delegate { Dispatcher.BeginInvoke(new Action(delegate { if (!fim) pinta(); })); }); }; buscou = DateTime.MinValue; return s;
@@ -245,12 +245,14 @@ namespace BarraLateral
         }
 
         [DllImport("user32.dll")] static extern bool MessageBeep(uint t);
-        DateTime ate; TimeSpan resta = TimeSpan.FromMinutes(25); bool conta;
+        // A contagem fica guardada fora da janela: trocar o tema refaz os widgets e nao pode zerar o tempo
+        class Conta1 { public DateTime Ate; public TimeSpan Resta = TimeSpan.FromMinutes(25); public bool Anda; public double Total = 25 * 60; }
+        static readonly Dictionary<string, Conta1> contas = new Dictionary<string, Conta1>(); Conta1 focado; public bool Contando { get { return focado != null && focado.Anda; } }
         FrameworkElement Foco()
         {
-            int[] ms = { 5, 15, 25, 50 }; double total = 25 * 60; StackPanel s = new StackPanel(); Grid g = new Grid(); g.Width = g.Height = 170; Anel an = new Anel(10, alto, ac); g.Children.Add(an); TextBlock t = Txt(38, tinta, true); t.HorizontalAlignment = HorizontalAlignment.Center; t.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(t); s.Children.Add(g); StackPanel co = new StackPanel(); co.Orientation = Orientation.Horizontal; co.HorizontalAlignment = HorizontalAlignment.Center; co.Margin = new Thickness(0, 12, 0, 0); s.Children.Add(co); Botao go = null; Action botao = delegate { FrameworkElement ic = Icones.Traco(conta ? "pausa" : "tocar", 18); ic.VerticalAlignment = VerticalAlignment.Center; go.Child = ic; cada = conta ? 1 : 0; };
-            passar = delegate { TimeSpan r = conta ? ate - DateTime.Now : resta; if (conta && r.TotalSeconds <= 0) { conta = false; r = resta = TimeSpan.FromSeconds(total); botao(); MessageBeep(0x30); } int seg = (int)Math.Ceiling(r.TotalSeconds); Por(t, seg / 60 + ":" + (seg % 60).ToString("00")); an.SetValue(Anel.ValorProperty, total <= 0 ? 0 : Math.Min(1, seg / total)); };
-            go = new Botao(null, null, delegate { if (conta) { resta = ate - DateTime.Now; conta = false; } else { ate = DateTime.Now + resta; conta = true; } botao(); Widgets.Refrescar(); }); go.Width = 44; go.Height = 36; go.Tom(ac); co.Children.Add(go); botao(); foreach (int m in ms) { int k = m; Botao b = new Botao(null, null, delegate { conta = false; total = k * 60; resta = TimeSpan.FromMinutes(k); botao(); Passar(); }); TextBlock x = Txt(14, tinta, false); x.Text = k + ""; x.HorizontalAlignment = HorizontalAlignment.Center; x.VerticalAlignment = VerticalAlignment.Center; b.Child = x; b.Tom(tinta); b.Width = 34; b.Height = 36; co.Children.Add(b); } return s;
+            int[] ms = { 5, 15, 25, 50 }; Conta1 q; if (!contas.TryGetValue(C.Id ?? "", out q)) contas[C.Id ?? ""] = q = new Conta1(); focado = q; StackPanel s = new StackPanel(); Grid g = new Grid(); g.Width = g.Height = 170; Anel an = new Anel(10, alto, ac); g.Children.Add(an); TextBlock t = Txt(38, tinta, true); t.HorizontalAlignment = HorizontalAlignment.Center; t.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(t); s.Children.Add(g); StackPanel co = new StackPanel(); co.Orientation = Orientation.Horizontal; co.HorizontalAlignment = HorizontalAlignment.Center; co.Margin = new Thickness(0, 12, 0, 0); s.Children.Add(co); Botao go = null; Action botao = delegate { FrameworkElement ic = Icones.Traco(q.Anda ? "pausa" : "tocar", 18); ic.VerticalAlignment = VerticalAlignment.Center; go.Child = ic; cada = q.Anda ? 1 : 0; };
+            passar = delegate { TimeSpan r = q.Anda ? q.Ate - DateTime.Now : q.Resta; if (q.Anda && r.TotalSeconds <= 0) { q.Anda = false; r = q.Resta = TimeSpan.FromSeconds(q.Total); botao(); MessageBeep(0x30); } int seg = (int)Math.Ceiling(r.TotalSeconds); Por(t, seg / 60 + ":" + (seg % 60).ToString("00")); an.SetValue(Anel.ValorProperty, q.Total <= 0 ? 0 : Math.Min(1, seg / q.Total)); };
+            go = new Botao(null, null, delegate { if (q.Anda) { q.Resta = q.Ate - DateTime.Now; q.Anda = false; } else { q.Ate = DateTime.Now + q.Resta; q.Anda = true; } botao(); Widgets.Refrescar(); }); go.Width = 44; go.Height = 36; go.Tom(ac); co.Children.Add(go); botao(); foreach (int m in ms) { int k = m; Botao b = new Botao(null, null, delegate { q.Anda = false; q.Total = k * 60; q.Resta = TimeSpan.FromMinutes(k); botao(); Passar(); }); TextBlock x = Txt(14, tinta, false); x.Text = k + ""; x.HorizontalAlignment = HorizontalAlignment.Center; x.VerticalAlignment = VerticalAlignment.Center; b.Child = x; b.Tom(tinta); b.Width = 34; b.Height = 36; co.Children.Add(b); } return s;
         }
     }
 }
