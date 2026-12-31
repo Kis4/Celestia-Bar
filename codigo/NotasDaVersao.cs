@@ -44,7 +44,7 @@ namespace BarraLateral
 
         public static readonly NotaVersao[] Todas =
         {
-            new NotaVersao("11.8", "30/12/2026 às 21:22", "Fotos e vídeos na área de trabalho, janelas animadas e muito mais para mudar.",
+            new NotaVersao("11.8", "30/12/2026 às 22:04", "Fotos e vídeos na área de trabalho, janelas animadas e muito mais para mudar.",
                 Nota.Novo("Widget de foto passa uma pasta inteira", 10),
                 Nota.Novo("Widget de vídeo e GIF", 10),
                 Nota.Novo("Animações ao abrir, fechar e mover janelas", 32),
@@ -53,7 +53,9 @@ namespace BarraLateral
                 Nota.Novo("Fundo, contorno e pílulas da barra do seu jeito", 3),
                 Nota.Novo("Botão direito com medidas, animação e linhas à escolha", 25),
                 Nota.Novo("Dois cliques no vazio escondem os ícones", 25),
-                Nota.Novo("Segundos e 12 horas no relógio da barra", 3)),
+                Nota.Novo("Segundos e 12 horas no relógio da barra", 3),
+                Nota.Certo("As configurações não voltam ao topo ao adicionar um widget", 10),
+                Nota.Certo("Adicionar ou remover um widget não reinicia os outros", 10)),
             new NotaVersao("11.7", "29/12/2026 às 14:54", "Instalador novo, demonstração na primeira vez e uma revisão completa.",
                 Nota.Novo("Instalador simples, sem janela preta"),
                 Nota.Novo("Demonstração com visuais para escolher", 0),

@@ -82,9 +82,11 @@ namespace BarraLateral
         public static WidgetConf Novo(string tipo)
         {
             WidgetConf c = new WidgetConf(); c.Id = Guid.NewGuid().ToString("n").Substring(0, 8); c.Tipo = tipo; int n = Tema.C.Widgets.Count; c.X = .06 + n % 3 * .3; c.Y = .12 + n / 3 % 3 * .3; c.Data = DateTime.Today.AddDays(30); if (tipo == "conta") c.Texto = "Minha viagem"; if (tipo == "habito") c.Texto = "Exercício"; if (tipo == "texto") c.Texto = "Escreva o que quiser";
-            List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Add(c); Tema.C.Widgets = l; Tema.C.WidgetsLigados = true; Tema.C.Salvar(); Refazer(); return c;
+            List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Add(c); bool todos = !Tema.C.WidgetsLigados || barra == null; Tema.C.Widgets = l; Tema.C.WidgetsLigados = true; Tema.C.Salvar(); if (todos) { Refazer(); return c; }
+            // so ele nasce: refazer os outros faria tudo piscar, e videos e fotos recomecarem
+            try { Widget w = new Widget(c, barra, dpi); abertos.Add(w); if (cheia) w.Visibility = Visibility.Hidden; } catch (Exception e) { Registro.Erro("widget " + c.Tipo, e); } Junta(); Tique(null, null); return c;
         }
-        public static void Tirar(WidgetConf c) { List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Remove(c); Tema.C.Widgets = l; Tema.C.Salvar(); Refazer(); }
+        public static void Tirar(WidgetConf c) { List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Remove(c); Tema.C.Widgets = l; Tema.C.Salvar(); Widget w = abertos.Find(delegate(Widget x) { return x.C == c; }); if (w == null) return; abertos.Remove(w); Junta(); w.Encerrar(); }
 
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr d, string c, string t);
         static int giros; static volatile bool coberta;

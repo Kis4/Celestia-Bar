@@ -19,8 +19,8 @@ using System.Windows.Threading;
 [assembly: System.Reflection.AssemblyCompany("Celestia Bar")]
 [assembly: System.Reflection.AssemblyDescription("Barra para o Windows 10 e 11, de codigo aberto. https://github.com/Kis4/Celestia-Bar")]
 [assembly: System.Reflection.AssemblyCopyright("Kis4 e colaboradores. Licenca GPL-3.0")]
-[assembly: System.Reflection.AssemblyVersion("11.8.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("11.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("11.8.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("11.8.1.0")]
 
 namespace BarraLateral
 {

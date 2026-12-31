@@ -16,8 +16,8 @@ namespace BarraLateral
         {
             Config c = Tema.C; StackPanel s = Cartao(null); Chave(s, "Mostrar widgets na área de trabalho", c.WidgetsLigados, delegate(bool v) { c.WidgetsLigados = v; c.Salvar(); Widgets.Refazer(); }); Chave(s, "Prender no lugar", c.WidgetsPresos, delegate(bool v) { c.WidgetsPresos = v; c.Salvar(); Widgets.Refazer(); }); Chave(s, "Deixar passar por cima da barra", c.WidgetsLivres, Widgets.Soltar); Nota(s, "Arraste um widget até a barra e ele fica na frente dela. Quando um programa ocupa o mesmo lugar, o widget volta para trás dele.");
             Nota(s, "Arraste um widget para mudar de lugar; ele lembra a posição. O botão direito nele mostra mais opções. Eles ficam atrás dos programas e descansam quando algo cobre a tela.");
+            s = Cartao("Adicionar"); foreach (string[] g in Widgets.Grupos) { Titulo(s, g[0]); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 0); for (int i = 1; i < g.Length; i++) { string k = g[i]; w.Children.Add(Ui.Ficha("+ " + Widgets.Tipo(k)[1], false, delegate { aberto = Widgets.Novo(k).Id; Montar(true); })); } s.Children.Add(w); }
             if (c.Widgets.Count > 0) s = Cartao("Seus widgets"); foreach (WidgetConf x in c.Widgets) UmWidget(s, x);
-            s = Cartao("Adicionar"); foreach (string[] g in Widgets.Grupos) { Titulo(s, g[0]); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 0); for (int i = 1; i < g.Length; i++) { string k = g[i]; w.Children.Add(Ui.Ficha("+ " + Widgets.Tipo(k)[1], false, delegate { aberto = Widgets.Novo(k).Id; Montar(false); })); } s.Children.Add(w); }
         }
         void UmWidget(Panel s, WidgetConf x)
         {
