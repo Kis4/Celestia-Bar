@@ -1,8 +1,8 @@
 {
- "versao": "11.8",
- "marca": "44a18cf97b117dd0c3f3eaf0c6ca6732b95850d4",
- "data": "30/12/2026 às 21:22",
- "novidades": "Fotos de uma pasta, vídeos e GIFs na área de trabalho, animações para as janelas dos programas, 18 outros widgets e muito mais para mudar na barra, no menu e no papel de parede. Suas configurações continuam iguais.",
+ "versao": "11.8.1",
+ "marca": "243b983274a726a1597e2dd35f752e09fa864acf",
+ "data": "30/12/2026 às 22:04",
+ "novidades": "Correção da 11.8: as configurações não voltam mais ao topo ao adicionar um widget, e adicionar ou remover um não reinicia os outros. Suas configurações continuam iguais.",
  "arquivos": [
   {
    "caminho": "CelestiaBar.exe.config",
@@ -54,7 +54,7 @@
   },
   {
    "caminho": "codigo/Barra.cs",
-   "sha256": "7352d28faf09e346bb69450eba475395a2372c4c6f4e252afa4f3fb9510d7c31"
+   "sha256": "102c6c4e30adadc9f08e92d7e61ac4ceca91d9431ed7869b81a1636f3871c30f"
   },
   {
    "caminho": "codigo/BarraDoWindows.cs",
@@ -98,7 +98,7 @@
   },
   {
    "caminho": "codigo/ConfiguracoesWidgets.cs",
-   "sha256": "09e37ed6589f15d68fa3c7c2d3ff9ca5ac87118ac0d4e08db3091c7dafdfe45b"
+   "sha256": "d3fceff4edf034dc9e4a43b98ac430afeff8d6b8f7b10a60a22039fd812fe354"
   },
   {
    "caminho": "codigo/ControleDeMusica.cs",
@@ -174,7 +174,7 @@
   },
   {
    "caminho": "codigo/NotasDaVersao.cs",
-   "sha256": "df0216b41bf83d7f2035339ec90fa65cb5743f30403e258873e2965700dab3fc"
+   "sha256": "397d4ab50132f6a64eca767366a02090bcd66938063092ac634f69fc059bcaa6"
   },
   {
    "caminho": "codigo/Notificacoes.cs",
@@ -262,7 +262,7 @@
   },
   {
    "caminho": "codigo/Widgets.cs",
-   "sha256": "92dec3d44086e5066708d7c660d9eb968e61605fd4e59d35c860edaf77364053"
+   "sha256": "6e4233ecceaa99b0087ad3783442688cbacb0a0ada7c2575091491ac77ae3f75"
   },
   {
    "caminho": "codigo/WidgetsDeMidia.cs",
