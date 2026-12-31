@@ -1,8 +1,8 @@
 {
- "versao": "11.7",
- "marca": "b6b9d3f1f3632597835eaadf81e0f765cf9bb80d",
- "data": "29/12/2026 às 14:54",
- "novidades": "Demonstração com visuais para escolher, barra e bordas que voltam sempre ao sair da tela cheia, menos memória e uma revisão completa de segurança e estabilidade. Suas configurações continuam iguais.",
+ "versao": "11.8",
+ "marca": "44a18cf97b117dd0c3f3eaf0c6ca6732b95850d4",
+ "data": "30/12/2026 às 21:22",
+ "novidades": "Fotos de uma pasta, vídeos e GIFs na área de trabalho, animações para as janelas dos programas, 18 outros widgets e muito mais para mudar na barra, no menu e no papel de parede. Suas configurações continuam iguais.",
  "arquivos": [
   {
    "caminho": "CelestiaBar.exe.config",
@@ -14,15 +14,19 @@
   },
   {
    "caminho": "README.md",
-   "sha256": "bd380cb09610bdd85beb46987758dee4dbee98e66ce663fb9d3675ed144155b6"
+   "sha256": "023438c00e1bd224f4f59a93609424a58da9670eefe5df453159a04c74b6dbee"
   },
   {
    "caminho": "codigo/Ajustes.cs",
-   "sha256": "7ba3825317611bcbd1b213b986ddcd01a16a2ff9618bbc3b450d70033e88e05c"
+   "sha256": "be914165c11bbfbb015b514ffccfb87f191b75d2a5d6987eb5e7c42d50e9afa2"
   },
   {
    "caminho": "codigo/AlternarJanelas.cs",
    "sha256": "f54d8f5d69ec4a97a7a3d26308ad1e128c531d39ae57d20717b7d98cd2031eca"
+  },
+  {
+   "caminho": "codigo/AnimacaoDasJanelas.cs",
+   "sha256": "f74d2c4404ff64ad6994664de2d57b5c803b374e2b0603311a2c19a4010facbb"
   },
   {
    "caminho": "codigo/Apoio.cs",
@@ -50,7 +54,7 @@
   },
   {
    "caminho": "codigo/Barra.cs",
-   "sha256": "fbf6d9bac8a8f92ecfda1de1a783fadd4195484020d195f9706a971dc9693753"
+   "sha256": "7352d28faf09e346bb69450eba475395a2372c4c6f4e252afa4f3fb9510d7c31"
   },
   {
    "caminho": "codigo/BarraDoWindows.cs",
@@ -74,7 +78,7 @@
   },
   {
    "caminho": "codigo/Configuracoes.cs",
-   "sha256": "1d7f62947c038c20ef9398a705e8aa91ecdc2a6bb07db7cb2d7cf6905caf1901"
+   "sha256": "dd43e84ff19be8066b12f9315c48a0a2fc03479a29ca67be9a4a2c1a4162b803"
   },
   {
    "caminho": "codigo/ConfiguracoesAtalhos.cs",
@@ -86,15 +90,15 @@
   },
   {
    "caminho": "codigo/ConfiguracoesPaginas.cs",
-   "sha256": "d8f6485f1aa0b5144fbfc8277608a3052e71659bbbfe84147d7af2b6da870ea7"
+   "sha256": "f7567660c06903698debf63e9bc714db533facc17ab5821874e1b58f33874ab9"
   },
   {
    "caminho": "codigo/ConfiguracoesPesquisa.cs",
-   "sha256": "2790e4b56ac137e9e57e2e4b0ab2f5343282c93ef134fdec8bf4d567d9ba4fa9"
+   "sha256": "a60d6fe171b20ff925656c2b35cc74b4c750d5e374646bcd27bca2f1c0d2b141"
   },
   {
    "caminho": "codigo/ConfiguracoesWidgets.cs",
-   "sha256": "9dea1985ddcc36a5a6a62d8381ccaaf25f6e61db88d983ef23687c3d42dac231"
+   "sha256": "09e37ed6589f15d68fa3c7c2d3ff9ca5ac87118ac0d4e08db3091c7dafdfe45b"
   },
   {
    "caminho": "codigo/ControleDeMusica.cs",
@@ -114,7 +118,7 @@
   },
   {
    "caminho": "codigo/EventosDoSistema.cs",
-   "sha256": "f70fe0559011f98e10491ba2efff3785fe443755377f1cb0857ecb520ab4827a"
+   "sha256": "33e441687610e0b867340072f902b5f6b243cea3d93f9cee32689265def6b01e"
   },
   {
    "caminho": "codigo/Explorador.cs",
@@ -146,7 +150,7 @@
   },
   {
    "caminho": "codigo/Janelas.cs",
-   "sha256": "f9847fa5ae12a2794184fd6da4d31b567ba6cbf6902670aefaf511b9aa51e7ee"
+   "sha256": "7dd7ad9062509a124ba7c532032e08373586add8e5b9d2c2f76958d5beef7e9a"
   },
   {
    "caminho": "codigo/MarcasDoMenu.cs",
@@ -162,7 +166,7 @@
   },
   {
    "caminho": "codigo/MenuDaAreaDeTrabalho.cs",
-   "sha256": "9b5061836c2ebc90f54e0c199900ff35f5e47bc5aeb6e075b956d85b92704443"
+   "sha256": "53d2c33b82f6b68cdbacdcc183db4c14cff1938b3f3d155bf532f712873833d2"
   },
   {
    "caminho": "codigo/MotorDeAnimacao.cs",
@@ -170,7 +174,7 @@
   },
   {
    "caminho": "codigo/NotasDaVersao.cs",
-   "sha256": "3ccf9a14aaac7986772869da9fe107b1c4e875f5229c180cf83e6a5056d1fd76"
+   "sha256": "df0216b41bf83d7f2035339ec90fa65cb5743f30403e258873e2965700dab3fc"
   },
   {
    "caminho": "codigo/Notificacoes.cs",
@@ -209,8 +213,12 @@
    "sha256": "1f2f4d3b29e1a46c8d058e6eb49bd6aa2ac692dbb8e6aaec6bfc57754167b1c8"
   },
   {
+   "caminho": "codigo/PapelDaPasta.cs",
+   "sha256": "57d288a33e1ee2990664468d55f1db8326cc7770a1816616f3a7e1196a20c8af"
+  },
+  {
    "caminho": "codigo/PapelDeParede.cs",
-   "sha256": "d5f58deaf003daf505edee63593fb82022b327029a1fbb688f7484cdef372504"
+   "sha256": "93c657d6c8e01d4b74622641808e1d2d6181b2bf6dca41c778cc6312363b9d9d"
   },
   {
    "caminho": "codigo/PapelDeParedeAnimado.cs",
@@ -222,7 +230,7 @@
   },
   {
    "caminho": "codigo/Preferencias.cs",
-   "sha256": "3b9a6524e438178933b43cfd5b4159e30c148627bf8204f8e19046724a5e6467"
+   "sha256": "d46329527ee8be34bfcf4b6fc712b43b4b21014fd0b20086185c764be86fdf80"
   },
   {
    "caminho": "codigo/PreviasDeJanelas.cs",
@@ -238,7 +246,7 @@
   },
   {
    "caminho": "codigo/TeclasEArrasto.cs",
-   "sha256": "7f9f5375cb8bd8fbe61bbc31bd36ef6601e44de58ddde49cb65f990b6611a29f"
+   "sha256": "ffdb50eb967efbd85328363fa0e2b8e30f66c46d82f7b6ae1b256eee36c233ce"
   },
   {
    "caminho": "codigo/TelaDeLogin.cs",
@@ -254,7 +262,15 @@
   },
   {
    "caminho": "codigo/Widgets.cs",
-   "sha256": "bc73cf0b1982649ad0dd6cddbaea1c9759cef71204283e64ec0fbd5f91989a23"
+   "sha256": "92dec3d44086e5066708d7c660d9eb968e61605fd4e59d35c860edaf77364053"
+  },
+  {
+   "caminho": "codigo/WidgetsDeMidia.cs",
+   "sha256": "3816fe9fe7e5c3e0dafb6a189eeb273e0655693f11f8888036e23545d1313f66"
+  },
+  {
+   "caminho": "codigo/WidgetsMais.cs",
+   "sha256": "482738d5565e7abf0c84011afac23c7ce9a43c34a4c7e2db41703292d416a532"
   },
   {
    "caminho": "codigo/WidgetsNovos.cs",
