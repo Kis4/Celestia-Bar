@@ -124,7 +124,7 @@ namespace BarraLateral
                         // o Windows engole o "soltar" ao bloquear a tela ou ao abrir um aviso de seguranca: sem isto a tecla ficaria presa e a proxima se perderia
                         if (desce && baixa && !Baixa(0x5B) && !Baixa(0x5C)) baixa = sozinha = comeu = false; if (desce && dono != 0 && !Segura(dono)) Acabou();
                         if (desce) { int t = Environment.TickCount, u; if (vistas.TryGetValue(k.vk, out u) && unchecked(t - u) > 1200) comidas.Remove(k.vk); vistas[k.vk] = t; }
-                        if (cap != null) { if (Captando(cap, k.vk, desce, (k.flags & 0x20) != 0 || Baixa(0x12))) return UM; return CallNextHookEx(gancho, n, w, l); }
+                        if (desce && (k.vk == 0xA4 || k.vk == 0x73 && ((k.flags & 0x20) != 0 || Baixa(0x12)))) AnimJanelas.AltF4(); if (cap != null) { if (Captando(cap, k.vk, desce, (k.flags & 0x20) != 0 || Baixa(0x12))) return UM; return CallNextHookEx(gancho, n, w, l); }
                         if (desce && k.vk == 0x1B && Topo.Fixo && Topo.Sair != null) { Topo.Sair(); comidas.Add(k.vk); return UM; }
                         if (Nossa(k.vk, desce, (k.flags & 0x20) != 0 || Baixa(0x12))) return UM;
                         if (desce && baixa) sozinha = false;

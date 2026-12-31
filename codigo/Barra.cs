@@ -19,8 +19,8 @@ using System.Windows.Threading;
 [assembly: System.Reflection.AssemblyCompany("Celestia Bar")]
 [assembly: System.Reflection.AssemblyDescription("Barra para o Windows 10 e 11, de codigo aberto. https://github.com/Kis4/Celestia-Bar")]
 [assembly: System.Reflection.AssemblyCopyright("Kis4 e colaboradores. Licenca GPL-3.0")]
-[assembly: System.Reflection.AssemblyVersion("11.7.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("11.7.0.0")]
+[assembly: System.Reflection.AssemblyVersion("11.8.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("11.8.0.0")]
 
 namespace BarraLateral
 {
@@ -182,7 +182,7 @@ namespace BarraLateral
             Cheia.Ligar(delegate { Dispatcher.BeginInvoke(new Action(delegate { TelaCheia(Cheia.Agora); }), DispatcherPriority.Send); }); vigia = new Vigia(delegate(Estado e) { Dispatcher.BeginInvoke(new Action(delegate { Medidor.Obra("atualizar a barra", delegate { Receber(e); }); })); });
             Apps.Carregar(delegate { Dispatcher.BeginInvoke(new Action(PrimeiraVez)); });
             Medidor.Trecho("  painel rapido", delegate { topo = new Topo(this, dpi); }); Medidor.Trecho("  previas", delegate { previa = new Previa(this, dpi); }); Medidor.Trecho("  teclas", Teclas); Vidrar();
-            Depois(700, delegate { Medidor.Trecho("  bordas", NovaMoldura); Gatilho.Moveu = delegate { if (moldura != null) moldura.Tocar(); }; Arredondar(); MenuDesk.Ligar(this); CantosApps.Ligar(dpi); Widgets.Ligar(this, dpi); Atualiza.Ligar(delegate { Dispatcher.BeginInvoke(new Action(delegate { AvisarNova(); })); }); Atualiza.Avisar(); Despertador.Ligar(); PapelContinuo.Ligar(); Avisos.Ligar(this); PuxarDoWindows.Ligar(this); Depois(1800, delegate { Organizacao.Arrumar(); if (Atualiza.Chegou) Reatar(); Novidade(); }); });
+            Depois(700, delegate { Medidor.Trecho("  bordas", NovaMoldura); Gatilho.Moveu = delegate { if (moldura != null) moldura.Tocar(); }; Arredondar(); MenuDesk.Ligar(this); CantosApps.Ligar(dpi); Widgets.Ligar(this, dpi); Atualiza.Ligar(delegate { Dispatcher.BeginInvoke(new Action(delegate { AvisarNova(); })); }); Atualiza.Avisar(); Despertador.Ligar(); PapelContinuo.Ligar(); Avisos.Ligar(this); AnimJanelas.Ligar(Dispatcher); PapelDaPasta.Mudou = delegate { Dispatcher.BeginInvoke(new Action(delegate { if (Tema.C.Tema == 0 && Tema.C.FundoCores) Retemar(); else Papel(); })); }; PuxarDoWindows.Ligar(this); Depois(1800, delegate { Organizacao.Arrumar(); if (Atualiza.Chegou) Reatar(); Novidade(); }); });
             Fluidez.Soltos = delegate { if (painel != null) painel.Esvaziar(); if (topo != null) topo.Esvaziar(); };
             Fluidez.Janela(hwnd); Fluidez.Preparar(); Fluidez.Proteger(); Depois(2600, delegate { Fluidez.Aquecer(Dispatcher, delegate { if (painel == null) painel = new Painel(this, dpi); painel.Aquecer(); }, delegate { topo.Aquecer(); }, delegate { MenuModerno.Aquecer(); }, delegate { if (busca == null) busca = new Busca(this, dpi); busca.Aquecer(); }, delegate { Alternar a = Alt; }, delegate { Depois(9000, delegate { ThreadPool.QueueUserWorkItem(delegate { Fluidez.Reservar(); }); }); }); });
         }
@@ -198,7 +198,7 @@ namespace BarraLateral
         void Registrar() { APPBARDATA d = Dados(); Nat.SHAppBarMessage(0, ref d); registrada = true; }
         void Soltar()
         {
-            Cheia.Desligar(); Despertador.Desligar(); PapelContinuo.Desligar(); Avisos.Desligar(); PuxarDoWindows.Desligar(); SegundoPlano.Parar(ouveBandeja); Atualiza.Desligar(); Widgets.Fechar(); Config.Descarregar(); Medidor.Final(); Fluidez.Fim(); relogio.Stop(); if (vigia != null) vigia.Parar();
+            AnimJanelas.Desligar(); Cheia.Desligar(); Despertador.Desligar(); PapelContinuo.Desligar(); Avisos.Desligar(); PuxarDoWindows.Desligar(); SegundoPlano.Parar(ouveBandeja); Atualiza.Desligar(); Widgets.Fechar(); Config.Descarregar(); Medidor.Final(); Fluidez.Fim(); relogio.Stop(); if (vigia != null) vigia.Parar();
             if (mosaico != null) { mosaico.Sair(); mosaico = null; }
             if (BarraWindows.Escondida) BarraWindows.Mostrar(Tema.C); Config.Descarregar(); // depois daqui nada mais e gravado: a versao nova pode estar esperando para ler
             if (papel != null) { papel.Fechar(); papel = null; }
@@ -242,8 +242,16 @@ namespace BarraLateral
         void Vestir()
         {
             // quase invisivel, mas ainda recebe o mouse
-            Brush f = Tema.B(Tema.C.BarraFundo ? Tema.Vidrar(Tema.Fundo, Math.Max(1, Tema.C.OpacBarra)) : Color.FromArgb(1, 0, 0, 0)); bool solta = Tema.C.Solta;
+            Brush f = Tema.C.BarraFundo ? Pintura() : Tema.B(Color.FromArgb(1, 0, 0, 0)); bool solta = Tema.C.Solta;
             Background = solta ? Brushes.Transparent : f; casco.Background = solta ? f : null; int l = Tema.C.Lado; casco.Margin = new Thickness(l == 2 ? Vao : Fora, l == 3 ? Vao : Fora, l == 0 ? Vao : Fora, l == 1 ? Vao : Fora); casco.CornerRadius = new CornerRadius(solta ? Aj.N("bar.curva") : 0);
+            // solta, o contorno da a volta; presa na borda, so o lado de dentro da tela aparece
+            double e = Tema.C.BarraFundo ? Aj.N("bar.contorno") : 0; casco.BorderBrush = e > 0 ? Tema.B(Aj.CorDe("Contorno") ?? Tema.Ac) : null; casco.BorderThickness = solta ? new Thickness(e) : new Thickness(l == 2 ? e : 0, l == 3 ? e : 0, l == 0 ? e : 0, l == 1 ? e : 0);
+        }
+        public static readonly string[] Degrades = { "Cor lisa", "Dois tons", "Com um toque do destaque", "Destaque forte", "Destaque no meio" }, Pilulas = { "Cheias", "Só o contorno", "Sem pílulas", "Na cor de destaque" };
+        static Brush Pintura()
+        {
+            Color a = Aj.CorDe("FundoBarra") ?? Tema.Fundo; int o = Math.Max(1, Tema.C.OpacBarra), d = Tema.C.BarraDegrade; if (d == 0) return Tema.B(Tema.Vidrar(a, o)); Color b = d == 1 ? Tema.Alto : Tema.Mix(Tema.Ac, d == 2 ? 24 : d == 3 ? 58 : 38, a);
+            LinearGradientBrush g = new LinearGradientBrush(); g.StartPoint = new Point(0, 0); g.EndPoint = Dt ? new Point(1, 0) : new Point(0, 1); g.GradientStops.Add(new GradientStop(Tema.Vidrar(a, o), 0)); if (d == 4) { g.GradientStops.Add(new GradientStop(Tema.Vidrar(b, o), .5)); g.GradientStops.Add(new GradientStop(Tema.Vidrar(a, o), 1)); } else g.GradientStops.Add(new GradientStop(Tema.Vidrar(b, o), 1)); g.Freeze(); return g;
         }
         [StructLayout(LayoutKind.Sequential)] struct ACENTO { public int estado, flags; public uint cor; public int anim; }
         [StructLayout(LayoutKind.Sequential)] struct ATRIB { public int id; public IntPtr dado; public int tam; }
@@ -316,7 +324,7 @@ namespace BarraLateral
         double Esq { get { return Tema.C.Lado == 0 ? Grossura / dpi : 0; } }
         double Dir { get { return Tema.C.Lado == 2 ? Grossura / dpi : 0; } }
         // Acorda so quando precisa: na virada do minuto, ou logo depois de uma troca de area
-        void Ritmo() { DateTime n = DateTime.Now; relogio.Interval = n < ate || Tema.C.EsconderBarra && !BarraWindows.Escondida ? TimeSpan.FromSeconds(1) : TimeSpan.FromMilliseconds((60 - n.Second) * 1000 - n.Millisecond + 30); }
+        void Ritmo() { DateTime n = DateTime.Now; relogio.Interval = Tema.C.BarraSegundos && Tema.C.BarraRelogio != 2 && !cheia ? TimeSpan.FromMilliseconds(1010 - n.Millisecond) : n < ate || Tema.C.EsconderBarra && !BarraWindows.Escondida ? TimeSpan.FromSeconds(1) : TimeSpan.FromMilliseconds((60 - n.Second) * 1000 - n.Millisecond + 30); }
         public void Voltar() { if (cheia) return; Topmost = true; NaFrente(); }
         public void NaFrente() { if (!TelaLogin.Fechada) Nat.SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x13); if (Tema.C.WidgetsLivres) Widgets.Assentar(); }
         public IntPtr Janela { get { return hwnd; } }
@@ -366,7 +374,9 @@ namespace BarraLateral
         }
 
         // ---------- Montagem ----------
-        static Border Pilula(UIElement c) { Border b = new Border(); Caixa(b, LARG - 16, double.NaN); b.CornerRadius = new CornerRadius(Math.Min((LARG - 16) / 2, Aj.N("bar.raio"))); b.Background = Tema.B(Tema.Pilula); b.Padding = Ao(5); b.Child = c; return Meio(b); }
+        static Border Pilula(UIElement c) { Border b = new Border(); Caixa(b, LARG - 16, double.NaN); b.CornerRadius = new CornerRadius(Math.Min((LARG - 16) / 2, Aj.N("bar.raio"))); b.Padding = Ao(5); b.Child = c; int p = Tema.C.BarraPilula; double e = p == 1 ? Math.Max(1.5, Aj.N("bar.pilborda")) : p == 2 ? 0 : Aj.N("bar.pilborda");
+            b.Background = p == 1 || p == 2 ? null : Tema.B(Vidro1(p == 3 ? Tema.Mix(Tema.Ac, 26, Tema.Pilula) : Tema.Pilula, Aj.N("bar.pilopac"))); if (e > 0) { b.BorderBrush = Tema.B(Aj.CorDe("PilulaLinha") ?? Tema.Apagada); b.BorderThickness = new Thickness(e); b.Padding = Ao(Math.Max(0, 5 - e)); } return Meio(b); }
+        static Color Vidro1(Color c, double o) { return Color.FromArgb((byte)Math.Round(255 * o / 100), c.R, c.G, c.B); }
         Botao Item(string icone, string dica, Action a) { Botao b = new Botao(Icones.Traco(icone, Aj.N("bar.tray")), dica, a); Caixa(b, LARG - 24, Aj.N("bar.trayalt")); b.Direito = Personalizar; return b; }
 
         readonly List<Botao> extrasTray = new List<Botao>();
@@ -762,10 +772,10 @@ string novaDe, contada = "";
 
         void Hora()
         {
-            DateTime n = DateTime.Now; string h = n.ToString("HH"), m = n.ToString("mm"); if (tH.Text == h && tM.Text == m) return;
+            DateTime n = DateTime.Now; string h = n.ToString(Tema.C.Barra12 ? "%h" : "HH"), m = n.ToString(Tema.C.BarraSegundos ? "mm:ss" : "mm"); if (tH.Text == h && tM.Text == m) return; bool virou = tM.Text.Length < 2 || !m.StartsWith(tM.Text.Substring(0, 2));
             CultureInfo pt = CultureInfo.GetCultureInfo("pt-BR"); tDia.Text = n.ToString("ddd", pt).Replace(".", ""); tNum.Text = n.Day.ToString(); tH.Text = h; tM.Text = m;
             bHora.ToolTip = n.ToString("dddd, d 'de' MMMM", pt);
-            if (IsLoaded) { tM.Opacity = 0; Anim.Para(tM, UIElement.OpacityProperty, 1, 1, true, null); }
+            if (IsLoaded && virou) { tM.Opacity = 0; Anim.Para(tM, UIElement.OpacityProperty, 1, 1, true, null); }
         }
 
         // ---------- Paineis ----------

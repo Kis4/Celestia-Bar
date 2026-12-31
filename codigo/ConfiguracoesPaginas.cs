@@ -22,7 +22,7 @@ namespace BarraLateral
         void Ajuste(Panel s, Medida1 m) { Medida(s, m.Nome, m.Min, m.Max, m.Passo, Aj.N(m.K), m.Un, delegate(double v) { Aj.Mudar(m.K, v); Logo(delegate { Aplicar(m); }); }, delegate { Aplicar(m); }); }
         void Aplicar(Medida1 m)
         {
-            if (m.Grupo == "Marca" || m.Grupo == "Separador") barra.Montar(); else if (m.Grupo == "Barra" || m.Grupo == "Barra solta") { barra.Montar(); barra.Encostar(); } else if (m.K == "topo.escala") barra.AjustarTopo(true); else if (m.Grupo == "Bordas") barra.Encostar(); else if (m.Grupo == "Explorador") Arquivos.Retemar(); else if (m.Grupo == "Programas") { barra.Cantear(); Opacar(); Arquivos.Opacar(); }
+            if (m.Grupo == "Marca" || m.Grupo == "Separador") barra.Montar(); else if (m.Grupo == "Fundo da barra") { barra.Montar(); barra.Opacar(); } else if (m.Grupo == "Barra" || m.Grupo == "Barra solta") { barra.Montar(); barra.Encostar(); } else if (m.K == "topo.escala") barra.AjustarTopo(true); else if (m.Grupo == "Bordas") barra.Encostar(); else if (m.Grupo == "Explorador") Arquivos.Retemar(); else if (m.Grupo == "Programas") { barra.Cantear(); Opacar(); Arquivos.Opacar(); }
         }
         void Padroes(Panel s, string grupo) { Acao(s, "redo", "Voltar ao padrão", delegate { foreach (Medida1 m in Aj.Todas) if (m.Grupo == grupo) { Aj.Mudar(m.K, m.Padrao); } Tema.C.Salvar(); foreach (Medida1 m in Aj.Todas) if (m.Grupo == grupo) { Aplicar(m); if (m.Grupo != "Painéis") break; } Montar(true); }); }
 
@@ -69,7 +69,11 @@ namespace BarraLateral
             Chave(s, "Fundo da barra", c.BarraFundo, delegate(bool v) { c.BarraFundo = v; refaz(); }); if (!c.BarraFundo) Nota(s, "Só as pílulas e os ícones aparecem, direto sobre o papel de parede.");
             else Medida(s, "Opacidade da barra", 30, 100, 1, c.OpacBarra, "%", delegate(double v) { c.OpacBarra = (int)v; barra.Opacar(); }, null);
             Chave(s, "Mostrar a palavra Desktop", c.BarraRotulo, delegate(bool v) { c.BarraRotulo = v; barra.Refazer(false); });
-            Titulo(s, "Relógio da barra"); Opcoes(s, new[] { "Data e hora", "Só a hora", "Só a data" }, c.BarraRelogio, delegate(int i) { c.BarraRelogio = i; barra.Refazer(false); Montar(true); });
+            s = Cartao("Fundo e pílulas"); if (c.BarraFundo) { Titulo(s, "Pintura do fundo"); Opcoes(s, Barra.Degrades, c.BarraDegrade, delegate(int i) { c.BarraDegrade = i; c.Salvar(); barra.Opacar(); Montar(true); }); }
+            Titulo(s, "Pílulas"); Opcoes(s, Barra.Pilulas, c.BarraPilula, delegate(int i) { c.BarraPilula = i; barra.Refazer(false); Montar(true); }); foreach (Medida1 x in Aj.Todas) if (x.Grupo == "Fundo da barra" && (x.K != "bar.contorno" || c.BarraFundo) && (x.K != "bar.pilopac" || c.BarraPilula == 0 || c.BarraPilula == 3) && (x.K != "bar.pilborda" || c.BarraPilula != 2)) Ajuste(s, x);
+            if (c.BarraFundo) { LinhaCor(s, "FundoBarra", "Cor do fundo"); LinhaCor(s, "Contorno", "Cor do contorno"); } LinhaCor(s, "PilulaLinha", "Cor do contorno das pílulas");
+            s = Cartao("Relógio da barra"); Opcoes(s, new[] { "Data e hora", "Só a hora", "Só a data" }, c.BarraRelogio, delegate(int i) { c.BarraRelogio = i; barra.Refazer(false); Montar(true); });
+            if (c.BarraRelogio != 2) { Chave(s, "Hora de 12 em 12", c.Barra12, delegate(bool v) { c.Barra12 = v; barra.Refazer(false); }); Chave(s, "Mostrar os segundos", c.BarraSegundos, delegate(bool v) { c.BarraSegundos = v; barra.Refazer(false); }); }
             s = Cartao("Medidas"); Ajustes(s, "Barra"); Padroes(s, "Barra");
         }
         void PaginaMarcas()
@@ -106,6 +110,17 @@ namespace BarraLateral
         void Trocas()
         {
             Config c = Tema.C; StackPanel s = Cartao("Alternar entre janelas"); foreach (string z in new[] { "alttab", "wintab" }) { Atalho a = Atalhos.De(z); if (a.Acao == (z == "alttab" ? "alternar" : "geral")) Chave(s, Atalhos.Combo(a.Mod, a.Tecla).Replace(" ", "") + " novo", a.Ligado, delegate(bool v) { if (v && Atalhos.Impede(a) != null) { MessageBox.Show(this, Atalhos.Impede(a), Title); Montar(true); return; } a.Ligado = v; Atalhos.Salvar(barra); }); } Acao(s, "term", "Mudar as teclas", delegate { Pagina(ATALHOS); }); Ajustes(s, "Alternar"); Nota(s, "No Alt+Tab, as setas também escolhem, Delete fecha a janela e Esc cancela. No Win+Tab, as áreas de trabalho ficam em cima.");
+        }
+        void PaginaAnimJanelas()
+        {
+            Config c = Tema.C; Action liga = delegate { c.Salvar(); AnimJanelas.Ligar(barra.Dispatcher); }; StackPanel s = Cartao("Janelas dos programas"); Chave(s, "Animar as janelas dos programas", c.JanAnim, delegate(bool v) { c.JanAnim = v; liga(); Montar(true); }); if (c.JanAnim && !c.Animar) Aviso(s, "As animações da barra estão desligadas em Bordas e animações. Ligue lá para estas funcionarem.");
+            Nota(s, "Vale para janelas comuns, com barra de título. Ficam de fora os jogos, as janelas maximizadas ao abrir e ao mover, as do mosaico e os programas abertos como administrador."); if (!c.JanAnim) { Aviso(s, "Desligado, a barra não acompanha as janelas e nada muda nelas."); return; }
+            Acao(s, "tocar", "Ver uma amostra", delegate { AnimJanelas.Mostrar(c.JanAbre, c.JanMove, c.JanFecha); }); Prontos(s, new[] { "Hyprland", "Discreta", "Divertida", "Retrô", "Surpresa" }, delegate(int i) { int[][] q = { new[] { 7, 1, 1 }, new[] { 1, 2, 0 }, new[] { 6, 11, 2 }, new[] { 10, 8, 3 }, new[] { AnimJanelas.Abre.Length - 1, AnimJanelas.Fecha.Length - 1, AnimJanelas.Move.Length - 1 } }; c.JanAbre = q[i][0]; c.JanFecha = q[i][1]; c.JanMove = q[i][2]; AnimJanelas.Ligar(barra.Dispatcher); });
+            s = Cartao("Ao abrir"); Opcoes(s, AnimJanelas.Abre, c.JanAbre, delegate(int i) { c.JanAbre = i; liga(); Montar(true); if (i > 0) AnimJanelas.Mostrar(i, 0, 0); });
+            s = Cartao("Ao fechar"); Opcoes(s, AnimJanelas.Fecha, c.JanFecha, delegate(int i) { c.JanFecha = i; liga(); Montar(true); if (i > 0) AnimJanelas.Mostrar(0, 0, i); }); Nota(s, "Funciona ao fechar pelo X da janela, com Alt+F4 ou pela barra. Um programa que fecha sozinho some como sempre.");
+            s = Cartao("Ao soltar depois de mover"); Opcoes(s, AnimJanelas.Move, c.JanMove, delegate(int i) { c.JanMove = i; liga(); Montar(true); if (i > 0) AnimJanelas.Mostrar(0, i, 0); });
+            s = Cartao("Tempo e força"); Ajustes(s, "JanelasMov"); Padroes(s, "JanelasMov");
+            s = Cartao("Programas sem animação"); Fora(s, "Escolha os que devem abrir e fechar do jeito de sempre:", c.JanFora, delegate(List<string> l) { c.JanFora = l; });
         }
         void PaginaCantos()
         {
@@ -146,7 +161,11 @@ namespace BarraLateral
             Config c = Tema.C; StackPanel s = Cartao("Botão direito na área de trabalho"); Chave(s, "Usar o menu novo", c.MenuDesk, delegate(bool v) { c.MenuDesk = v; c.Salvar(); MenuDesk.Ligar(barra); });
             Nota(s, "Vale para o espaço vazio da área de trabalho. Em cima de um ícone, e em Mais opções do Windows, aparece o menu original, com as opções dos programas instalados.");
             Acao(s, "vai", "Ver o menu agora", delegate { POINT p; NatJ.GetCursorPos(out p); MenuDesk.Abrir(p.X, p.Y); }); Nota(s, "Botões seus podem aparecer nesse menu: crie em Barra, Meus botões.");
-            s = Cartao("Aparência do menu"); Medida(s, "Opacidade do menu", 30, 100, 1, c.OpacMenu, "%", delegate(double v) { c.OpacMenu = (int)v; }, null); Nota(s, "Vale para os menus da área de trabalho, dos widgets e do explorador novo. O menu original do Windows não muda.");
+            s = Cartao("Dois cliques"); Chave(s, "Dois cliques no vazio escondem ou mostram os ícones", c.MesaDuplo, delegate(bool v) { c.MesaDuplo = v; c.Salvar(); MenuDesk.Ligar(barra); });
+            s = Cartao("O que aparece no menu"); WrapPanel w = new WrapPanel(); w.Margin = new Thickness(4, 0, 0, 0); foreach (Opcao z in MenuDesk.Opcoes(0, 0)) { if (z.Nome == null || z.Nome == MenuDesk.CONFIGURAR) continue; string k = z.Nome; w.Children.Add(Ui.Ficha(k, !c.MenuFora.Contains(k), delegate { if (!c.MenuFora.Remove(k)) c.MenuFora.Add(k); c.Salvar(); Montar(true); })); } s.Children.Add(w); Aviso(s, "Clique para esconder ou mostrar cada linha.");
+            s = Cartao("Como o menu entra"); Opcoes(s, MenuModerno.Entradas, c.MenuAnim, delegate(int i) { c.MenuAnim = i; c.Salvar(); Montar(true); });
+            s = Cartao("Medidas do menu"); Ajustes(s, "Menu"); LinhaCor(s, "MenuFundo", "Cor do fundo"); LinhaCor(s, "MenuLinha", "Cor do contorno"); Padroes(s, "Menu");
+            s = Cartao("Aparência do menu"); Chave(s, "Mostrar os ícones", !c.MenuSemIcones, delegate(bool v) { c.MenuSemIcones = !v; c.Salvar(); }); Chave(s, "Mostrar a fileira de botões no alto", !c.MenuSemRapidas, delegate(bool v) { c.MenuSemRapidas = !v; c.Salvar(); }); Chave(s, "Mostrar as teclas de atalho", !c.MenuSemTeclas, delegate(bool v) { c.MenuSemTeclas = !v; c.Salvar(); }); Medida(s, "Opacidade do menu", 30, 100, 1, c.OpacMenu, "%", delegate(double v) { c.OpacMenu = (int)v; }, null); Nota(s, "Vale para os menus da área de trabalho, dos widgets e do explorador novo. O menu original do Windows não muda.");
         }
 
         // ---------- Explorador ----------
@@ -227,7 +246,7 @@ namespace BarraLateral
             t.KeyDown += delegate(object o, KeyEventArgs e) { Color c; if (e.Key == Key.Enter && Aj.Cor(t.Text.Trim(), out c)) { Aj.MudarCor(k, Hex(c)); barra.Retemar(); } }; t.TextChanged += delegate { Color c; if (Aj.Cor(t.Text.Trim(), out c)) tinta.Color = c; }; if (corAberta != k) return;
             Quadro qd = new Quadro(at); qd.Margin = new Thickness(46, 2, 0, 12); qd.Mudou = delegate(Color c) { t.Text = Hex(c); }; qd.Soltou = delegate(Color c) { Aj.MudarCor(k, Hex(c)); barra.Retemar(); }; s.Children.Add(qd);
         }
-        static Color DoTema(string k) { switch (k) { case "Marca": case "Logo": return Tema.Ac; case "LogoFundo": return Tema.C.LogoFundo > 2 ? Tema.Ac : Tema.Alto; case "Separador": return Tema.Apagada; case "Pilula": return Tema.Pilula; case "Alto": return Tema.Alto; case "Tinta": return Tema.Tinta; case "Fraca": return Tema.Fraca; case "Apagada": return Tema.Apagada; case "Ac": return Tema.Ac; case "On": return Tema.On; case "Perigo": return Tema.Perigo; case "Relogio": return Tema.Relogio; default: return Tema.Fundo; } }
+        static Color DoTema(string k) { switch (k) { case "Marca": case "Logo": case "Contorno": return Tema.Ac; case "PilulaLinha": return Tema.Apagada; case "MenuLinha": return Tema.Alto; case "LogoFundo": return Tema.C.LogoFundo > 2 ? Tema.Ac : Tema.Alto; case "Separador": return Tema.Apagada; case "Pilula": return Tema.Pilula; case "Alto": return Tema.Alto; case "Tinta": return Tema.Tinta; case "Fraca": return Tema.Fraca; case "Apagada": return Tema.Apagada; case "Ac": return Tema.Ac; case "On": return Tema.On; case "Perigo": return Tema.Perigo; case "Relogio": return Tema.Relogio; default: return Tema.Fundo; } }
         static string Hex(Color c) { return "#" + c.R.ToString("x2") + c.G.ToString("x2") + c.B.ToString("x2"); }
 
         // ---------- Curva desenhada a mao ----------

@@ -25,15 +25,39 @@ namespace BarraLateral
         [DataMember] public int Tamanho, Opac;         // em %
         [DataMember] public bool SemFundo, Destaque;   // sem cartao atras; cartao na cor de destaque
         [DataMember] public DateTime Data;
-        public WidgetConf() { Tamanho = 100; Opac = 90; }
-        [OnDeserializing] void Antes(StreamingContext c) { Tamanho = 100; Opac = 90; }
+        // fotos, videos e GIFs
+        [DataMember] public string Pasta;              // com uma pasta, o widget passa os arquivos dela
+        [DataMember] public int Tempo, Troca, Encaixe; // segundos em cada um; ver Widget.Trocas e Widget.Encaixes
+        [DataMember] public int Largura, Altura;       // o maior tamanho que a foto ou o video pode ter
+        [DataMember] public int Quadro;                // ver Widget.Quadros
+        [DataMember] public bool Sortear, Subpastas, Legenda, Pausado;
+        [DataMember] public int Som;                   // volume do video; 0 e sem som
+        // aparencia de qualquer widget
+        [DataMember] public int Raio, Borda, Girar;
+        [DataMember] public string Cor, BordaCor;      // vazio: a cor do tema
+        // contadores: copos de agua e habitos
+        [DataMember] public int Meta, Conta;
+        [DataMember] public string Marcas;
+        public WidgetConf() { Padrao(); }
+        [OnDeserializing] void Antes(StreamingContext c) { Padrao(); }
+        void Padrao() { Tamanho = 100; Opac = 90; Tempo = 10; Largura = 280; Altura = 420; Raio = 24; Meta = 8; }
+        static int Entre(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
+        public void Conferir()
+        {
+            Tamanho = Entre(Tamanho, 50, 220); Opac = Entre(Opac, 10, 100); Tempo = Entre(Tempo, 2, 86400); Largura = Entre(Largura, 80, 1600); Altura = Entre(Altura, 60, 1200); Raio = Entre(Raio, 0, 80); Borda = Entre(Borda, 0, 40); Girar = Entre(Girar, -45, 45);
+            Som = Entre(Som, 0, 100); Meta = Entre(Meta, 1, 30); Conta = Entre(Conta, 0, 99); Troca = Entre(Troca, 0, Widget.Trocas.Length - 1); Encaixe = Entre(Encaixe, 0, Widget.Encaixes.Length - 1); Quadro = Entre(Quadro, 0, Widget.Quadros.Length - 1);
+        }
         public WidgetConf Copia() { return (WidgetConf)MemberwiseClone(); }
     }
 
     public static class Widgets
     {
         // tipo, nome, icone
-        public static readonly string[][] Tipos = { new[] { "hora", "Relógio", "cal" }, new[] { "ponteiros", "Relógio de ponteiros", "ponto" }, new[] { "clima", "Clima", "nuvem" }, new[] { "musica", "Música", "music" }, new[] { "pc", "Desempenho", "pulso" }, new[] { "mes", "Calendário", "cal" }, new[] { "nota", "Nota", "pincel" }, new[] { "foto", "Foto", "img" }, new[] { "conta", "Contagem para uma data", "ponto" }, new[] { "foco", "Foco (cronômetro)", "caneca" }, new[] { "mascote", "Mascote dançante", "rosto" }, new[] { "vitrola", "Disco de música", "music" }, new[] { "tarefas", "Tarefas", "certo" }, new[] { "noticias", "Notícias", "jornal" }, new[] { "rede", "Internet", "wifi" }, new[] { "discos", "Discos", "disco" }, new[] { "mundo", "Relógio mundial", "globe" }, new[] { "passou", "Progresso do ano", "pulso" }, new[] { "ola", "Saudação", "sol" }, new[] { "lua", "Fase da lua", "moon" } };
+        public static readonly string[][] Tipos = { new[] { "hora", "Relógio", "cal" }, new[] { "ponteiros", "Relógio de ponteiros", "ponto" }, new[] { "clima", "Clima", "nuvem" }, new[] { "musica", "Música", "music" }, new[] { "pc", "Desempenho", "pulso" }, new[] { "mes", "Calendário", "cal" }, new[] { "nota", "Nota", "pincel" }, new[] { "foto", "Foto", "img" }, new[] { "conta", "Contagem para uma data", "ponto" }, new[] { "foco", "Foco (cronômetro)", "caneca" }, new[] { "mascote", "Mascote dançante", "rosto" }, new[] { "vitrola", "Disco de música", "music" }, new[] { "tarefas", "Tarefas", "certo" }, new[] { "noticias", "Notícias", "jornal" }, new[] { "rede", "Internet", "wifi" }, new[] { "discos", "Discos", "disco" }, new[] { "mundo", "Relógio mundial", "globe" }, new[] { "passou", "Progresso do ano", "pulso" }, new[] { "ola", "Saudação", "sol" }, new[] { "lua", "Fase da lua", "moon" },
+            new[] { "video", "Vídeo ou GIF", "tocar" }, new[] { "cartoes", "Relógio de cartões", "cal" }, new[] { "empe", "Relógio em pé", "cal" }, new[] { "extenso", "Hora por extenso", "cal" }, new[] { "aneis", "Anéis do tempo", "ponto" }, new[] { "semana", "Semana", "cal" }, new[] { "cronometro", "Cronômetro", "ponto" }, new[] { "ondas", "Ondas do som", "pulso" }, new[] { "faixa", "Música compacta", "music" }, new[] { "volume", "Volume", "vol" },
+            new[] { "temperatura", "Clima compacto", "solnuvem" }, new[] { "sol", "Nascer e pôr do sol", "sol" }, new[] { "atalhos", "Atalhos dos fixados", "mos" }, new[] { "bateria", "Bateria", "bat" }, new[] { "agua", "Copos de água", "caneca" }, new[] { "habito", "Hábito da semana", "certo" }, new[] { "texto", "Texto livre", "pincel" }, new[] { "frase", "Frase do dia", "estrela" }, new[] { "dado", "Dado e moeda", "quadro" } };
+        // como a lista aparece nas configuracoes
+        public static readonly string[][] Grupos = { new[] { "Fotos e vídeos", "foto", "video" }, new[] { "Relógios e datas", "hora", "ponteiros", "cartoes", "empe", "extenso", "aneis", "mundo", "mes", "semana", "conta", "passou" }, new[] { "Música e som", "musica", "faixa", "vitrola", "ondas", "volume", "mascote" }, new[] { "Clima e céu", "clima", "temperatura", "sol", "lua" }, new[] { "Dia a dia", "nota", "tarefas", "habito", "agua", "foco", "cronometro", "texto", "frase", "ola", "noticias", "dado" }, new[] { "Computador", "pc", "rede", "discos", "bateria", "atalhos" } };
         static readonly List<Widget> abertos = new List<Widget>(); static readonly DispatcherTimer relogio = new DispatcherTimer(DispatcherPriority.Background); static Barra barra; static double dpi = 1; static IntPtr[] hs = new IntPtr[0]; static bool cheia;
         public static readonly Maquina Pc = new Maquina();
         public static string[] Tipo(string t) { foreach (string[] x in Tipos) if (x[0] == t) return x; return null; }
@@ -57,7 +81,7 @@ namespace BarraLateral
 
         public static WidgetConf Novo(string tipo)
         {
-            WidgetConf c = new WidgetConf(); c.Id = Guid.NewGuid().ToString("n").Substring(0, 8); c.Tipo = tipo; int n = Tema.C.Widgets.Count; c.X = .06 + n % 3 * .3; c.Y = .12 + n / 3 % 3 * .3; c.Data = DateTime.Today.AddDays(30); if (tipo == "conta") c.Texto = "Minha viagem";
+            WidgetConf c = new WidgetConf(); c.Id = Guid.NewGuid().ToString("n").Substring(0, 8); c.Tipo = tipo; int n = Tema.C.Widgets.Count; c.X = .06 + n % 3 * .3; c.Y = .12 + n / 3 % 3 * .3; c.Data = DateTime.Today.AddDays(30); if (tipo == "conta") c.Texto = "Minha viagem"; if (tipo == "habito") c.Texto = "Exercício"; if (tipo == "texto") c.Texto = "Escreva o que quiser";
             List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Add(c); Tema.C.Widgets = l; Tema.C.WidgetsLigados = true; Tema.C.Salvar(); Refazer(); return c;
         }
         public static void Tirar(WidgetConf c) { List<WidgetConf> l = new List<WidgetConf>(Tema.C.Widgets); l.Remove(c); Tema.C.Widgets = l; Tema.C.Salvar(); Refazer(); }
@@ -151,8 +175,8 @@ namespace BarraLateral
         static double Ima(int v, int ini, int fim, int ima) { if (fim <= ini) return 0; foreach (int alvo in new[] { ini + ima, (ini + fim) / 2, fim - ima }) if (Math.Abs(v - alvo) < ima) v = alvo; return Math.Max(0, Math.Min(1, (double)(v - ini) / (fim - ini))); }
         void Opcoes()
         {
-            POINT p; NatJ.GetCursorPos(out p); List<Opcao> l = new List<Opcao>(); l.Add(new Opcao("Personalizar", "pincel", delegate { Central.AbrirEm(barra, Central.WIDGETS); })); l.Add(new Opcao("Maior", "plus", delegate { C.Tamanho = Math.Min(220, C.Tamanho + 10); Mudou(); })); l.Add(new Opcao("Menor", "menos", delegate { C.Tamanho = Math.Max(50, C.Tamanho - 10); Mudou(); }));
-            l.Add(new Opcao(C.SemFundo ? "Mostrar o fundo" : "Tirar o fundo", "quadro", delegate { C.SemFundo = !C.SemFundo; Mudou(); })); l.Add(new Opcao(Tema.C.WidgetsPresos ? "Soltar os widgets" : "Prender no lugar", Tema.C.WidgetsPresos ? "certo" : null, delegate { Tema.C.WidgetsPresos = !Tema.C.WidgetsPresos; Tema.C.Salvar(); })); l.Add(new Opcao(null, null, null)); l.Add(new Opcao("Remover", "lixo", delegate { Widgets.Tirar(C); Central.Redesenhar(); })); MenuModerno.Mostrar(p.X, p.Y, l);
+            POINT p; NatJ.GetCursorPos(out p); List<Opcao> l = new List<Opcao>(); AcoesDaMidia(l); l.Add(new Opcao("Personalizar", "pincel", delegate { Central.AbrirEm(barra, Central.WIDGETS); })); l.Add(new Opcao("Maior", "plus", delegate { C.Tamanho = Math.Min(220, C.Tamanho + 10); Mudou(); })); l.Add(new Opcao("Menor", "menos", delegate { C.Tamanho = Math.Max(50, C.Tamanho - 10); Mudou(); }));
+            if (!DeMidia) l.Add(new Opcao(C.SemFundo ? "Mostrar o fundo" : "Tirar o fundo", "quadro", delegate { C.SemFundo = !C.SemFundo; Mudou(); })); l.Add(new Opcao(Tema.C.WidgetsPresos ? "Soltar os widgets" : "Prender no lugar", Tema.C.WidgetsPresos ? "certo" : null, delegate { Tema.C.WidgetsPresos = !Tema.C.WidgetsPresos; Tema.C.Salvar(); })); l.Add(new Opcao(null, null, null)); l.Add(new Opcao("Remover", "lixo", delegate { Widgets.Tirar(C); Central.Redesenhar(); })); MenuModerno.Mostrar(p.X, p.Y, l);
         }
         void Mudou() { Tema.C.Salvar(); Montar(); Passar(); Central.Redesenhar(); }
 
@@ -160,10 +184,10 @@ namespace BarraLateral
         Color tinta, fraca, ac, alto;
         public void Montar()
         {
-            Gravar(null, null); bool d = C.Destaque && !C.SemFundo; tinta = d ? Tema.On : Tema.Tinta; fraca = d ? Tema.Mix(Tema.On, 72, Tema.Ac) : Tema.Fraca; ac = d ? Tema.On : Tema.Ac; alto = d ? Tema.Mix(Tema.On, 18, Tema.Ac) : Tema.Alto; FontFamily = Tema.Fonte; if (limpa != null) { limpa(); limpa = null; } Midia.Parar(this); passar = null; cada = 0; caixa = null; focado = null;
-            casca.Background = C.SemFundo ? Tema.B(Color.FromArgb(1, 0, 0, 0)) : Tema.B(Tema.Vidrar(d ? Tema.Ac : Tema.Fundo, C.Opac)); casca.CornerRadius = new CornerRadius(24); casca.Padding = new Thickness(C.SemFundo ? 6 : 20); casca.Cursor = Tema.C.WidgetsPresos ? null : Cursors.SizeAll;
-            FrameworkElement e; switch (C.Tipo) { case "hora": e = Hora(); break; case "ponteiros": e = Ponteiros(); break; case "clima": e = MontarClima(); break; case "musica": e = Musica(); break; case "pc": e = Computador(); break; case "mes": e = Mes(); break; case "nota": e = Nota(); break; case "foto": e = Foto(); break; case "conta": e = Conta(); break; case "mascote": e = Bicho(); break; case "vitrola": e = Vitrola(); break; case "tarefas": e = Tarefas(); break; case "noticias": e = Manchetes(); break; case "rede": e = Internet(); break; case "discos": e = Unidades(); break; case "mundo": e = Mundo(); break; case "passou": e = Progresso(); break; case "ola": e = Ola(); break; case "lua": e = FaseDaLua(); break; default: e = Foco(); break; }
-            casca.LayoutTransform = new ScaleTransform(C.Tamanho / 100.0, C.Tamanho / 100.0); casca.Child = e; Passar();
+            Gravar(null, null); bool d = C.Destaque && !C.SemFundo; tinta = d ? Tema.On : Tema.Tinta; fraca = d ? Tema.Mix(Tema.On, 72, Tema.Ac) : Tema.Fraca; ac = d ? Tema.On : MinhaCor(C.Cor, Tema.Ac); alto = d ? Tema.Mix(Tema.On, 18, Tema.Ac) : Tema.Alto; FontFamily = Tema.Fonte; if (limpa != null) { limpa(); limpa = null; } Midia.Parar(this); passar = null; avanca = null; mostrando = null; cada = 0; caixa = null; focado = null;
+            casca.Background = C.SemFundo ? Tema.B(Color.FromArgb(1, 0, 0, 0)) : Tema.B(Tema.Vidrar(d ? MinhaCor(C.Cor, Tema.Ac) : Tema.Fundo, C.Opac)); casca.CornerRadius = new CornerRadius(C.Raio); casca.BorderThickness = new Thickness(C.SemFundo || DeMidia ? 0 : C.Borda); casca.BorderBrush = Tema.B(MinhaCor(C.BordaCor, d ? Tema.On : Tema.Ac)); casca.Padding = new Thickness(C.SemFundo ? 6 : 20); casca.Cursor = Tema.C.WidgetsPresos ? null : Cursors.SizeAll;
+            FrameworkElement e; switch (C.Tipo) { case "hora": e = Hora(); break; case "ponteiros": e = Ponteiros(); break; case "clima": e = MontarClima(); break; case "musica": e = Musica(); break; case "pc": e = Computador(); break; case "mes": e = Mes(); break; case "nota": e = Nota(); break; case "foto": e = Foto(); break; case "conta": e = Conta(); break; case "mascote": e = Bicho(); break; case "vitrola": e = Vitrola(); break; case "tarefas": e = Tarefas(); break; case "noticias": e = Manchetes(); break; case "rede": e = Internet(); break; case "discos": e = Unidades(); break; case "mundo": e = Mundo(); break; case "passou": e = Progresso(); break; case "ola": e = Ola(); break; case "lua": e = FaseDaLua(); break; case "foco": e = Foco(); break; default: e = MontarMais(); break; }
+            TransformGroup tg = new TransformGroup(); tg.Children.Add(new ScaleTransform(C.Tamanho / 100.0, C.Tamanho / 100.0)); if (C.Girar != 0) tg.Children.Add(new RotateTransform(C.Girar)); casca.LayoutTransform = tg; casca.Child = e; Passar();
         }
         static TextBlock Txt(double t, Color c, bool f) { TextBlock b = Ui.Texto("", t, c, f); b.TextWrapping = TextWrapping.NoWrap; b.TextTrimming = TextTrimming.CharacterEllipsis; return b; }
         static void Por(TextBlock t, string s) { if (t.Text != s) t.Text = s; }
@@ -227,16 +251,6 @@ namespace BarraLateral
             caixa.PreviewMouseLeftButtonDown += delegate { Activate(); }; caixa.LostKeyboardFocus += delegate { if (grava.IsEnabled) Gravar(null, null); }; DockPanel d = new DockPanel(); Border alca = new Border(); alca.Height = 18; alca.Margin = new Thickness(0, -10, 0, 4); alca.Background = Brushes.Transparent; Border risco = new Border(); risco.Width = 34; risco.Height = 4; risco.CornerRadius = new CornerRadius(2); risco.Background = Tema.B(alto); alca.Child = risco; DockPanel.SetDock(alca, Dock.Top); d.Children.Add(alca); Grid g = new Grid(); g.Children.Add(caixa); g.Children.Add(dica); d.Children.Add(g); return d;
         }
         void Gravar(object s, EventArgs e) { grava.Stop(); if (caixa == null || C.Texto == caixa.Text) return; C.Texto = caixa.Text; Tema.C.Salvar(); }
-
-        FrameworkElement Foto()
-        {
-            casca.Padding = new Thickness(0); Border b = new Border(); b.CornerRadius = casca.CornerRadius; b.Width = 280; b.Height = 200; BitmapSource i = Abrir(C.Imagem, (int)(280 * dpi * C.Tamanho / 100)); if (i == null) { TextBlock t = Ui.Texto("Escolha uma foto em Widgets, nas configurações.", 15, fraca, false); t.Margin = new Thickness(20); t.TextAlignment = TextAlignment.Center; t.VerticalAlignment = VerticalAlignment.Center; b.Child = t; return b; }
-            b.Height = Math.Max(120, Math.Min(420, 280.0 * i.PixelHeight / i.PixelWidth)); ImageBrush m = new ImageBrush(i); m.Stretch = Stretch.UniformToFill; m.Opacity = Math.Max(.2, C.Opac / 100.0); m.Freeze(); b.Background = m; return b;
-        }
-        static BitmapSource Abrir(string a, int larg)
-        {
-            if (string.IsNullOrEmpty(a) || !File.Exists(a)) return null; try { BitmapImage b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.CreateOptions = BitmapCreateOptions.IgnoreImageCache; b.DecodePixelWidth = Math.Max(80, larg); b.UriSource = new Uri(a); b.EndInit(); b.Freeze(); return b; } catch (Exception e) { Registro.Erro("foto do widget", e); return null; }
-        }
 
         FrameworkElement Conta()
         {

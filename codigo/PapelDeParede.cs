@@ -85,7 +85,7 @@ namespace BarraLateral
         public static string CaminhoAtual()
         {
             Config c = Tema.C; string pais = System.IO.Path.Combine(Registro.Pasta, "recursos", "paisagem.jpg");
-            if (!c.Fundo || c.FundoTipo == 1) return Sistema.PapelDoWindows();
+            if (!c.Fundo || c.FundoTipo == 1) return Sistema.PapelDoWindows(); if (c.FundoTipo == 3) return PapelDaPasta.Atual() ?? pais;
             if (c.FundoTipo == 2 && !string.IsNullOrEmpty(c.FundoImagem) && File.Exists(c.FundoImagem)) return c.FundoImagem;
             return pais;
         }
@@ -203,7 +203,7 @@ namespace BarraLateral
             if (!Tema.C.Fundo) { if (hwnd != IntPtr.Zero) Soltar(); relogio.Stop(); return; }
             if (Ceder()) return;
             if (hwnd == IntPtr.Zero || !NatJ.IsWindow(hwnd)) { hwnd = IntPtr.Zero; if (falhas++ < 60) Montar(); } // explorer ainda abrindo, ou reiniciado
-            else { string t = Torto(); if (t == null) tentado = null; if (t != null && t != tentado) { tentado = t; Registro.Nota("papel.txt", "refeito: " + t); Montar(); } else if (Tema.C.Relogio) Hora(); }
+            else { string t = Torto(); if (t == null) tentado = null; if (t != null && t != tentado) { tentado = t; bool passou = Tema.C.FundoTipo == 3 && t.StartsWith("a imagem mudou"); if (!passou) Registro.Nota("papel.txt", "refeito: " + t); Montar(); if (passou) PapelDaPasta.Trocou(); } else if (Tema.C.Relogio) Hora(); }
             Marcar();
         }
 
@@ -222,17 +222,18 @@ namespace BarraLateral
             if (!Tema.C.Fundo) { Soltar(); return; }
             MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); Nat.GetMonitorInfo(Nat.MonitorFromWindow(IntPtr.Zero, 1), ref mi);
             int w = mi.rcMonitor.Right - mi.rcMonitor.Left, a = mi.rcMonitor.Bottom - mi.rcMonitor.Top; IntPtr cam = Camada(w, a); if (cam == IntPtr.Zero) { if (falhas == 6 && !Outro()) SemCamada(w, a); return; }
-            string arq = CaminhoAtual(), arqF = Frente(); if (usado == null) Registro.Nota("papel.txt", "montado " + w + "x" + a + ": " + arq); usado = Marca(arq); Tela nova = new Tela(w, a); BitmapSource tras = null, frente = null; bool direto = (string.IsNullOrEmpty(arqF) || !File.Exists(arqF)) && Direto(arq, nova);
+            string arq = CaminhoAtual(), arqF = Frente(); if (usado == null) Registro.Nota("papel.txt", "montado " + w + "x" + a + ": " + arq); usado = Marca(arq); Tela nova = new Tela(w, a); BitmapSource tras = null, frente = null; bool borra = Tema.C.FundoBorrao > 0; bool direto = !borra && (string.IsNullOrEmpty(arqF) || !File.Exists(arqF)) && Direto(arq, nova);
             if (!direto)
             {
-                tras = Abrir(arq, w, a); frente = Abrir(arqF, w, a); if (tras == null) { nova.Dispose(); Soltar(); return; }
+                tras = borra ? Efeitos.Borrar(arq, w, a, Tema.C.FundoBorrao) : Abrir(arq, w, a); frente = Abrir(arqF, w, a); if (tras == null) { nova.Dispose(); Soltar(); return; }
                 RenderTargetBitmap tudo = Pintar(w, a, delegate(DrawingContext d) { d.DrawImage(tras, Cobrir(tras, w, a)); if (frente != null) d.DrawImage(frente, Cobrir(frente, w, a)); }); tudo.CopyPixels(new Int32Rect(0, 0, w, a), nova.Bits, w * a * 4, w * 4);
             }
+            Efeitos.Tingir(nova, Tema.C.FundoEscuro, Tema.C.FundoTinta, Tema.Ac);
             faixaTras = faixaFrente = null; lock (trava) { Tela velha = tela; tela = nova; if (velha != null) velha.Dispose(); }
             if (Tema.C.Relogio)
             {
                 double td, th; Tamanhos(w, a, out td, out th); faixaY = Math.Min(a - 60, (int)(a * Tema.C.RelogioAltura / 100.0)); int fh = Math.Min(a - faixaY, (int)Math.Ceiling(td * 1.3 + th));
-                faixaTras = direto ? BitmapSource.Create(w, fh, 96, 96, PixelFormats.Bgr32, null, new IntPtr(nova.Bits.ToInt64() + (long)faixaY * w * 4), w * fh * 4, w * 4) : Faixa(tras, w, a, faixaY, fh); if (faixaTras.CanFreeze) faixaTras.Freeze(); if (frente != null) faixaFrente = Faixa(frente, w, a, faixaY, fh); visto = null; Hora();
+                faixaTras = direto || frente == null ? BitmapSource.Create(w, fh, 96, 96, PixelFormats.Bgr32, null, new IntPtr(nova.Bits.ToInt64() + (long)faixaY * w * 4), w * fh * 4, w * 4) : Faixa(tras, w, a, faixaY, fh); if (faixaTras.CanFreeze) faixaTras.Freeze(); if (frente != null) faixaFrente = Faixa(frente, w, a, faixaY, fh); visto = null; Hora();
             }
             RECT rc; NatJ.GetWindowRect(cam, out rc); int x = mi.rcMonitor.Left - rc.Left, y = mi.rcMonitor.Top - rc.Top;
             if (hwnd == IntPtr.Zero || pai != cam || !NatJ.IsWindow(hwnd))

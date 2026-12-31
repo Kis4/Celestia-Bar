@@ -310,7 +310,7 @@ namespace BarraLateral
         static IntPtr Real(IntPtr h) { try { IntPtr r = HungWindowFromGhostWindow(h); return r == IntPtr.Zero ? h : r; } catch (EntryPointNotFoundException) { return h; } }
         public static void Pedir(IntPtr h, bool podeForcar)
         {
-            int e = Estado(h); if (e == 1) return; if (e == 2 && podeForcar) { Tirar(h); Janelas.MatarUma(Real(h)); return; }
+            int e = Estado(h); if (e == 1) return; if (e == 2 && podeForcar) { Tirar(h); Janelas.MatarUma(Real(h)); return; } AnimJanelas.VaiFechar(h);
             lock (pedidos) pedidos[h] = new Pedido { Quando = DateTime.Now }; Avisar(); ThreadPool.QueueUserWorkItem(delegate { try { Seguir(h, Real(h)); } catch (Exception x) { Registro.Erro("fechar janela", x); Tirar(h); } });
         }
         static void Seguir(IntPtr h, IntPtr r)

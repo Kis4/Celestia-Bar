@@ -20,7 +20,7 @@ namespace BarraLateral
 
     public class MenuModerno : Window
     {
-        static MenuModerno unico; readonly Border casca = new Border(); readonly Cortina cortina; readonly IntPtr hwnd; bool aberto; IntPtr antes; double dpi = 1; Point onde; public static Action AoFechar;
+        static MenuModerno unico; readonly Border casca = new Border(); readonly Cortina cortina; readonly IntPtr hwnd; bool aberto; IntPtr antes; double dpi = 1; Point onde; public static Action AoFechar; public static readonly string[] Entradas = { "Descer", "Esmaecer", "Subir", "Da esquerda", "Da direita", "Na hora" };
         MenuModerno()
         {
             WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; AllowsTransparency = true; Background = Brushes.Transparent; ShowInTaskbar = false; Topmost = true; WindowStartupLocation = WindowStartupLocation.Manual; UseLayoutRounding = true; Title = "Menu"; Focusable = true; FocusVisualStyle = null; Content = casca; cortina = new Cortina(casca); cortina.Dy = -14; cortina.Passo = delegate(double k) { casca.Opacity = Math.Max(0, Math.Min(1, k * 1.5)); }; casca.RenderTransformOrigin = new Point(0, 0); Width = 288;
@@ -36,11 +36,11 @@ namespace BarraLateral
 
         void Abrir(int x, int y, List<Opcao> l)
         {
-            Medidor.Pediu("menu"); if (!aberto) antes = Nat.GetForegroundWindow(); cortina.Parar(); aberto = true; FontFamily = Tema.Fonte; casca.Background = Tema.B(Tema.Vidrar(Tema.Fundo, Tema.C.OpacMenu)); casca.CornerRadius = new CornerRadius(16); casca.BorderBrush = Tema.B(Tema.Alto); casca.BorderThickness = new Thickness(1); casca.Padding = new Thickness(7); casca.VerticalAlignment = VerticalAlignment.Top;
+            Medidor.Pediu("menu"); if (!aberto) antes = Nat.GetForegroundWindow(); cortina.Parar(); aberto = true; FontFamily = Tema.Fonte; int an = Tema.C.MenuAnim; cortina.Dy = an == 0 ? -14 : an == 2 ? 18 : 0; cortina.Dx = an == 3 ? -22 : an == 4 ? 22 : 0; Width = Aj.N("menu.largura"); casca.Background = Tema.B(Tema.Vidrar(Aj.CorDe("MenuFundo") ?? Tema.Fundo, Tema.C.OpacMenu)); casca.CornerRadius = new CornerRadius(Aj.N("menu.raio")); casca.BorderBrush = Tema.B(Aj.CorDe("MenuLinha") ?? Tema.Alto); casca.BorderThickness = new Thickness(Aj.N("menu.borda")); casca.Padding = new Thickness(Aj.N("menu.margem")); casca.VerticalAlignment = VerticalAlignment.Top;
             StackPanel s = new StackPanel(); StackPanel topo = new StackPanel(); topo.Orientation = Orientation.Horizontal; topo.HorizontalAlignment = HorizontalAlignment.Center; topo.Margin = new Thickness(0, 2, 0, 6);
-            foreach (Opcao o in l) if (o.Rapida) { Opcao k = o; Botao b = new Botao(Icones.Traco(k.Icone, 19), k.Nome, delegate { Rodar(k); }); b.Width = b.Height = 42; b.Margin = new Thickness(3, 0, 3, 0); if (k.Perigo) b.Tom(Tema.Perigo); topo.Children.Add(b); }
+            if (!Tema.C.MenuSemRapidas) foreach (Opcao o in l) if (o.Rapida) { Opcao k = o; Botao b = new Botao(Icones.Traco(k.Icone, 19), k.Nome, delegate { Rodar(k); }); b.Width = b.Height = 42; b.Margin = new Thickness(3, 0, 3, 0); if (k.Perigo) b.Tom(Tema.Perigo); topo.Children.Add(b); }
             if (topo.Children.Count > 0) s.Children.Add(topo); foreach (Opcao o in l) if (!o.Rapida) s.Children.Add(Linha(o, 0)); casca.Child = s; onde = new Point(x / dpi, y / dpi); Medir();
-            cortina.Por(0); if (!IsVisible) Show(); Activate(); Frente.Trazer(hwnd); Keyboard.Focus(this); Dispatcher.BeginInvoke(new Action(delegate { if (aberto) Keyboard.Focus(this); }), DispatcherPriority.Input); Nat.SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x13); cortina.Ir(1, Tema.Ms * .3, Tema.Suave, null); if (Tema.C.AnimCascata && !cortina.Voa) Anim.Cascata(s, -12);
+            cortina.Por(0); if (!IsVisible) Show(); Activate(); Frente.Trazer(hwnd); Keyboard.Focus(this); Dispatcher.BeginInvoke(new Action(delegate { if (aberto) Keyboard.Focus(this); }), DispatcherPriority.Input); Nat.SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x13); cortina.Ir(1, an == 5 ? 0 : Tema.Ms * .3, Tema.Suave, null); if (Tema.C.AnimCascata && !cortina.Voa) Anim.Cascata(s, -12);
         }
         void Medir()
         {
@@ -49,10 +49,10 @@ namespace BarraLateral
         FrameworkElement Linha(Opcao o, int nivel)
         {
             if (o.Nome == null) { Border r = new Border(); r.Height = 1; r.Background = Tema.B(Tema.Alto); r.Margin = new Thickness(10, 5, 10, 5); return r; }
-            DockPanel d = new DockPanel(); d.Margin = new Thickness(11 + nivel * 14, 0, 11, 0); if (o.Icone != null) { FrameworkElement i = o.Icone.StartsWith("arquivo:") ? Icones.App(o.Nome, o.Icone.Substring(8), true, null, 18) : Icones.Traco(o.Icone, 17); i.Margin = new Thickness(0, 0, 12, 0); i.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(i, Dock.Left); d.Children.Add(i); }
+            DockPanel d = new DockPanel(); d.Margin = new Thickness(11 + nivel * 14, 0, 11, 0); if (o.Icone != null && !Tema.C.MenuSemIcones) { FrameworkElement i = o.Icone.StartsWith("arquivo:") ? Icones.App(o.Nome, o.Icone.Substring(8), true, null, 18) : Icones.Traco(o.Icone, 17); i.Margin = new Thickness(0, 0, 12, 0); i.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(i, Dock.Left); d.Children.Add(i); }
             FrameworkElement seta = null; if (o.Filhos != null) { seta = Icones.Traco("up", 14); seta.RenderTransformOrigin = new Point(.5, .5); seta.RenderTransform = new RotateTransform(180); seta.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(seta, Dock.Right); d.Children.Add(seta); }
-            else if (o.Tecla != null) { TextBlock t = Ui.Texto(o.Tecla, 13, Tema.Apagada, false); t.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(t, Dock.Right); d.Children.Add(t); }
-            d.Children.Add(Ui.Rotulo(o.Nome, 14.5)); Botao b = new Botao(d, null, null); b.Height = 36; b.CornerRadius = new CornerRadius(10); if (o.Perigo) b.Tom(Tema.Perigo); if (o.Filhos == null) { b.Clique = delegate { Rodar(o); }; return b; }
+            else if (o.Tecla != null && !Tema.C.MenuSemTeclas) { TextBlock t = Ui.Texto(o.Tecla, 13, Tema.Apagada, false); t.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(t, Dock.Right); d.Children.Add(t); }
+            d.Children.Add(Ui.Rotulo(o.Nome, Aj.N("menu.letra"))); Botao b = new Botao(d, null, null); b.Height = Aj.N("menu.linha"); b.CornerRadius = new CornerRadius(Math.Max(0, Math.Min(10, Aj.N("menu.raio") - 3))); if (o.Perigo) b.Tom(Tema.Perigo); if (o.Filhos == null) { b.Clique = delegate { Rodar(o); }; return b; }
             StackPanel g = new StackPanel(), sub = new StackPanel(); sub.ClipToBounds = true; sub.Visibility = Visibility.Collapsed; g.Children.Add(b); g.Children.Add(sub); bool ab = false;
             b.Clique = delegate { ab = !ab; Anim.Para((RotateTransform)seta.RenderTransform, RotateTransform.AngleProperty, ab ? 0 : 180, .4, true, null); if (ab && sub.Children.Count == 0) foreach (Opcao f in o.Filhos) sub.Children.Add(Linha(f, nivel + 1)); sub.Visibility = ab ? Visibility.Visible : Visibility.Collapsed; Medir(); if (ab) Anim.Cascata(sub, -14); }; return g;
         }
@@ -91,7 +91,7 @@ namespace BarraLateral
         [DllImport("oleacc.dll")] static extern int AccessibleObjectFromPoint(POINT p, [MarshalAs(UnmanagedType.IUnknown)] out object acc, [MarshalAs(UnmanagedType.Struct)] out object filho);
         static Proc guarda; static uint fio; static Barra barra; static volatile bool ligado;
 
-        public static void Ligar(Barra b) { barra = b; ligado = Tema.C.MenuDesk; if (!ligado) { if (fio != 0) PostThreadMessage(fio, 0x8002, IntPtr.Zero, IntPtr.Zero); return; } if (fio == 0) { ManualResetEvent ok = new ManualResetEvent(false); Thread t = new Thread(delegate() { Rodar(ok); }); t.IsBackground = true; t.Priority = ThreadPriority.Highest; t.Start(); ok.WaitOne(2000); } Frente(Nat.GetForegroundWindow()); }
+        public static void Ligar(Barra b) { barra = b; ligado = Tema.C.MenuDesk || Tema.C.MesaDuplo; if (!ligado) { if (fio != 0) PostThreadMessage(fio, 0x8002, IntPtr.Zero, IntPtr.Zero); return; } if (fio == 0) { ManualResetEvent ok = new ManualResetEvent(false); Thread t = new Thread(delegate() { Rodar(ok); }); t.IsBackground = true; t.Priority = ThreadPriority.Highest; t.Start(); ok.WaitOne(2000); } Frente(Nat.GetForegroundWindow()); }
         public static void Desligar() { ligado = false; if (fio != 0) PostThreadMessage(fio, 0x12, IntPtr.Zero, IntPtr.Zero); fio = 0; }
         static string Classe(IntPtr h) { StringBuilder s = new StringBuilder(64); Nat.GetClassName(h, s, 64); return s.ToString(); }
         [DllImport("user32.dll")] static extern uint MsgWaitForMultipleObjects(uint n, IntPtr[] hs, bool todos, uint ms, uint quais);
@@ -112,12 +112,18 @@ namespace BarraLateral
             }
             if (g != IntPtr.Zero) UnhookWindowsHookEx(g);
         }
+        [DllImport("user32.dll")] static extern uint GetDoubleClickTime(); static POINT clique; static uint cliqueT;
         static int estado; // do botao direito: 0 solto, 1 ficou com a barra, 2 ficou com o Windows
         static IntPtr Ouvir(int n, IntPtr w, IntPtr l)
         {
             int m = w.ToInt32(); if (n < 0 || m == 0x200) return CallNextHookEx(IntPtr.Zero, n, w, l); // movimento passa direto
             if ((m == 0x201 || m == 0x204 || m == 0x207) && MenuModerno.Aberto) { RATO r = (RATO)Marshal.PtrToStructure(l, typeof(RATO)); if (!MenuModerno.Eu(WindowFromPoint(r.pt))) MenuModerno.Fechar(false); }
-            if (m == 0x204 || m == 0x205)
+            if (m == 0x201 && Tema.C.MesaDuplo && !MenuModerno.Aberto)
+            {
+                RATO r = (RATO)Marshal.PtrToStructure(l, typeof(RATO)); bool dois = unchecked(r.time - cliqueT) <= GetDoubleClickTime() && Math.Abs(r.pt.X - clique.X) <= 4 && Math.Abs(r.pt.Y - clique.Y) <= 4; clique = r.pt; cliqueT = dois ? 0 : r.time; IntPtr lv;
+                if (dois && NaMesa(r.pt, out lv)) ThreadPool.QueueUserWorkItem(delegate { if (Vazio(r.pt)) Comando(0x7402); });
+            }
+            if (Tema.C.MenuDesk && (m == 0x204 || m == 0x205))
             {
                 RATO r = (RATO)Marshal.PtrToStructure(l, typeof(RATO)); IntPtr lv;
                 if ((r.flags & 1) == 0)
@@ -145,17 +151,26 @@ namespace BarraLateral
 
         public static void Abrir(int x, int y)
         {
-            if (TelaLogin.Fechada) return; List<Opcao> l = new List<Opcao>(); string p = PastaMesa;
+            if (TelaLogin.Fechada) return; List<Opcao> l = Opcoes(x, y); List<string> fora = Tema.C.MenuFora; l.RemoveAll(delegate(Opcao o) { return o.Nome != null && fora.Contains(o.Nome); });
+            for (int i = l.Count - 1; i >= 0; i--) if (l[i].Nome == null && (i == l.Count - 1 || l[i + 1].Nome == null || l.FindIndex(delegate(Opcao o) { return !o.Rapida && o.Nome != null; }) > i)) l.RemoveAt(i); MenuModerno.Mostrar(x, y, l);
+        }
+        public const string CONFIGURAR = "Configurações da barra"; // esta linha nunca some: e por ela que se volta
+        // Todas as linhas do menu, na ordem
+        public static List<Opcao> Opcoes(int x, int y)
+        {
+            List<Opcao> l = new List<Opcao>(); string p = PastaMesa;
             l.Add(new Opcao("Nova pasta", "pastanova", delegate { Disco.NovaPasta(p); }) { Rapida = true }); l.Add(new Opcao("Colar", "colar", delegate { NaMesaTeclas(0x11, 0x56); }) { Rapida = true }); l.Add(new Opcao("Atualizar", "redo", delegate { Comando(0x7103); }) { Rapida = true });
             l.Add(new Opcao("Terminal aqui", "term", delegate { Disco.Terminal(p); }) { Rapida = true }); l.Add(new Opcao("Mostrar ou esconder os ícones", "olho", delegate { Comando(0x7402); }) { Rapida = true });
             l.Add(new Opcao("Novo", "plus", null) { Filhos = new List<Opcao> { new Opcao("Pasta", "folder", delegate { Disco.NovaPasta(p); }), new Opcao("Documento de texto", "jornal", delegate { Disco.NovoTexto(p); }) } });
             l.Add(new Opcao("Tamanho dos ícones", "mos", null) { Filhos = new List<Opcao> { new Opcao("Grandes", null, delegate { NaMesaTeclas(0x11, 0x10, 0x32); }), new Opcao("Médios", null, delegate { NaMesaTeclas(0x11, 0x10, 0x33); }), new Opcao("Pequenos", null, delegate { NaMesaTeclas(0x11, 0x10, 0x34); }) } });
             l.Add(new Opcao("Desfazer", "volta", delegate { NaMesaTeclas(0x11, 0x5A); }) { Tecla = "Ctrl+Z" }); l.Add(new Opcao(null, null, null));
-            l.Add(new Opcao("Explorador de arquivos", "folder", delegate { Arquivos.Abrir(null); })); l.Add(new Opcao("Painel rápido", "dash", barra.AlternarTopo)); l.Add(new Opcao("Papel de parede e relógio", "img", delegate { Central.AbrirEm(barra, 2); })); l.Add(new Opcao("Configurações da barra", "gear", delegate { Central.Abrir(barra); }));
+            l.Add(new Opcao("Explorador de arquivos", "folder", delegate { Arquivos.Abrir(null); })); l.Add(new Opcao("Painel rápido", "dash", barra.AlternarTopo)); l.Add(new Opcao("Papel de parede e relógio", "img", delegate { Central.AbrirEm(barra, 2); })); if (Tema.C.FundoTipo == 3 && Tema.C.Fundo) l.Add(new Opcao("Próximo papel de parede", "depois", PapelDaPasta.Proximo));
+            List<Opcao> ws = new List<Opcao>(); foreach (string t in new[] { "foto", "video", "hora", "clima", "musica", "nota", "tarefas" }) { string k = t; string[] z = Widgets.Tipo(k); ws.Add(new Opcao(z[1], z[2], delegate { Widgets.Novo(k); Central.Redesenhar(); })); } ws.Add(new Opcao("Todos os widgets", "mais", delegate { Central.AbrirEm(barra, Central.WIDGETS); })); l.Add(new Opcao("Adicionar widget", "plus", null) { Filhos = ws });
+            l.Add(new Opcao(CONFIGURAR, "gear", delegate { Central.Abrir(barra); }));
             foreach (BotaoMeu b in Tema.C.Botoes) if (b.Menu) { BotaoMeu k = b; l.Add(new Opcao(k.Nome, string.IsNullOrEmpty(k.Icone) || k.Icone.Contains("\\") ? "ponto" : k.Icone, delegate { Bandeja.Rodar(k.Comando); })); } try { Personalizado.AoMontarMenu(l); } catch (Exception e) { Registro.Erro("Personalizado.cs", e); }
             l.Add(new Opcao(null, null, null)); l.Add(new Opcao("Configurações de exibição", "desk", delegate { Apps.Uri("ms-settings:display"); })); l.Add(new Opcao("Personalizar o Windows", "pincel", delegate { Apps.Uri("ms-settings:personalization"); }));
             l.Add(new Opcao("Mais opções do Windows", "mais", delegate { DispatcherTimer t = new DispatcherTimer(); t.Interval = TimeSpan.FromMilliseconds(160); t.Tick += delegate { t.Stop(); POINT a; NatJ.GetCursorPos(out a); SetCursorPos(x, y); mouse_event(8, 0, 0, 0, UIntPtr.Zero); mouse_event(0x10, 0, 0, 0, UIntPtr.Zero); }; t.Start(); }));
-            MenuModerno.Mostrar(x, y, l);
+            return l;
         }
     }
 

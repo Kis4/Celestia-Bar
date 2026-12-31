@@ -24,7 +24,7 @@ A Celestia Bar fica no lugar da barra de tarefas e muda o visual do Windows inte
 <td width="50%" valign="middle"><h3>Painel rápido</h3><p>Encoste o mouse no alto da tela, deslize até o meio e ele desce.</p><p>Calendário, clima, música, notícias e o uso do PC ficam em um só lugar, separados por abas.</p></td>
 </tr>
 <tr>
-<td width="50%" valign="middle"><h3>Widgets</h3><p>São 20 para a área de trabalho, como relógio, clima, tarefas, música e fase da lua.</p><p>Arraste cada um para onde quiser e escolha o tamanho e a transparência.</p></td>
+<td width="50%" valign="middle"><h3>Widgets</h3><p>São 39 para a área de trabalho, como relógio, clima, tarefas, música, vídeos e uma pasta inteira de fotos passando sozinha.</p><p>Arraste cada um para onde quiser e escolha o tamanho, a cor, a curva e a transparência.</p></td>
 <td width="50%"><img src="imagens/recurso-widgets.jpg" alt="Área de trabalho com widgets de clima, relógio, calendário, música e uso do PC" width="100%"></td>
 </tr>
 <tr>
@@ -95,6 +95,8 @@ A lista completa:
 | Fixar um programa | Arraste o ícone dele na barra, ou clique no `+` |
 | Ver os programas em segundo plano | Clique na setinha da barra |
 | Mostrar a área de trabalho | Clique no ponto do fim da barra |
+| Animar as janelas dos programas | **Configurações → Janelas → Animações das janelas** |
+| Papel de parede que troca sozinho | **Configurações → Área de trabalho → Papel de parede → Uma pasta de imagens** |
 | Abrir o menu antigo da área de trabalho | `Shift` + botão direito |
 
 As teclas podem ser trocadas em **Configurações → Atalhos**.

@@ -167,6 +167,21 @@ namespace BarraLateral
         [DataMember] public LoginConf Login;
         [DataMember] public AvisoConf Avisos;           // as notificacoes no visual da barra
         [DataMember] public bool WidgetsLivres;         // os widgets podem ficar por cima da barra
+        // chegaram na 11.8
+        [DataMember] public bool JanAnim;               // animar as janelas dos programas
+        [DataMember] public int JanAbre, JanFecha, JanMove; // ver AnimJanelas
+        [DataMember] public List<string> JanFora;
+        [DataMember] public int BarraDegrade;           // fundo da barra: ver Barra.Degrades
+        [DataMember] public int BarraPilula;            // pilulas: ver Barra.Pilulas
+        [DataMember] public bool Barra12, BarraSegundos; // o relogio da barra
+        [DataMember] public bool MenuSemIcones, MenuSemRapidas, MenuSemTeclas; // menu do botao direito
+        [DataMember] public int MenuAnim;               // ver MenuModerno.Entradas
+        [DataMember] public List<string> MenuFora;      // linhas escondidas do menu da area de trabalho
+        [DataMember] public bool MesaDuplo;             // dois cliques no vazio escondem os icones
+        [DataMember] public string FundoPasta;          // papel de parede que troca sozinho
+        [DataMember] public int FundoTempo;             // minutos em cada imagem
+        [DataMember] public bool FundoSortear, FundoCores;
+        [DataMember] public int FundoEscuro, FundoTinta, FundoBorrao;
         [DataMember] public List<string> Ocultos;
         [DataMember] public List<Fixado> Fixados;
 
@@ -178,7 +193,7 @@ namespace BarraLateral
             Destaque = -1; EstadoOriginal = -1; IniciarComWindows = true; Fundo = true; Relogio = true; RelogioTamanho = 100; RelogioAltura = 10; MosaicoVao = 10; MosaicoAnimar = true; MosaicoFora = new List<string>();
             Blocos = new List<string>(BLOCOS); BandejaOrdem = new List<string>(BANDEJA); Previas = true; TopoLigado = true; TopoPos = 50; TopoEspera = 160; OpacBarra = 100; OpacPaineis = 100; Opacos = new List<Opaco>();
             Numeros = new List<Num>(); CoresMinhas = new List<CorMinha>(); Botoes = new List<BotaoMeu>(); MinhaCurva = new[] { .2, .9, .2, 1.08 }; Moldura = true; MolduraLinha = MolduraBarra = true; AnimLupa = AnimCascata = AnimPulo = true; RelogioLado = 50; RelogioData = true; RelogioPeso = 800; RelogioOpac = 100; MenuDesk = true; Novidades = true; ArqExtensoes = SetaTudo = PapelConvive = PapelAcorda = ArqNovo = ArqExtrair = ArqZoom = ArqFotos = true; ArqPastaTema = true; ArqFavoritos = new List<string>();
-            BuscaFora = new List<string>(); Protecao = Rapida = true; MusicaWeb = WidgetsLigados = SepAuto = true; Widgets = new List<WidgetConf>(); MinhaCor = "#7aa2ff"; Lado = -1; BarraFundo = BarraRotulo = true; TopoArrasto = RespeitaBarra = CurvaJanela = CurvaMax = true; BuscaX = BuscaY = -1; Usos = new List<Num>(); AltTab = WinTab = CantosApps = true; CantosFora = new List<string>();
+            JanAbre = 1; JanFecha = 1; JanFora = new List<string>(); MenuFora = new List<string>(); FundoTempo = 30; FundoCores = true; BuscaFora = new List<string>(); Protecao = Rapida = true; MusicaWeb = WidgetsLigados = SepAuto = true; Widgets = new List<WidgetConf>(); MinhaCor = "#7aa2ff"; Lado = -1; BarraFundo = BarraRotulo = true; TopoArrasto = RespeitaBarra = CurvaJanela = CurvaMax = true; BuscaX = BuscaY = -1; Usos = new List<Num>(); AltTab = WinTab = CantosApps = true; CantosFora = new List<string>();
         }
         public static readonly string[] BLOCOS = { "menu", "areas", "novo", "espaco", "apps", "hora", "bandeja", "energia", "desktop" }, BANDEJA = { "esp", "mos", "vol", "mic", "ling", "rede", "bt", "bat", "config" };
         static int Entre(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
@@ -186,16 +201,17 @@ namespace BarraLateral
         // Um arquivo estragado ou mexido a mao nao pode impedir a barra de abrir
         void Limpar()
         {
-            foreach (List<string> l in new[] { MosaicoFora, Blocos, BandejaOrdem, ArqFavoritos, ArqAbas, BuscaFora, CantosFora, Ocultos }) if (l != null) l.RemoveAll(delegate(string s) { return string.IsNullOrEmpty(s); });
+            foreach (List<string> l in new[] { MosaicoFora, Blocos, BandejaOrdem, ArqFavoritos, ArqAbas, BuscaFora, CantosFora, Ocultos, JanFora, MenuFora }) if (l != null) l.RemoveAll(delegate(string s) { return string.IsNullOrEmpty(s); });
             if (Fixados != null) Fixados.RemoveAll(delegate(Fixado f) { return f == null || !f.Separador && string.IsNullOrEmpty(f.Id); }); if (Botoes != null) Botoes.RemoveAll(delegate(BotaoMeu b) { return b == null || string.IsNullOrEmpty(b.Id); }); if (Opacos != null) Opacos.RemoveAll(delegate(Opaco o) { return o == null || string.IsNullOrEmpty(o.Chave); });
             if (Numeros != null) Numeros.RemoveAll(delegate(Num n) { return n == null || n.K == null || !Numero(n.V); }); if (Usos != null) Usos.RemoveAll(delegate(Num n) { return n == null || n.K == null || !Numero(n.V); }); if (CoresMinhas != null) CoresMinhas.RemoveAll(delegate(CorMinha m) { return m == null || m.K == null; });
-            if (Widgets != null) foreach (WidgetConf w in Widgets) if (w != null) { if (!Numero(w.X)) w.X = .5; if (!Numero(w.Y)) w.Y = .5; } if (Array.Exists(MinhaCurva ?? new double[0], delegate(double v) { return !Numero(v); })) MinhaCurva = null; if (!Numero(BuscaX)) BuscaX = -1; if (!Numero(BuscaY)) BuscaY = -1; if (!Numero(CidadeLat) || !Numero(CidadeLon)) { CidadeLat = CidadeLon = 0; CidadeNome = null; }
-            RelogioTamanho = Entre(RelogioTamanho, 20, 300); RelogioAltura = Entre(RelogioAltura, 0, 100); RelogioLado = Entre(RelogioLado, 0, 100); RelogioPeso = Entre(RelogioPeso, 100, 900); RelogioOpac = Entre(RelogioOpac, 5, 100); MosaicoVao = Entre(MosaicoVao, 0, 100); TopoPos = Entre(TopoPos, 0, 100); TopoEspera = Entre(TopoEspera, 30, 5000); TopoBorda = Entre(TopoBorda, 0, 3);
+            if (Widgets != null) foreach (WidgetConf w in Widgets) if (w != null) { if (!Numero(w.X)) w.X = .5; if (!Numero(w.Y)) w.Y = .5; w.Conferir(); } if (Array.Exists(MinhaCurva ?? new double[0], delegate(double v) { return !Numero(v); })) MinhaCurva = null; if (!Numero(BuscaX)) BuscaX = -1; if (!Numero(BuscaY)) BuscaY = -1; if (!Numero(CidadeLat) || !Numero(CidadeLon)) { CidadeLat = CidadeLon = 0; CidadeNome = null; }
+            JanAbre = Entre(JanAbre, 0, AnimJanelas.Abre.Length - 1); JanFecha = Entre(JanFecha, 0, AnimJanelas.Fecha.Length - 1); JanMove = Entre(JanMove, 0, AnimJanelas.Move.Length - 1); BarraDegrade = Entre(BarraDegrade, 0, Barra.Degrades.Length - 1); BarraPilula = Entre(BarraPilula, 0, Barra.Pilulas.Length - 1); MenuAnim = Entre(MenuAnim, 0, MenuModerno.Entradas.Length - 1);
+            FundoTempo = Entre(FundoTempo, 1, 1440); FundoEscuro = Entre(FundoEscuro, 0, 80); FundoTinta = Entre(FundoTinta, 0, 70); FundoBorrao = Entre(FundoBorrao, 0, 60); FundoTipo = Entre(FundoTipo, 0, 3); RelogioTamanho = Entre(RelogioTamanho, 20, 300); RelogioAltura = Entre(RelogioAltura, 0, 100); RelogioLado = Entre(RelogioLado, 0, 100); RelogioPeso = Entre(RelogioPeso, 100, 900); RelogioOpac = Entre(RelogioOpac, 5, 100); MosaicoVao = Entre(MosaicoVao, 0, 100); TopoPos = Entre(TopoPos, 0, 100); TopoEspera = Entre(TopoEspera, 30, 5000); TopoBorda = Entre(TopoBorda, 0, 3);
         }
         public void Conferir()
         {
             Limpar();
-            if (Avisos == null) Avisos = new AvisoConf(); Avisos.Conferir(); if (Login == null) Login = new LoginConf(); if (Widgets == null) Widgets = new List<WidgetConf>(); Widgets.RemoveAll(delegate(WidgetConf w) { return w == null; }); if (Numeros == null) Numeros = new List<Num>(); if (CoresMinhas == null) CoresMinhas = new List<CorMinha>(); if (Botoes == null) Botoes = new List<BotaoMeu>(); if (ArqFavoritos == null) ArqFavoritos = new List<string>(); if (BuscaFora == null) BuscaFora = new List<string>(); if (Usos == null) Usos = new List<Num>(); if (CantosFora == null) CantosFora = new List<string>(); if (MinhaCurva == null || MinhaCurva.Length != 4) MinhaCurva = new[] { .2, .9, .2, 1.08 };
+            if (Avisos == null) Avisos = new AvisoConf(); Avisos.Conferir(); if (Login == null) Login = new LoginConf(); if (Widgets == null) Widgets = new List<WidgetConf>(); Widgets.RemoveAll(delegate(WidgetConf w) { return w == null; }); if (Numeros == null) Numeros = new List<Num>(); if (CoresMinhas == null) CoresMinhas = new List<CorMinha>(); if (Botoes == null) Botoes = new List<BotaoMeu>(); if (ArqFavoritos == null) ArqFavoritos = new List<string>(); if (BuscaFora == null) BuscaFora = new List<string>(); if (Usos == null) Usos = new List<Num>(); if (JanFora == null) JanFora = new List<string>(); if (MenuFora == null) MenuFora = new List<string>(); if (CantosFora == null) CantosFora = new List<string>(); if (MinhaCurva == null || MinhaCurva.Length != 4) MinhaCurva = new[] { .2, .9, .2, 1.08 };
             foreach (string b in Bandeja.Extras.Keys) if (BandejaOrdem != null && !BandejaOrdem.Contains(b)) { BandejaOrdem.Add(b); if (Ocultos != null && b != "config" && !Ocultos.Contains(b)) Ocultos.Add(b); }
             foreach (BotaoMeu b in Botoes) if (BandejaOrdem != null && !BandejaOrdem.Contains("meu:" + b.Id)) BandejaOrdem.Add("meu:" + b.Id);
             if (Ocultos == null) Ocultos = new List<string>(); Ocultos = new List<string>(new HashSet<string>(Ocultos)); if (Fixados == null) Fixados = new List<Fixado>(); if (MosaicoFora == null) MosaicoFora = new List<string>(); if (Opacos == null) Opacos = new List<Opaco>();
